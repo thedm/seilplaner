@@ -43,6 +43,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Karabiner-Katalog (Sonderkarabiner Petzl Omni und Edelrid Cupid Steel; Petzl Am’D, William, OK, Vulcan, Oxan; Edelrid HMS Strike, Magnum, Big Bo, Bulletproof,
   Bruce Steel, Steel Oval) mit Material, Form und Bruchlast für Längsachse, Querachse und offenen Schnapper;
   Belastungsart wählbar, Sicherheitsfaktor je Richtung.
+- Ausfallsimulation: Elemente/Seile als „ausgefallen“ markieren (Blitz-Werkzeug oder Eigenschaften). Danach tragen
+  Sicherungsstränge und Rücklaufsperren mit; eine Lastpfad-Prüfung meldet „Redundanz hält“ oder „Systemversagen“.
+  Einzelfehler-Prüfung listet alle Bestandteile, deren Ausfall zum Absturz führt (auch im Bericht). Statisch, ohne Fangstoß.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.

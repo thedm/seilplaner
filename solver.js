@@ -88,9 +88,11 @@
   function solve(sc) {
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
-    const nodes = (sc.nodes || []).filter(n => !NONMECH.has(n.type));
+    // Ausfallsimulation: ausgefallene Elemente fehlen; sobald etwas ausgefallen ist, tragen auch Sicherungsstränge mit
+    const anyFail = (sc.nodes || []).some(n => n.failed && !NONMECH.has(n.type)) || (sc.segments || []).some(s => s.failed);
+    const nodes = (sc.nodes || []).filter(n => !NONMECH.has(n.type) && !n.failed);
     const byId = new Map(nodes.map(n => [n.id, n]));
-    const segs = (sc.segments || []).filter(s => byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
+    const segs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b).map(s => anyFail && s.slack ? Object.assign({}, s, { slack: false }) : s);
     const warnings = [];
     const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
     const other = (s, id) => byId.get(s.a === id ? s.b : s.a);
@@ -133,7 +135,7 @@
     };
     for (const n of nodes) {
       if (!isRedirect(n.type)) continue;
-      if (phase === 'hold' && n.type === 'pulley' && n.pcd) continue; // Rücklaufsperre hält: Stränge getrennt
+      if ((phase === 'hold' || anyFail) && n.type === 'pulley' && n.pcd) continue; // Rücklaufsperre hält (auch nach einem Ausfall): Stränge getrennt
       const ropes = ropesAt(n.id);
       if (ropes.length < 2) continue;
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Anschläge als „Schlinge“ markieren.` }); continue; }
@@ -145,6 +147,9 @@
       union(s1.id, s2.id, 1, n);
     }
     for (const [a, b, k] of devLinks) union(a, b, k, byId.get(segs.find(s => s.id === a).a) || nodes[0]);
+    // Die Bremshand hält nur über ein funktionierendes Gerät – sonst wäre sie ein falscher Festpunkt
+    const okRoots = new Set([...devInfo.values()].filter(d => par.has(d.out)).map(d => find(d.out)[0]));
+    for (const x of live) { const ends = [byId.get(x.a), byId.get(x.b)]; if (ends.some(e => e.type === 'brake') && !okRoots.has(find(x.id)[0])) zero.add(x.id); }
     // erzwungene Nullkräfte wirken auf das ganze durchlaufende Seil
     const zeroRoots = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
     const active = live.filter(s => !zeroRoots.has(find(s.id)[0]));
@@ -170,7 +175,7 @@
       if (isFixed(n)) continue;
       const inc = incident(n.id), e = ext(n);
       if (!inc.length) {
-        if (e[1]) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)} hängt an keinem tragenden Seil.` });
+        if (e[1]) warnings.push({ lvl: 'err', kind: 'drop', node: n.id, msg: `${label(n)} hängt an keinem tragenden Seil.` });
         continue;
       }
       const rx = new Array(m).fill(0), ry = new Array(m).fill(0);
@@ -211,7 +216,7 @@
       for (const s of incident(id)) scale = Math.max(scale, Math.abs(Tof(T, s.id)));
       const rel = Math.hypot(fx, fy) / Math.max(scale, 0.05 * W, 1);
       imbalance.set(id, rel);
-      if (rel > 0.2) warnings.push({ lvl: 'err', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
+      if (rel > 0.2) warnings.push({ lvl: 'err', kind: 'drop', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
       else if (rel > 0.05) warnings.push({ lvl: 'warn', node: id, msg: `${label(n)}: Geometrie nur näherungsweise im Gleichgewicht (${Math.round(rel * 100)} %).` });
     }
     const tension = new Map();
@@ -245,7 +250,27 @@
     let haul = 0;
     for (const n of nodes) if (n.type === 'haul') haul += nodeLoad.get(n.id) || 0;
     const MA = haul > 1e-6 && W > 0 ? W / haul : null;
-    return { phase, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+    // Gehalten? Lastpfad-Prüfung: ein Seilende ist gehalten, wenn alle anderen Enden desselben durchlaufenden Seils gehalten sind
+    const heldSet = new Set(nodes.filter(isFixed).map(n => n.id));
+    const grpEnds = new Map();
+    for (const x of active) {
+      const r = find(x.id)[0]; if (!grpEnds.has(r)) grpEnds.set(r, new Map());
+      const m = grpEnds.get(r); for (const id of [x.a, x.b]) m.set(id, (m.get(id) || 0) + 1);
+    }
+    const grps = [...grpEnds.values()].map(m => ({ all: [...m.keys()], ends: [...m].filter(([, c]) => c % 2 === 1).map(([id]) => id) }));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const g of grps) {
+        for (const e of g.ends) if (!heldSet.has(e) && g.ends.every(o => o === e || heldSet.has(o))) { heldSet.add(e); changed = true; }
+        // Seil an allen Enden gehalten: auch Rollen/Klemmen im Verlauf hängen sicher daran
+        if (g.ends.length && g.ends.every(o => heldSet.has(o))) for (const id of g.all) if (!heldSet.has(id)) { heldSet.add(id); changed = true; }
+      }
+    }
+    const massNodes = nodes.filter(n => isMass(n.type));
+    const held = W > 0 && massNodes.every(n => heldSet.has(n.id));
+    if (anyFail) for (const w of warnings) if (w.kind === 'drop' && w.msg.includes('Gleichgewicht')) { w.lvl = 'warn'; w.msg = w.msg.replace('ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.', 'ist nach dem Ausfall nicht in Ruhelage – pendelt bzw. verlagert sich.'); }
+    if (anyFail && !held) for (const n of massNodes) if (!heldSet.has(n.id)) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: kein tragender Lastpfad mehr zu einem Festpunkt – Absturz.` });
+    return { anyFail, held, phase, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
   }
 
   /* ---------- Schnellrechner ---------- */

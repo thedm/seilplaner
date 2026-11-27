@@ -1,7 +1,16 @@
 {
-  "version": "1.12.1",
+  "version": "1.13.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.13.0",
+      "date": "2026-11-27",
+      "items": [
+        "Ausfallsimulation: Elemente und Seile als „ausgefallen“ markieren (Werkzeug Blitz oder Eigenschaften)",
+        "Prüfung, ob die Redundanz die Last hält oder das System versagt; Sicherungsstränge tragen nach einem Ausfall mit",
+        "Einzelfehler-Prüfung: findet alle Bestandteile, deren Ausfall zum Absturz führt; Ausfallprüfung im Bericht"
+      ]
+    },
     {
       "version": "1.12.1",
       "date": "2026-11-27",

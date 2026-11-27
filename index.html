@@ -193,6 +193,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
    <button class="tb" id="tRedo" title="Wiederholen" aria-label="Wiederholen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 7"/></svg></button>
    <button class="tb" id="tDel" title="Auswahl löschen" aria-label="Löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
    <button class="tb" id="tFit" title="Ansicht einpassen" aria-label="Einpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>
+   <button class="tb" id="tFail" title="Ausfall simulieren: Element antippen" aria-label="Ausfall simulieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
    <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
   </div>
   <div class="connbar" id="connbar" hidden>
@@ -357,7 +358,7 @@ function load() {
 }
 function persist() { store.set('srht.current', sc); }
 function snap() { undo.push(JSON.stringify(sc)); if (undo.length > 100) undo.shift(); redo = []; }
-function changed(full = true) { res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
+function changed(full = true) { if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
@@ -523,6 +524,7 @@ function renderSVG(v, w, h, opt = {}) {
     const unl = s.slack || (res && res.zero && res.zero.has(s.id));
     const dash = unl ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
     const isSel = SEL && SEL.s === s.id;
+    if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
     o += `<g data-s="${esc(s.id)}">${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/></g>`;
     if (showF && res && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo)) {
       const t = res.tension.get(s.id) || 0;
@@ -573,7 +575,7 @@ function renderSVG(v, w, h, opt = {}) {
       continue;
     }
     const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
-    o += `<g data-n="${esc(n.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
+    o += `<g data-n="${esc(n.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
     if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
     if (opt.names !== false && n.name) { const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28; o += `<text y="${ly}" text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name)}</text>`; }
     o += '</g>';
@@ -597,8 +599,9 @@ function setTool(t) {
   document.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
   $('#tSel').setAttribute('aria-pressed', String(t === 'select'));
   $('#tCon').setAttribute('aria-pressed', String(t === 'connect'));
+  $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen` : '');
+  hint(t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen` : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -614,6 +617,7 @@ $('#tUndo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify
 $('#tRedo').onclick = () => { if (!redo.length) return; undo.push(JSON.stringify(sc)); sc = JSON.parse(redo.pop()); sel = null; changed(); };
 $('#tDel').onclick = delSel;
 $('#tFit').onclick = () => { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); draw(); };
+$('#tFail').onclick = () => setTool(tool === 'fail' ? 'select' : 'fail');
 $('#tForce').onclick = () => { showF = !showF; $('#tForce').setAttribute('aria-pressed', String(showF)); draw(); };
 function setPhase(v) { if (v === phaseOf()) return; snap(); sc.settings.phase = v; changed(); }
 $('#phaseSel').onchange = e => setPhase(e.target.value);
@@ -665,6 +669,11 @@ svg.addEventListener('pointerdown', e => {
     if (obj) { drag = {kind: 'lbl', obj, k, id, start: p, base: obj.lo ? obj.lo.slice() : [0, 0], moved: false}; return; }
   }
   const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
+  if (tool === 'fail' && (gn || gs)) {
+    const obj = gn ? sc.nodes.find(x => x.id === gn.dataset.n) : sc.segments.find(x => x.id === gs.dataset.s);
+    if (obj && (gs || MECH(obj))) { snap(); if (obj.failed) delete obj.failed; else obj.failed = true; sel = gn ? {n: obj.id} : {s: obj.id}; changed(); }
+    drag = null; return;
+  }
   if (tool === 'connect' && gn) {
     const id = gn.dataset.n, n = sc.nodes.find(x => x.id === id);
     if (n && !MECH(n)) { toast('Hindernisse, Gefahren und Notizen tragen keine Seile'); return; }
@@ -740,22 +749,45 @@ function summary() {
   for (const n of sc.nodes) { const st = statusOf(res.nodeLoad.get(n.id), n.mbs); if (st.sf && (!minSf || st.sf < minSf.sf)) minSf = {sf: st.sf, k: st.k, name: label(n)}; }
   return {maxA, minSf};
 }
-function renderRes() {
+var renderRes = function () {
   const {maxA, minSf} = summary();
   const W_ = allWarn(), errs = W_.filter(w => w.lvl === 'err').length, wr = W_.filter(w => w.lvl === 'warn').length;
-  const badge = errs ? '<span class="badge b-bad">Fehler</span>' : (wr || (minSf && minSf.k !== 'ok')) ? '<span class="badge b-warn">Prüfen</span>' : sc.nodes.length ? '<span class="badge b-ok">Plausibel</span>' : '';
+  const failed = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'))];
+  const failBox = res.anyFail ? `<div class="kpi" style="grid-column:1/-1;border:2px solid ${res.held ? 'var(--ok)' : 'var(--bad)'}"><span>Ausfallsimulation · ${failed.length} ausgefallen: ${esc(failed.join(', '))}</span><b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'};font-size:22px;white-space:normal">${res.held ? 'Redundanz hält – Last wird gehalten' : 'Systemversagen – Last wird nicht gehalten'}</b><span style="white-space:normal">Statische Kräfte nach dem Ausfall; der Fangstoß beim Einfallen in die Sicherung ist nicht berechnet und kann ein Vielfaches betragen.</span><button class="btn" id="bFailReset" style="margin-top:6px">Alle Ausfälle zurücksetzen</button></div>` : '';
+  const spofBox = `<div class="kpi" style="grid-column:1/-1"><span>Einzelfehler-Prüfung</span>${spof ? `<b style="font-size:20px;white-space:normal;color:${spof.crit.length ? 'var(--bad)' : 'var(--ok)'}">${spof.crit.length ? spof.crit.length + ' von ' + spof.total + ' Bestandteilen kritisch' : 'Alle ' + spof.total + ' Bestandteile redundant'}</b>${spof.crit.length ? `<span style="white-space:normal">Ausfall führt zum Absturz: ${spof.crit.map(c => `<a href="#" data-sp="${esc(c.k + ':' + c.id)}">${esc(c.name)}</a>`).join(', ')}</span>` : ''}` : '<span style="white-space:normal">Prüft für jedes Seil, jede Schlinge und jedes Gerät, ob die Last bei dessen Ausfall gehalten wird. Ein Ausfall entfernt das Element samt seinen Verbindungen; Sicherungsstränge und Rücklaufsperren greifen.</span>'}<button class="btn" id="bSpof" style="margin-top:6px">${spof ? 'Erneut prüfen' : 'Einzelfehler prüfen'}</button></div>`;
+  const badge = res.anyFail && !res.held ? '<span class="badge b-bad">Versagen</span>' : errs ? '<span class="badge b-bad">Fehler</span>' : (wr || (minSf && minSf.k !== 'ok')) ? '<span class="badge b-warn">Prüfen</span>' : sc.nodes.length ? '<span class="badge b-ok">Plausibel</span>' : '';
   const mass = sc.nodes.filter(n => isMass(n.type)).reduce((a, n) => a + (+n.mass || 0), 0);
   $('#resSec').innerHTML = `<h3>Ergebnis ${badge}<span class="muted" style="font-family:Barlow;font-weight:500;margin-left:auto">${PHASE[phaseOf()]}</span></h3><div class="kpis">
    <div class="kpi"><span>Gesamtlast</span><b>${kN(res.W)}</b><span>${nf(mass, 0)} kg × ${nf(+sc.settings.factor, 1)}</span></div>
    <div class="kpi"><span>Max. Anschlagkraft</span><b>${maxA ? kN(maxA.v) : '–'}</b><span>${maxA ? esc(label(maxA.n)) : 'kein Festpunkt'}</span></div>
    <div class="kpi"><span>${!res.haul && res.brake ? 'Bremshandkraft' : 'Zugkraft'}</span><b>${res.haul ? kN(res.haul) : res.brake ? kN(res.brake) : '–'}</b><span>${res.haul || res.brake ? '≈ ' + nf((res.haul || res.brake) / 9.81, 0) + ' kg' : 'keine Zugmannschaft'}</span></div>
    <div class="kpi"><span>Übersetzung (ideal)</span><b>${res.MA ? nf(res.MA, 1) + ' : 1' : '–'}</b><span>ohne Reibung</span></div>
+   ${failBox}
    <div class="kpi" style="grid-column:1/-1"><span>Kleinster Sicherheitsfaktor (Ziel ${nf(+sc.settings.sf, 0)})</span><b style="color:${minSf ? (minSf.k === 'ok' ? 'var(--ok)' : minSf.k === 'warn' ? 'var(--warn)' : 'var(--bad)') : 'inherit'}">${minSf ? nf(minSf.sf, 1) + ' : 1' : '–'}</b><span>${minSf ? esc(minSf.name) : 'Bruchlasten eintragen, um zu prüfen'}</span></div>
+   ${sc.nodes.some(n => isMass(n.type)) ? spofBox : ''}
   </div>${W_.length ? `<ul class="warns">${W_.map(w => `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}">${esc(w.msg)}</li>`).join('')}</ul>` : ''}`;
   const selO = sel && (sel.n ? sc.nodes.find(x => x.id === sel.n) : sc.segments.find(x => x.id === sel.s));
   if (selO) { const v = sel.n ? (MECH(selO) ? res.nodeLoad.get(selO.id) : 0) : res.tension.get(selO.id); $('#sheetSum').textContent = `${sel.n ? label(selO) : (selO.name || 'Seil')}${sel.n && isMass(selO.type) ? ' · ' + nf(+selO.mass || 0, 0) + ' kg' : v > 1 ? ' · ' + kN(v) : ''} – Details`; return; }
   $('#sheetSum').textContent = sc.nodes.length ? `${PHASE[phaseOf()]} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · ${res.haul ? 'Zug ' + kN(res.haul) : 'Last ' + kN(res.W)}${errs ? ' · Fehler' : ''}` : 'Ergebnis';
+};
+let spof = null;
+function runSpofQuiet() { const r = renderRes; renderRes = () => {}; try { runSpof(); } finally { renderRes = r; } }
+function runSpof() {
+  const base = JSON.parse(JSON.stringify(sc)); base.nodes.forEach(n => delete n.failed); base.segments.forEach(x => delete x.failed);
+  const cands = [...base.nodes.filter(n => MECH(n) && !isMass(n.type)).map(n => ({k: 'n', id: n.id, name: label(n)})), ...base.segments.map(x => ({k: 's', id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil')}))];
+  const crit = [];
+  for (const c of cands) {
+    const t = JSON.parse(JSON.stringify(base));
+    (c.k === 'n' ? t.nodes : t.segments).find(x => x.id === c.id).failed = true;
+    if (!solve(t).held) crit.push(c);
+  }
+  spof = {total: cands.length, crit}; renderRes();
 }
+$('#resSec').addEventListener('click', e => {
+  if (e.target.id === 'bSpof') { runSpof(); return; }
+  if (e.target.id === 'bFailReset') { snap(); sc.nodes.forEach(n => delete n.failed); sc.segments.forEach(x => delete x.failed); changed(); return; }
+  const sp = e.target.closest('[data-sp]'); if (sp) { e.preventDefault(); const [k, id] = sp.dataset.sp.split(':'); sel = k === 'n' ? {n: id} : {s: id}; renderProps(); draw(); syncTools(); return; }
+});
 $('#resSec').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; if (li.dataset.wn) sel = {n: li.dataset.wn}; else if (li.dataset.ws) sel = {s: li.dataset.ws}; renderProps(); draw(); syncTools(); });
 function fld(id, lab, val, type = 'text', extra = '') { return `<div class="field"><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val ?? '')}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} ${extra}></div>`; }
 function renderProps() {
@@ -793,6 +825,7 @@ function renderProps() {
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>` : ''}
      ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : ''}
+     <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${n.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      ${n.type === 'pulley' ? `<label class="check"><input type="checkbox" id="pPcd" ${n.pcd ? 'checked' : ''}> mit Rücklaufsperre (hält im Modus „Halten“ die Last)</label>` : ''}
      ${canFix ? `<label class="check"><input type="checkbox" id="pFix" ${n.fixed ? 'checked' : ''}> fest verankert (Kraft wird hier aufgenommen)</label>` : ''}
      <div class="row2">${fld('pX', 'Position x (m)', Math.round(n.x * 100) / 100, 'number')}${fld('pY', 'Höhe y (m)', Math.round(n.y * 100) / 100, 'number')}</div>
@@ -814,6 +847,7 @@ function renderProps() {
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
      ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
+     <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${s.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      <div class="ro"><span>Seilkraft</span><b>${s.slack ? '0 (unbelastet)' : kN(t) + ' ≈ ' + nf(t / 9.81, 0) + ' kg'}</b></div>
      ${res.undetermined.has(s.id) ? '<div class="ro"><span>Hinweis</span><b>statisch unbestimmt*</b></div>' : ''}
      <div class="ro"><span>Länge / Neigung</span><b>${nf(L, 1)} m · ${nf(ang > 90 ? 180 - ang : ang, 0)}°</b></div>
@@ -971,6 +1005,7 @@ function bindProps(o) {
   on('pCol', 'change', e => set('color', e.target.value, true));
   on('pSlack', 'change', e => set('slack', e.target.checked, true));
   on('pDel', 'click', delSel);
+  on('pFail', 'change', e => set('failed', e.target.checked || '', true));
   on('pPcd', 'change', e => set('pcd', e.target.checked || '', true));
   on('pLo', 'click', () => set('lo', '', true));
   if (innerWidth > 900) { $('#panel').classList.add('open'); $('#sheetHead').setAttribute('aria-expanded', 'true'); }
@@ -1066,6 +1101,7 @@ function renderReport() {
    ${m.notes ? `<p style="white-space:pre-wrap">${esc(m.notes)}</p>` : ''}
    <div class="figure"><svg id="repSvg"></svg></div>
    ${W_.length ? `<h2 style="font-size:24px;margin-bottom:6px">Hinweise</h2><ul>${W_.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul>` : ''}
+   ${(() => { if (!sc.nodes.some(n => isMass(n.type))) return ''; runSpofQuiet(); const fl = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || 'Seil')]; return `<h2 style="font-size:24px;margin:14px 0 6px">Ausfallprüfung</h2>${fl.length ? `<p><b>Simuliert ausgefallen:</b> ${esc(fl.join(', '))} – <b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'}">${res.held ? 'Redundanz hält' : 'Systemversagen'}</b></p>` : ''}<p><b>Einzelfehler:</b> ${spof.crit.length ? `${spof.crit.length} von ${spof.total} Bestandteilen kritisch (Ausfall führt zum Absturz): ${esc(spof.crit.map(c => c.name).join(', '))}` : `alle ${spof.total} Bestandteile redundant abgesichert`}. <span class="muted">Statische Betrachtung ohne Fangstoß.</span></p>`; })()}
    <h2 style="font-size:24px;margin:14px 0 6px">Seile</h2>
    <table class="stack"><thead><tr><th>Seil</th><th>Ø</th><th>Abschnitte</th><th>Länge (Zeichnung)</th><th>Max. Kraft</th></tr></thead><tbody>${ropeRuns().map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.dias.map(d => nf(d, 1)).join(' / ')} mm</td><td class="n">${r.n}</td><td class="n">${nf(r.len, 1)} m</td><td class="n">${r.slack ? 'unbelastet' : kN(r.maxT)}</td></tr>`).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Seilabschnitte und Schlingen</h2>
@@ -1088,7 +1124,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.12.1';
+const APP_VERSION = '1.13.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
