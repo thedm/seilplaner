@@ -566,7 +566,7 @@ function connect(a, b) {
   if (sc.segments.some(s => ((s.a === a && s.b === b) || (s.a === b && s.b === a)) && s.kind === kind)) { toast('Verbindung besteht bereits'); return; }
   snap();
   const s = {id: uid('s'), a, b, kind, name: kind === 'sling' ? 'Schlinge' : COLNAME[conCol], color: conCol};
-  if (kind !== 'sling') s.dia = 11;
+  if (kind !== 'sling') { s.dia = 11; sc.segments.push(s); const nb = ropeRun(s).find(x => x !== s && x.dia); sc.segments.pop(); if (nb) s.dia = nb.dia; }
   s.mbs = kind === 'sling' ? 22 : 30;
   if (conCol === 'b') s.slack = true;
   sc.segments.push(s); sel = {s: s.id}; changed();
@@ -734,6 +734,7 @@ function renderProps() {
      <div class="row2"><div class="field"><label for="pKind">Art</label><select id="pKind"><option value="rope" ${s.kind !== 'sling' ? 'selected' : ''}>Seil (läuft über Rollen)</option><option value="sling" ${s.kind === 'sling' ? 'selected' : ''}>Schlinge / Anschlag</option></select></div>
      <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries({a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau'}).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
+     ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
      <div class="ro"><span>Seilkraft</span><b>${s.slack ? '0 (unbelastet)' : kN(t) + ' ≈ ' + nf(t / 9.81, 0) + ' kg'}</b></div>
      ${res.undetermined.has(s.id) ? '<div class="ro"><span>Hinweis</span><b>statisch unbestimmt*</b></div>' : ''}
@@ -774,6 +775,19 @@ function devProps(n) {
    ${ropes.length >= 2 ? `<div class="field"><label for="pOut">Auslaufendes Seil (Bremsseite)</label><select id="pOut"><option value="">automatisch (Seil zur Bremshand)</option>${ropes.map(s => `<option value="${esc(s.id)}" ${n.outSeg === s.id ? 'selected' : ''}>${esc(segName(s))}</option>`).join('')}</select></div>` : `<p class="muted">Für das auslaufende Seil ein Element „Bremshand / Seilreserve“ setzen und mit dem Gerät verbinden.</p>`}
    ${di && M && M.brake ? `<div class="ro"><span>Bremsseil umgelenkt</span><b style="color:${di.redirected ? 'var(--ok)' : 'var(--warn)'}">${di.redirected ? 'ja' : 'nein'}</b></div>` : ''}${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
 }
+// Zusammenhängendes Seil: Abschnitte gleicher Farbe, die über Rollen, Karabiner, Klemmen oder Geräte laufen
+const PASS = new Set(['pulley', 'karabiner', 'grab', 'device']);
+function ropeRun(seg) {
+  const col = x => x.color || 'a', run = new Set([seg.id]), todo = [seg];
+  while (todo.length) {
+    const cur = todo.pop();
+    for (const nid of [cur.a, cur.b]) {
+      const nd = sc.nodes.find(x => x.id === nid); if (!nd || !PASS.has(nd.type)) continue;
+      for (const x of sc.segments) if (!run.has(x.id) && x.kind !== 'sling' && col(x) === col(seg) && (x.a === nid || x.b === nid)) { run.add(x.id); todo.push(x); }
+    }
+  }
+  return sc.segments.filter(x => run.has(x.id));
+}
 function bindProps(o) {
   let snapped = false;
   const set = (k, v, full) => { if (!snapped) { snap(); snapped = true; } if (v === '' || v === null || (typeof v === 'number' && isNaN(v))) delete o[k]; else o[k] = v; changed(full); };
@@ -794,7 +808,12 @@ function bindProps(o) {
     if (o.type === 'device') { if (M && M.pulley) o.hasPulley = true; else delete o.hasPulley; }
     changed(true);
   });
-  on('pDia', 'change', e => set('dia', parseFloat(e.target.value), true));
+  on('pDia', 'change', e => {
+    const v = parseFloat(e.target.value); if (!(v > 0)) return;
+    if (!snapped) { snap(); snapped = true; }
+    const run = ropeRun(o); for (const x of run) x.dia = v;
+    changed(true); if (run.length > 1) toast(`Seil-Ø für ${run.length} zusammenhängende Abschnitte geändert`);
+  });
   on('pRatio', 'change', e => set('ratio', Math.max(1, parseFloat(e.target.value) || 20), true));
   on('pOut', 'change', e => set('outSeg', e.target.value, true));
   on('pR', 'change', e => set('r', Math.max(0, parseFloat(e.target.value) || 0), true));
