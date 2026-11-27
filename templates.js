@@ -216,16 +216,19 @@
     ], AG + 'Zwei gespannte Lastseile, Ablassen über ein Ablass-/Zugseil (zweites Ablass-/Zugseil als Sicherung möglich). Spannen über lose Rolle mit 2 Einsatzkräften, keine Fahrzeuge. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
     'AGBF 6b · Seilbahn horizontal verspannt': () => base('AGBF 6b – Seilbahn horizontal verspannt', [
       N('A1', 'anchor', 0, 0, { name: 'Anschlag A Lastseil 1' }),
-      N('A2', 'anchor', 0, 0.4, { name: 'Anschlag A Lastseil 2' }),
+      N('A2', 'anchor', 0.0, 0.4, { name: 'Anschlag A Lastseil 2' }),
       N('B1', 'anchor', 24, 0, { name: 'Anschlag B Lastseil 1' }),
-      N('B2', 'anchor', 24, 0.4, { name: 'Anschlag B Lastseil 2' }),
-      N('r1', 'pulley', 12, -1.2, { name: 'Laufrolle 1' }),
-      N('r2', 'pulley', 12, -0.8, { name: 'Laufrolle 2' }),
-      N('q', 'ring', 12, -1.9, { name: 'Riggingplatte' }),
-      N('m', 'person', 12, -3.0, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
-      N('hA', 'haul', 0, -1.4, { name: 'Zugseil zurück (Seite A)' }),
-      N('hB', 'haul', 24, -1.4, { name: 'Zugseil vor (Seite B)' }),
-      N('n1', 'note', 9, 2.6, { name: 'Bewegung in beide Richtungen über die Zugseile; Riggingplatte verbindet Laufrollen und Last.' })
+      N('B2', 'anchor', 24.0, 0.4, { name: 'Anschlag B Lastseil 2' }),
+      N('d', 'device', -1.2, -1.8, { name: 'Hub-/Ablassgerät Petzl Maestro S (am Anschlag A)', model: 'maestroS', hasPulley: true, mode: 'auto', ratio: 20, fixed: true }),
+      N('b', 'brake', -2.2, -2.9, { name: 'Bremshand / Zug (Seite A)' }),
+      N('r1', 'pulley', 12.0, -1.1967, { name: 'Laufrolle 1' }),
+      N('r2', 'pulley', 12.0, -0.7967, { name: 'Laufrolle 2' }),
+      N('q', 'ring', 12.0, -1.9028, { name: 'Riggingplatte' }),
+      N('u', 'pulley', 11.6058, -2.2824, { name: 'Umlenkrolle Hubseil (an Riggingplatte)' }),
+      N('m', 'person', 11.6058, -5.9849, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('hA', 'haul', 2.5, 1.2, { name: 'Zugseil zurück (Seite A)' }),
+      N('hB', 'anchor', 24, -1.4, { name: 'Zugseil vor (Seite B, festgelegt)' }),
+      N('n1', 'note', 9, 2.6, { name: 'Fahren über die Zugseile; Heben/Senken über das Hubseil (Modus Halten / Ablassen / Aufziehen).' })
     ], [
       S('t1', 'A1', 'r1', { name: 'Lastseil 1' }),
       S('t2', 'r1', 'B1', { name: 'Lastseil 1' }),
@@ -233,10 +236,13 @@
       S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'b' }),
       S('g1', 'r1', 'q', { kind: 'sling', name: 'Verbindung Rolle 1' }),
       S('g2', 'r2', 'q', { kind: 'sling', name: 'Verbindung Rolle 2' }),
-      S('g3', 'q', 'm', { kind: 'sling', name: 'Gehänge' }),
+      S('g3', 'q', 'u', { kind: 'sling', name: 'Verbindung Umlenkrolle' }),
+      S('h1', 'd', 'u', { name: 'Hubseil', color: 'd' }),
+      S('h2', 'u', 'm', { name: 'Hubseil', color: 'd' }),
+      S('h3', 'd', 'b', { name: 'Hubseil (Bremsseite)', color: 'd' }),
       S('z1', 'q', 'hA', { name: 'Zugseil zurück', color: 'c', slack: true }),
-      S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'c', slack: true })
-    ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
+      S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'c' })
+    ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Zum Heben und Senken läuft ein Hubseil von Seite A über eine Umlenkrolle an der Riggingplatte zur Last; das Gerät (hier Maestro S mit Rolle und Rücklaufsperre) erlaubt Ablassen und Aufziehen ohne Lastübergabe, zum Aufziehen ggf. Flaschenzug ergänzen. Das gespannte Zugseil auf Seite B hält dabei die Position. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;

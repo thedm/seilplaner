@@ -1,7 +1,14 @@
 {
-  "version": "1.14.0",
+  "version": "1.14.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.14.1",
+      "date": "2026-11-27",
+      "items": [
+        "Vorlage AGBF 6b: Hubseil über Umlenkrolle an der Riggingplatte mit Petzl Maestro S – Last heben und senken (Modus Halten / Ablassen / Aufziehen); Zugseil vor hält die Position"
+      ]
+    },
     {
       "version": "1.14.0",
       "date": "2026-11-27",
