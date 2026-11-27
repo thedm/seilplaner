@@ -1,7 +1,16 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.11.0",
+      "date": "2026-11-27",
+      "items": [
+        "Karabiner-Katalog Petzl und Edelrid: Aluminium, Stahl und Aluminium mit Stahleinsatz; Formen D, Oval, HMS/Birne",
+        "Bruchlasten für Längsachse, Querachse und offenen Schnapper mit Sicherheitsfaktor je Richtung",
+        "Wahl der Belastungsart im System mit Warnung bei Quer- oder Schnapperbelastung"
+      ]
+    },
     {
       "version": "1.10.0",
       "date": "2026-11-27",

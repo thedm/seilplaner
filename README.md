@@ -40,6 +40,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Mitlaufende Auffanggeräte (Petzl ASAP, ASAP Lock, Edelrid Fuse) mit zugehörigen Bandfalldämpfern
   (ASAP’SORBER 20/40/AXESS, Defuser S/L/Rescue/Rescue L); prüft Zulassung der Kombination, angeschlagene
   Masse (1 Person / Rettung) und Seil-Ø. Vorlage „Seilzugang mit Auffanggerät“.
+- Karabiner-Katalog (Petzl Am’D, William, OK, Vulcan, Oxan; Edelrid HMS Strike, Magnum, Big Bo, Bulletproof,
+  Bruce Steel, Steel Oval) mit Material, Form und Bruchlast für Längsachse, Querachse und offenen Schnapper;
+  Belastungsart wählbar, Sicherheitsfaktor je Richtung.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.

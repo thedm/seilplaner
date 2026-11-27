@@ -54,7 +54,7 @@
     'Y-Verankerung (Lastverteilung)': () => base('Y-Verankerung', [
       N('a1', 'anchor', -1.2, 0, { name: 'Anschlag links' }),
       N('a2', 'anchor', 1.2, 0, { name: 'Anschlag rechts' }),
-      N('m', 'karabiner', 0, -1.3, { name: 'Zentralpunkt', mbs: 22 }),
+      N('m', 'karabiner', 0, -1.3, { name: 'Zentralpunkt Petzl Oxan', model: 'oxan', mbs: 38 }),
       N('l', 'load', 0, -8, { name: 'Last', mass: 200 })
     ], [
       S('s1', 'a1', 'm', { kind: 'sling', name: 'Schenkel links', mbs: 22 }),

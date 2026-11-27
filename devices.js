@@ -146,6 +146,31 @@
     { id: 'defuserRL', name: 'Edelrid Defuser Rescue L', for: ['fuse'], len: 40, weight: 145, wll: 220, wllRescue: 220, rescue: true, mbs: null,
       notes: 'Lange Rescue-Variante für Lasten bis 220 kg.', src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/defuser-rescue-l' }
   ];
-  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F });
-  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; }
+  /* Karabiner: major = Längsachse (geschlossen), minor = Querachse, open = Längsachse bei offenem Schnapper – jeweils kN */
+  const K = [
+    { id: 'amd', name: 'Petzl Am’D', maker: 'Petzl', material: 'Aluminium', shape: 'D asymmetrisch', major: 27, minor: 8, open: 7, gate: '24–25', weight: null,
+      norms: 'EN 362, EN 12275 Typ B, NFPA 2500 Technical Use', notes: 'D-Form, besonders für Abseilgeräte und Verbindungsmittel. Verschlüsse: Screw-Lock, Triact-Lock, Ball-Lock.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/Am-D' },
+    { id: 'william', name: 'Petzl William', maker: 'Petzl', material: 'Aluminium', shape: 'HMS / Birne', major: 27, minor: 8, open: 8, gate: '27–28', weight: '85–90',
+      norms: 'EN 362, EN 12275 Typ B, NFPA 2500 Technical Use', notes: 'Großer Birnenkarabiner für mehrere Elemente und HMS.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/WILLIAM' },
+    { id: 'ok', name: 'Petzl OK', maker: 'Petzl', material: 'Aluminium', shape: 'Oval symmetrisch', major: 25, minor: 8, open: 7, gate: '22', weight: null,
+      norms: 'EN 362, EN 12275 Typ B', notes: 'Ovale Form für breite Geräte wie Rollen, Seilklemmen und Auffanggeräte.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/OK' },
+    { id: 'vulcan', name: 'Petzl Vulcan', maker: 'Petzl', material: 'Stahl', shape: 'D asymmetrisch, groß', major: 45, minor: 16, open: 18, gate: '26–29', weight: '245–265',
+      norms: 'EN 362, NFPA 2500 General Use', notes: 'Hochfester Stahlkarabiner für raue Umgebungen und Anschläge mit mehreren Elementen.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/VULCAN' },
+    { id: 'oxan', name: 'Petzl Oxan', maker: 'Petzl', material: 'Stahl', shape: 'Oval symmetrisch', major: 38, minor: 16, open: 15, gate: '20–22', weight: '185–230',
+      norms: 'EN 362, NFPA 2500 Technical Use', notes: 'Hochfester Stahl-Ovalkarabiner für Anschläge und Metallstrukturen.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/OXAN' },
+    { id: 'strike', name: 'Edelrid HMS Strike Screw', maker: 'Edelrid', material: 'Aluminium', shape: 'HMS kompakt', major: 22, minor: 8, open: 7, gate: '19', weight: null,
+      norms: 'EN 12275, EN 362', notes: 'Kompakter, leichter HMS-Karabiner.', src: 'https://edelrid.com/eu-en/sport/carabiners-and-quickdraws' },
+    { id: 'magnum', name: 'Edelrid HMS Magnum Screw', maker: 'Edelrid', material: 'Aluminium', shape: 'HMS groß', major: 24, minor: 8, open: 9, gate: '22', weight: '82',
+      norms: 'EN 12275, EN 362', notes: 'Großer HMS-Karabiner, großer Innenradius schont das Seil. Auch als Twist- oder Triple-Lock.', src: 'https://edelrid.com/eu-en/professional/connectors-shop/hms-magnum-screw' },
+    { id: 'bigbo', name: 'Edelrid HMS Big Bo Triple', maker: 'Edelrid', material: 'Aluminium', shape: 'HMS / Birne, sehr groß', major: 26, minor: 7, open: 8, gate: '28',
+      weight: null, norms: 'EN 12275, EN 362', notes: 'Sehr großer Birnenkarabiner als Zentralkarabiner am Stand, für HMS und dicke Seile.', src: 'https://edelrid.com/ch-en/professional/connectors/hms-big-bo-triple' },
+    { id: 'bulletproof', name: 'Edelrid HMS Bulletproof Screw FG', maker: 'Edelrid', material: 'Aluminium mit Stahleinsatz', shape: 'HMS', major: 25, minor: 9, open: 9, gate: '24', weight: '84',
+      norms: 'EN 12275, EN 362', notes: 'Stahleinsatz im Seillauf verringert Verschleiß und Rillenbildung; Federbügel gegen Querbelastung.', src: 'https://edelrid.com/eu-en/sport/carabiners-and-quickdraws/hms-bulletproof-screw-fg' },
+    { id: 'bruce', name: 'Edelrid HMS Bruce Steel Screw FG', maker: 'Edelrid', material: 'Stahl', shape: 'HMS', major: 28, minor: 8, open: 10, gate: '22', weight: null,
+      norms: 'EN 12275, EN 362', notes: 'Stahl-HMS mit Federbügel gegen Verdrehen, für hohen Verschleiß.', src: 'https://edelrid.com/ch-en/sport/carabiners-and-quickdraws/hms-bruce-steel-screw-fg' },
+    { id: 'steeloval', name: 'Edelrid Steel Oval Screw', maker: 'Edelrid', material: 'Stahl', shape: 'Oval symmetrisch', major: 30, minor: 15, open: 10, gate: '23', weight: null,
+      norms: 'EN 362', notes: 'Stahl-Ovalkarabiner, z. B. für Rollen und Anschläge. Werte laut Händlerangabe.', src: 'https://edelrid.com/eu-en/professional/connectors' }
+  ].map(k => Object.assign(k, { mbs: k.major }));
+  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K });
+  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; }
 })(this);
