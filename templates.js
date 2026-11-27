@@ -10,20 +10,24 @@
   });
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
-      N('a1', 'anchor', -8, 0.2, { name: 'Anschlag Hauptseil' }),
-      N('a2', 'anchor', -8, 1.6, { name: 'Anschlag Sicherung' }),
-      N('d1', 'device', -6.2, 0.2, { name: 'Abseilgerät', fixed: false }),
-      N('d2', 'device', -6.2, 1.6, { name: 'Sicherungsgerät', fixed: false }),
+      N('a1', 'anchor', -8, 1.25, { name: 'Anschlag Hauptseil' }),
+      N('a2', 'anchor', -8, 2.6, { name: 'Anschlag Sicherung' }),
+      N('d1', 'device', -6.5, 1.0, { name: 'Abseilgerät', fixed: false, ratio: 20 }),
+      N('d2', 'device', -6.5, 2.4, { name: 'Sicherungsgerät', fixed: false, mode: 'locked' }),
+      N('b1', 'brake', -6.0, 0.05, { name: 'Bremshand' }),
+      N('b2', 'brake', -5.4, 1.9, { name: 'Bremshand Sicherung' }),
       N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
-      N('e2', 'karabiner', 0.3, 1.6, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('e2', 'karabiner', 0.3, 1.4, { name: 'Kantenschutz Sicherung', fixed: true }),
       N('l1', 'person', 0, -9, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
       N('o1', 'obstacle', -10, 0, { name: 'Gebäude', art: 'Gebäude', w: 10, h: 11 }),
       N('h1', 'hazard', 0.8, -0.6, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Kantenrolle und Kantenschutz, Sicherung der Retter an der Kante' }),
-      N('n1', 'note', -4, 3.4, { name: 'Sicherungsseil läuft schlaff mit (Zweiseiltechnik).' })
+      N('n1', 'note', -3.5, 4.2, { name: 'Sicherungsseil läuft schlaff mit (Zweiseiltechnik).' })
     ], [
       S('s0', 'a1', 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
       S('s1', 'd1', 'e1', { name: 'Hauptseil', mbs: 30 }),
       S('s2', 'e1', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' }),
       S('s3', 'a2', 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
       S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
       S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' })

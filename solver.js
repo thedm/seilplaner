@@ -14,6 +14,7 @@
     load:      { name: 'Last',          fixed: false, mbs: null, mass: 200 },
     person:    { name: 'Person',        fixed: false, mbs: null, mass: 100 },
     haul:      { name: 'Zugmannschaft', fixed: true,  mbs: null },
+    brake:     { name: 'Bremshand / Seilreserve', fixed: true, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
@@ -21,7 +22,7 @@
   const NONMECH = new Set(['note', 'hazard', 'obstacle']);
   const isMass = t => t === 'load' || t === 'person';
   const isRedirect = t => t === 'pulley' || t === 'karabiner';
-  const isFixed = n => n.type === 'anchor' || n.type === 'haul' || !!n.fixed;
+  const isFixed = n => n.type === 'anchor' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
 
   function rref(M, tol) {
@@ -87,14 +88,39 @@
     const nodes = (sc.nodes || []).filter(n => !NONMECH.has(n.type));
     const byId = new Map(nodes.map(n => [n.id, n]));
     const segs = (sc.segments || []).filter(s => byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
-    const active = segs.filter(s => !s.slack);
     const warnings = [];
-    // Durchlaufende Seile über Umlenkungen zu einer Unbekannten zusammenfassen (Union-Find)
-    const par = new Map(active.map(s => [s.id, s.id]));
-    const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+    const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
+    const other = (s, id) => byId.get(s.a === id ? s.b : s.a);
+    // Abseil-/Sicherungsgeräte: einlaufendes (Last) und auslaufendes Seil (Bremsseite) bestimmen
+    const zero = new Set(), devLinks = [], devInfo = new Map();
+    for (const n of nodes) {
+      if (n.type !== 'device') continue;
+      const ropes = ropesAt(n.id);
+      if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
+      let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => other(s, n.id).type === 'brake');
+      if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
+      if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
+      if (ropes.length < 2) continue;
+      if (!out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Welches Seil ist das auslaufende (Bremsseite)? In den Eigenschaften festlegen oder an „Bremshand“ anschließen.` }); continue; }
+      const inn = ropes.find(s => s !== out);
+      devInfo.set(n.id, { in: inn.id, out: out.id });
+      if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
+      if (n.mode === 'locked') zero.add(out.id);
+      else devLinks.push([inn.id, out.id, Math.max(1, +n.ratio || 20)]);
+    }
+    const active = segs.filter(s => !s.slack && !zero.has(s.id));
+    // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
+    const par = new Map(active.map(s => [s.id, [s.id, 1]]));
+    const find = x => { const [p, w] = par.get(x); if (p === x) return [x, 1]; const [r, wr] = find(p); par.set(x, [r, w * wr]); return [r, w * wr]; };
+    const union = (a, b, k, n) => { // T_a = k · T_b
+      if (!par.has(a) || !par.has(b)) return;
+      const [ra, wa] = find(a), [rb, wb] = find(b);
+      if (ra === rb) { if (Math.abs(wa - k * wb) > 1e-6 * Math.max(wa, k * wb)) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Seil läuft im Kreis – Kräfte widersprüchlich.` }); return; }
+      par.set(ra, [rb, k * wb / wa]);
+    };
     for (const n of nodes) {
       if (!isRedirect(n.type)) continue;
-      const ropes = segs.filter(s => (s.a === n.id || s.b === n.id) && s.kind !== 'sling');
+      const ropes = ropesAt(n.id);
       if (ropes.length < 2) continue;
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Anschläge als „Schlinge“ markieren.` }); continue; }
       const [s1, s2] = ropes;
@@ -102,11 +128,14 @@
         if (s1.slack !== s2.slack) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ein Strang ist als unbelastet markiert, der andere nicht.` });
         continue;
       }
-      par.set(find(s1.id), find(s2.id));
+      union(s1.id, s2.id, 1, n);
     }
-    const groups = [...new Set(active.map(s => find(s.id)))];
+    for (const [a, b, k] of devLinks) union(a, b, k, byId.get(segs.find(s => s.id === a).a) || nodes[0]);
+    const groups = [...new Set(active.map(s => find(s.id)[0]))];
     const gIdx = new Map(groups.map((g, i) => [g, i]));
-    const idx = new Map(active.map(s => [s.id, gIdx.get(find(s.id))]));
+    const idx = new Map(active.map(s => [s.id, gIdx.get(find(s.id)[0])]));
+    const wt = new Map(active.map(s => [s.id, find(s.id)[1]]));
+    const Tof = (T, id) => wt.get(id) * T[idx.get(id)];
     const m = groups.length;
     const ext = n => isMass(n.type) ? [0, -(+n.mass || 0) * g * fac] : [0, 0];
     const dirFrom = (s, from) => {
@@ -130,7 +159,7 @@
       for (const s of inc) {
         const d = dirFrom(s, n.id);
         if (!d) { warnings.push({ lvl: 'err', seg: s.id, msg: `Verbindung an ${label(n)} hat die Länge 0 – Elemente auseinanderziehen.` }); continue; }
-        rx[idx.get(s.id)] += d[0]; ry[idx.get(s.id)] += d[1];
+        rx[idx.get(s.id)] += d[0] * wt.get(s.id); ry[idx.get(s.id)] += d[1] * wt.get(s.id);
       }
       rows.push(rx, ry); rhs.push(-e[0], -e[1]); rowNode.push(n.id, n.id);
     }
@@ -160,14 +189,14 @@
       for (let j = 0; j < m; j++) { fx += rows[k][j] * T[j]; fy += rows[k + 1][j] * T[j]; }
       const n = byId.get(id);
       let scale = Math.abs(ext(n)[1]);
-      for (const s of incident(id)) scale = Math.max(scale, Math.abs(T[idx.get(s.id)]));
+      for (const s of incident(id)) scale = Math.max(scale, Math.abs(Tof(T, s.id)));
       const rel = scale > 1e-6 ? Math.hypot(fx, fy) / scale : 0;
       imbalance.set(id, rel);
       if (rel > 0.2) warnings.push({ lvl: 'err', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
       else if (rel > 0.05) warnings.push({ lvl: 'warn', node: id, msg: `${label(n)}: Geometrie nur näherungsweise im Gleichgewicht (${Math.round(rel * 100)} %).` });
     }
     const tension = new Map();
-    for (const s of segs) tension.set(s.id, s.slack ? 0 : T[idx.get(s.id)]);
+    for (const s of segs) tension.set(s.id, s.slack || zero.has(s.id) ? 0 : Tof(T, s.id));
     for (const s of active) {
       const t = tension.get(s.id);
       if (t < -Math.max(1, W * 0.01)) warnings.push({ lvl: 'err', seg: s.id, msg: `${s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil')} müsste Druck aufnehmen – System so nicht möglich.` });
@@ -186,10 +215,12 @@
       if (isFixed(n)) { reaction.set(n.id, [rx, ry]); nodeLoad.set(n.id, Math.hypot(rx, ry)); }
       else nodeLoad.set(n.id, (sum + Math.abs(ext(n)[1])) / 2);
     }
+    let brake = 0;
+    for (const n of nodes) if (n.type === 'brake') brake += nodeLoad.get(n.id) || 0;
     let haul = 0;
     for (const n of nodes) if (n.type === 'haul') haul += nodeLoad.get(n.id) || 0;
     const MA = haul > 1e-6 && W > 0 ? W / haul : null;
-    return { tension, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+    return { tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
   }
 
   /* ---------- Schnellrechner ---------- */

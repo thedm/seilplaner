@@ -278,7 +278,7 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
 const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)'};
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil'};
-const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'device', 'ring', 'load', 'person', 'haul', 'obstacle', 'hazard', 'note'];
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'obstacle', 'hazard', 'note'];
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
 const OBS = ['Gebäude', 'Mauer / Wand', 'Fels / Gelände', 'Baum', 'Mast / Gerüst', 'Fahrzeug / Maschine', 'Schacht / Behälter', 'Sonstiges'];
@@ -321,6 +321,7 @@ function sym(t, n) {
     case 'device': return `<rect x="-9" y="-14" width="18" height="28" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cy="-5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cy="5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
     case 'ring': return `<circle r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>${[[0, -6], [-5.5, 3.5], [5.5, 3.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`).join('')}`;
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
+    case 'brake': return `<rect x="-11" y="-9" width="22" height="18" rx="7" fill="var(--belay)"/><path d="M-5 -4h10M-5 0h10M-5 4h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
     case 'haul': return `<circle r="12" fill="var(--acc)"/><path d="M0 6 V-6 M-5 -1 L0 -7 5 -1" fill="none" stroke="#fff" stroke-width="2.6"/>`;
     case 'person': return personSym(n ? n.role : 'rescuer', n);
     case 'hazard': return `<path d="M0 -15 L15 11 H-15 Z" fill="#f5c400" stroke="#14171a" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -6V3" stroke="#14171a" stroke-width="3" stroke-linecap="round"/><circle cy="7.5" r="1.8" fill="#14171a"/>`;
@@ -417,13 +418,23 @@ function renderSVG(v, w, h, opt = {}) {
       labels += `<g data-s="${esc(s.id)}" transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
     }
   }
+  // Ein-/Auslauf an Geräten
+  if (res) for (const [id, d] of res.devInfo) {
+    const dn = byId.get(id); if (!dn) continue;
+    for (const [sid, t] of [[d.in, 'ein'], [d.out, 'aus']]) {
+      const sg = sc.segments.find(x => x.id === sid); if (!sg) continue;
+      const on = byId.get(sg.a === id ? sg.b : sg.a), [ax, ay] = P(dn.x, dn.y), [bx, by] = P(on.x, on.y), L = Math.hypot(bx - ax, by - ay); if (L < 60) continue;
+      const ux = (bx - ax) / L, uy = (by - ay) / L, mx = ax + ux * 30 - uy * 12, my = ay + uy * 30 + ux * 12;
+      o += `<text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="3" pointer-events="none">${t}</text>`;
+    }
+  }
   // Reaktionen
   if (showF && res) for (const n of sc.nodes) {
     const R = res.reaction.get(n.id); if (!R) continue;
     const mag = Math.hypot(R[0], R[1]); if (mag < 5) continue;
     const [px, py] = P(n.x, n.y), L = 38 + Math.min(40, Math.log10(1 + mag / 100) * 22), ux = R[0] / mag, uy = -R[1] / mag;
     const ex = px + ux * L, ey = py + uy * L, st = statusOf(mag, n.mbs);
-    const col = n.type === 'haul' ? 'var(--acc)' : st.k === 'n' ? 'var(--ink)' : st.c;
+    const col = n.type === 'haul' ? 'var(--acc)' : n.type === 'brake' ? 'var(--belay)' : st.k === 'n' ? 'var(--ink)' : st.c;
     o += `<g pointer-events="none"><line x1="${px + ux * 16}" y1="${py + uy * 16}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="3"/><path d="M${ex} ${ey} l${-ux * 10 - uy * 6} ${-uy * 10 + ux * 6} l${uy * 12} ${-ux * 12} z" fill="${col}"/></g>`;
     const tx = ex + ux * 8 + (Math.abs(ux) < .3 ? 8 : 0), anchor = ux < -0.3 ? 'end' : 'start';
     labels += `<text x="${tx}" y="${ey + uy * 10 + 5}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4" pointer-events="none">${nf(mag / 1000)} kN</text>`;
@@ -434,7 +445,7 @@ function renderSVG(v, w, h, opt = {}) {
   for (const n of sc.nodes) {
     const [px, py] = P(n.x, n.y), isSel = SEL && SEL.n === n.id, isPend = opt.live && pending === n.id;
     let extra = '';
-    if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
+    if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
     if (n.type === 'obstacle') continue;
     if (n.type === 'note') {
       const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = '';
@@ -500,7 +511,7 @@ function addNode(type, x, y) {
   if (type === 'hazard') { n.art = HAZ[0]; n.name = HAZ[0]; n.r = 1; }
   if (type === 'obstacle') { n.art = OBS[0]; n.name = OBS[0]; n.w = 4; n.h = 3; }
   if (d.mbs) n.mbs = d.mbs;
-  if (type === 'device') n.fixed = false;
+  if (type === 'device') { n.fixed = false; n.ratio = 20; }
   if (type === 'note') n.name = 'Notiz – antippen zum Bearbeiten';
   sc.nodes.push(n); sel = {n: n.id}; changed();
 }
@@ -603,7 +614,7 @@ function renderRes() {
   $('#resSec').innerHTML = `<h3>Ergebnis ${badge}</h3><div class="kpis">
    <div class="kpi"><span>Gesamtlast</span><b>${kN(res.W)}</b><span>${nf(mass, 0)} kg × ${nf(+sc.settings.factor, 1)}</span></div>
    <div class="kpi"><span>Max. Anschlagkraft</span><b>${maxA ? kN(maxA.v) : '–'}</b><span>${maxA ? esc(label(maxA.n)) : 'kein Festpunkt'}</span></div>
-   <div class="kpi"><span>Zugkraft</span><b>${res.haul ? kN(res.haul) : '–'}</b><span>${res.haul ? '≈ ' + nf(res.haul / 9.81, 0) + ' kg' : 'keine Zugmannschaft'}</span></div>
+   <div class="kpi"><span>${!res.haul && res.brake ? 'Bremshandkraft' : 'Zugkraft'}</span><b>${res.haul ? kN(res.haul) : res.brake ? kN(res.brake) : '–'}</b><span>${res.haul || res.brake ? '≈ ' + nf((res.haul || res.brake) / 9.81, 0) + ' kg' : 'keine Zugmannschaft'}</span></div>
    <div class="kpi"><span>Übersetzung (ideal)</span><b>${res.MA ? nf(res.MA, 1) + ' : 1' : '–'}</b><span>ohne Reibung</span></div>
    <div class="kpi" style="grid-column:1/-1"><span>Kleinster Sicherheitsfaktor (Ziel ${nf(+sc.settings.sf, 0)})</span><b style="color:${minSf ? (minSf.k === 'ok' ? 'var(--ok)' : minSf.k === 'warn' ? 'var(--warn)' : 'var(--bad)') : 'inherit'}">${minSf ? nf(minSf.sf, 1) + ' : 1' : '–'}</b><span>${minSf ? esc(minSf.name) : 'Bruchlasten eintragen, um zu prüfen'}</span></div>
   </div>${W_.length ? `<ul class="warns">${W_.map(w => `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}">${esc(w.msg)}</li>`).join('')}</ul>` : ''}`;
@@ -641,15 +652,16 @@ function renderProps() {
       bindProps(n); return;
     }
     const nl = res.nodeLoad.get(n.id) || 0, st = statusOf(nl, n.mbs), R = res.reaction.get(n.id);
-    const canFix = n.type !== 'anchor' && n.type !== 'haul';
+    const canFix = n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake';
     P.innerHTML = `<h3>${esc(TYPES[n.type].name)}</h3>
      ${fld('pName', 'Bezeichnung', n.name)}
      <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t)).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>` : ''}
+     ${n.type === 'device' ? devProps(n) : ''}
      ${canFix ? `<label class="check"><input type="checkbox" id="pFix" ${n.fixed ? 'checked' : ''}> fest verankert (Kraft wird hier aufgenommen)</label>` : ''}
      <div class="row2">${fld('pX', 'Position x (m)', Math.round(n.x * 100) / 100, 'number')}${fld('pY', 'Höhe y (m)', Math.round(n.y * 100) / 100, 'number')}</div>
-     <div class="ro"><span>${R ? (n.type === 'haul' ? 'Erforderliche Zugkraft' : 'Kraft auf Festpunkt') : 'Belastung'}</span><b>${kN(nl)}</b></div>
+     <div class="ro"><span>${R ? (n.type === 'haul' ? 'Erforderliche Zugkraft' : n.type === 'brake' ? 'Erforderliche Bremshandkraft' : 'Kraft auf Festpunkt') : 'Belastung'}</span><b>${kN(nl)}</b></div>
      ${R ? `<div class="ro"><span>Richtung</span><b>${nf(Math.atan2(R[1], R[0]) * 180 / Math.PI, 0)}° (0° = rechts, −90° = nach unten)</b></div>` : ''}
      ${st.sf ? `<div class="ro"><span>Sicherheitsfaktor</span><b style="color:${st.c}">${nf(st.sf, 1)} : 1</b></div>` : ''}
      <div class="field" style="margin-top:10px"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="3">${esc(n.note)}</textarea></div>
@@ -675,6 +687,14 @@ function renderProps() {
     bindProps(s);
   }
 }
+function devProps(n) {
+  const ropes = sc.segments.filter(s => (s.a === n.id || s.b === n.id) && s.kind !== 'sling'), di = res.devInfo.get(n.id);
+  const segName = s => `${s.name || 'Seil'} → ${label(sc.nodes.find(x => x.id === (s.a === n.id ? s.b : s.a)) || {})}`;
+  return `<div class="field"><label for="pMode">Betriebsart</label><select id="pMode"><option value="" ${n.mode !== 'locked' ? 'selected' : ''}>Ablassen / Durchlauf – Bremshand hält</option><option value="locked" ${n.mode === 'locked' ? 'selected' : ''}>Blockiert / selbstklemmend – Auslauf unbelastet</option></select></div>
+   ${n.mode !== 'locked' ? fld('pRatio', 'Bremsverhältnis Lastseite : Bremshand (z. B. 20 = 20 : 1)', n.ratio ?? 20, 'number', 'min="1"') + '<p class="muted" style="margin:-4px 0 10px">Annahme – hängt von Gerät, Seildurchmesser, Nässe/Verschmutzung und zusätzlicher Reibung ab. Herstellerangaben oder eigene Messung verwenden.</p>' : ''}
+   ${ropes.length >= 2 ? `<div class="field"><label for="pOut">Auslaufendes Seil (Bremsseite)</label><select id="pOut"><option value="">automatisch (Seil zur Bremshand)</option>${ropes.map(s => `<option value="${esc(s.id)}" ${n.outSeg === s.id ? 'selected' : ''}>${esc(segName(s))}</option>`).join('')}</select></div>` : `<p class="muted">Für das auslaufende Seil ein Element „Bremshand / Seilreserve“ setzen und mit dem Gerät verbinden.</p>`}
+   ${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
+}
 function bindProps(o) {
   let snapped = false;
   const set = (k, v, full) => { if (!snapped) { snap(); snapped = true; } if (v === '' || v === null || (typeof v === 'number' && isNaN(v))) delete o[k]; else o[k] = v; changed(full); };
@@ -684,6 +704,9 @@ function bindProps(o) {
   on('pType', 'change', e => { o.type = e.target.value; if (isMass(o.type) && !o.mass) o.mass = o.type === 'load' ? 200 : 100; if (o.type === 'person' && !o.role) o.role = 'rescuer'; set('type', o.type, true); });
   on('pRole', 'change', e => { const [t, m] = ROLES[e.target.value], oldName = Object.values(ROLES).some(r => r[0] === o.name); if (!snapped) { snap(); snapped = true; } o.role = e.target.value; o.mass = m; if (!o.name || oldName) o.name = t; changed(true); });
   on('pArt', 'change', e => { if (!snapped) { snap(); snapped = true; } const list = o.type === 'hazard' ? HAZ : OBS; if (!o.name || list.includes(o.name)) o.name = e.target.value; o.art = e.target.value; changed(true); });
+  on('pMode', 'change', e => set('mode', e.target.value, true));
+  on('pRatio', 'change', e => set('ratio', Math.max(1, parseFloat(e.target.value) || 20), true));
+  on('pOut', 'change', e => set('outSeg', e.target.value, true));
   on('pR', 'change', e => set('r', Math.max(0, parseFloat(e.target.value) || 0), true));
   on('pW', 'change', e => set('w', Math.max(0.1, parseFloat(e.target.value) || 0.1), true));
   on('pH', 'change', e => set('h', Math.max(0.1, parseFloat(e.target.value) || 0.1), true));

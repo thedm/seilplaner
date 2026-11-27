@@ -18,6 +18,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 ## Funktionen
 - Zeichenfläche: Anschlagpunkte, Rollen, Karabiner, Seilklemmen, Geräte, Lastverteiler, Lasten,
   Personen (Retter, Patient in Trage, Retter mit Patient, gehfähiger Patient), Zugmannschaft, Notizen
+- Abseil-/Sicherungsgerät mit einlaufendem (Lastseite) und auslaufendem Seil (Bremsseite):
+  Element „Bremshand / Seilreserve“ am Auslauf, Bremsverhältnis Last : Bremshand (Annahme, Standard 20 : 1)
+  oder Betriebsart „blockiert“ (Auslauf unbelastet). Die Kraft auf den Anschlag des Geräts enthält beide Stränge.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.
