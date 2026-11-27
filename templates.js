@@ -8,6 +8,7 @@
     settings: { g: 9.81, factor: 1, sf: 10, grid: 0.5, phase: o.phase || 'lower' },
     nodes, segments
   });
+  const AG = 'Taktische Grundvariante nach AGBF-Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Aufl. 2019), Anhang 2 – schematische Darstellung, Werte sind Beispiele. ';
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
       N('a1', 'anchor', -8, 1.25, { name: 'Anschlag Hauptseil' }),
@@ -86,6 +87,156 @@
       S('s4', 'a2', 'r', { name: 'Sicherungsseil', color: 'b', slack: true }),
       S('s5', 'r', 'p', { kind: 'sling', name: 'Falldämpfer' })
     ], 'Seilzugangstechnik: Abseilgerät am Gurt, mitlaufendes Auffanggerät am zweiten Seil.', { phase: 'lower' }),
+
+    /* ---- Taktische Grundvarianten nach AGBF-Empfehlung SRHT, Anhang 2 (schematisch) ---- */
+    'AGBF 1 · Ablassen im Einfachseil mit Sicherungsseil': () => {
+      const sc = T['Ablassen über Kante mit Sicherung']();
+      sc.meta.title = 'AGBF 1 – Ablassen im Einfachseil und Sicherungsseil';
+      sc.meta.notes = AG + 'Retter (ggf. mit Patient) wird von oben abgelassen. Hauptseil und Sicherungsseil an getrennten Anschlagpunkten (mind. 2). Umbau zum Aufziehen vorbereiten. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.';
+      return sc;
+    },
+    'AGBF 2 · Aktives Abseilen im Einfachseil mit Sicherungsseil': () => base('AGBF 2 – Aktives Abseilen im Einfachseil und Sicherungsseil', [
+      N('a1', 'anchor', -7, 1.0, { name: 'Anschlag Arbeitsseil' }),
+      N('a2', 'anchor', -7, 2.6, { name: 'Anschlag Sicherungsseil' }),
+      N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
+      N('e2', 'karabiner', 0.3, 1.4, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('d2', 'device', -5.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'locked' }),
+      N('b2', 'brake', -4.4, 1.9, { name: 'Bremshand Sicherung' }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S (am Gurt)', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('b', 'brake', 0.3, -9.4, { name: 'Bremshand (Retter selbst)' }),
+      N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
+      N('o1', 'obstacle', -10, 0, { name: 'Gebäude', art: 'Gebäude', w: 10, h: 11 }),
+      N('h1', 'hazard', 0.8, -0.6, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Kantenschutz, Sicherung der Kräfte an der Kante' }),
+      N('n1', 'note', -4.5, 4.4, { name: 'Retter seilt sich selbst ab; Sicherung vorrangig von oben bedient.' })
+    ], [
+      S('s1', 'a1', 'e1', { name: 'Arbeitsseil' }),
+      S('s2', 'e1', 'd', { name: 'Arbeitsseil' }),
+      S('s2b', 'd', 'b', { name: 'Arbeitsseil (Bremsseite)' }),
+      S('s3', 'd', 'p', { kind: 'sling', name: 'Verbindung Gerät–Gurt' }),
+      S('s4', 'a2', 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
+      S('s5', 'd2', 'e2', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s6', 'e2', 'p', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s7', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', color: 'b', slack: true })
+    ], AG + 'Retter seilt sich am Einfachseil selbst ab, Sicherungsseil wird vorrangig von oben bedient. Kräfte: mind. 2 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
+    'AGBF 3 · Retten aus der Tiefe mit Flaschenzug': () => base('AGBF 3 – Retten aus der Tiefe mit Flaschenzug im Einfachseil', [
+      N('e', 'pulley', 0, 0, { name: 'Kantenrolle Hauptseil', fixed: true }),
+      N('e2', 'pulley', 0.4, 0.9, { name: 'Kantenrolle Sicherungsseil', fixed: true }),
+      N('l', 'person', 0, -6, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('g', 'grab', -4, -0.1, { name: 'Seilklemme Petzl Rescucender', model: 'rescucender' }),
+      N('p2', 'pulley', -5.2, -0.1, { name: 'Lose Rolle' }),
+      N('p1', 'pulley', -12, -0.4, { name: 'Rolle + Rücklaufsperre', pcd: true }),
+      N('a', 'anchor', -13.2, -0.47, { name: 'Anschlag Hauptseil' }),
+      N('h', 'haul', -10.5, 0.45, { name: 'Zugmannschaft' }),
+      N('a2', 'anchor', -13.2, 1.6, { name: 'Anschlag Sicherungsseil' }),
+      N('d2', 'device', -11.7, 1.5, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'locked' }),
+      N('b2', 'brake', -12.6, 2.6, { name: 'Seil einholen' }),
+      N('o1', 'obstacle', -14, -0.6, { name: 'Gebäude', art: 'Gebäude', w: 14, h: 7.4 }),
+      N('n1', 'note', -6.5, 3.2, { name: 'Rücklaufsperre immer! Rollen an der Kante, Sicherungsseil wird mitgeführt.' })
+    ], [
+      S('s1', 'l', 'e', { name: 'Hauptseil' }),
+      S('s2', 'e', 'g', { name: 'Hauptseil' }),
+      S('s3', 'g', 'p1', { name: 'Hauptseil' }),
+      S('s4', 'p1', 'p2', { name: 'Hauptseil' }),
+      S('s5', 'p2', 'h', { name: 'Hauptseil (Zugende)' }),
+      S('s6', 'g', 'p2', { kind: 'sling', name: 'Verbindung Klemme–Rolle' }),
+      S('s7', 'p1', 'a', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
+      S('s8', 'a2', 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
+      S('s9', 'd2', 'e2', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s10', 'e2', 'l', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s11', 'd2', 'b2', { name: 'Sicherungsseil (eingeholt)', color: 'b', slack: true })
+    ], AG + 'Wie Variante 1, ergänzt um einen Flaschenzug (hier 3:1) zum Aufziehen. Rücklaufsperre immer einsetzen, Rollen an der Kante. Kräfte: mind. 3 Retter, bei Retter + Patient mind. 4.', { phase: 'raise' }),
+    'AGBF 4 · Vertikaler Vorstieg': () => base('AGBF 4 – Vertikaler und horizontaler Vorstieg', [
+      N('a', 'anchor', 1.624, 0.476, { name: 'Standplatz (Sicherungspunkt)' }),
+      N('d', 'device', 1.2, 0.9, { name: 'HMS-Sicherung (Halbmastwurf)', mode: 'locked' }),
+      N('b', 'brake', 2.4, 0.6, { name: 'Bremshand Sichernder' }),
+      N('k1', 'karabiner', -0.9, 3, { name: 'Zwischensicherung 1', fixed: true }),
+      N('k2', 'karabiner', -0.9, 6, { name: 'Zwischensicherung 2', fixed: true }),
+      N('k3', 'karabiner', -0.9, 9, { name: 'Zwischensicherung 3', fixed: true }),
+      N('p', 'person', -0.9, 7.8, { name: 'Vorsteiger (nach Sturz im Seil)', role: 'rescuer', mass: 100 }),
+      N('o1', 'obstacle', -3, 11, { name: 'Wand / Mast', art: 'Mast / Gerüst', w: 2, h: 11 }),
+      N('n1', 'note', 2.6, 5, { name: 'Einfach-Dynamikseil EN 892; Zwischensicherungen fortlaufend einhängen.' })
+    ], [
+      S('s0', 'a', 'd', { kind: 'sling', name: 'Zentralpunkt Stand' }),
+      S('s1', 'd', 'k1', { name: 'Dynamikseil', dia: 10 }),
+      S('s2', 'k1', 'k2', { name: 'Dynamikseil', dia: 10 }),
+      S('s3', 'k2', 'k3', { name: 'Dynamikseil', dia: 10 }),
+      S('s4', 'k3', 'p', { name: 'Dynamikseil', dia: 10 }),
+      S('s5', 'd', 'b', { name: 'Dynamikseil (Bremsseite)', dia: 10 })
+    ], AG + 'Vorsteiger klettert im Einfach-Dynamikseil (EN 892) mit Zwischensicherungen, Sicherung über HMS am Standplatz. Dargestellt: Vorsteiger hängt nach einem Sturz in der letzten Zwischensicherung (statisch, ohne Fangstoß). Einfachseil ohne Redundanz – jedes Glied ist kritisch. Kräfte: mind. 2 Personen.', { phase: 'hold' }),
+    'AGBF 5 · Rettung einer Person aus dem Seil': () => base('AGBF 5 – Rettung einer Person aus dem Seil', [
+      N('a1', 'anchor', -7, 1.0, { name: 'Anschlag Arbeitsseil Retter' }),
+      N('a2', 'anchor', -7, 2.6, { name: 'Anschlag Sicherungsseil Retter' }),
+      N('a3', 'anchor', 1.6, 0.3, { name: 'Anschlag Seil der Person' }),
+      N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
+      N('e2', 'karabiner', 0.3, 1.4, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('d2', 'device', -5.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'locked' }),
+      N('b2', 'brake', -4.4, 1.9, { name: 'Bremshand Sicherung' }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S (am Retter)', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('b', 'brake', 0.35, -9.6, { name: 'Bremshand' }),
+      N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
+      N('c', 'person', 0, -9.3, { name: 'Person im Seil (übernommen)', role: 'patient', mass: 100 }),
+      N('o1', 'obstacle', -10, 0, { name: 'Gebäude', art: 'Gebäude', w: 10, h: 11 }),
+      N('n1', 'note', 2.6, -4, { name: 'Seil der Person erst nach vollständiger Übernahme entlasten/kappen.' })
+    ], [
+      S('s1', 'a1', 'e1', { name: 'Arbeitsseil Retter' }),
+      S('s2', 'e1', 'd', { name: 'Arbeitsseil Retter' }),
+      S('s2b', 'd', 'b', { name: 'Arbeitsseil (Bremsseite)' }),
+      S('s3', 'd', 'p', { kind: 'sling', name: 'Verbindung Gerät–Gurt' }),
+      S('s4', 'p', 'c', { kind: 'sling', name: 'Verbindungsmittel Retter–Person' }),
+      S('s5', 'a2', 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
+      S('s6', 'd2', 'e2', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s7', 'e2', 'p', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s8', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', color: 'b', slack: true }),
+      S('s9', 'a3', 'c', { name: 'Seil der Person (entlastet)', color: 'c', slack: true })
+    ], AG + 'Retter seilt zur Person ab, übernimmt sie (z. B. mit Hilfsflaschenzug) an sein System und lässt sich mit ihr ab. Das Seil der Person wird erst nach der Übernahme entlastet bzw. gekappt. Kräfte: 2–3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
+    'AGBF 6a · Seilbahn als Schrägseil': () => base('AGBF 6a – Seilbahn als Schrägseil', [
+      N('A1', 'anchor', 0, 10, { name: 'Anschlag oben Lastseil 1' }),
+      N('A2', 'anchor', 0.17843, 10.358, { name: 'Anschlag oben Lastseil 2' }),
+      N('A3', 'anchor', -1.35231, 10.69399, { name: 'Anschlag Ablassseil' }),
+      N('B1', 'anchor', 20, 0, { name: 'Anschlag unten Lastseil 1 (Spannen über lose Rolle)' }),
+      N('B2', 'anchor', 20.17843, 0.358, { name: 'Anschlag unten Lastseil 2' }),
+      N('d', 'device', -0.6, 10.2, { name: 'Ablassgerät Petzl I’D S', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('k', 'karabiner', -1.1, 10.5, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
+      N('b', 'brake', -1.9, 9.6, { name: 'Bremshand' }),
+      N('r1', 'pulley', 10.01857, 4.21716, { name: 'Laufrolle 1' }),
+      N('r2', 'pulley', 10.197, 4.57516, { name: 'Laufrolle 2' }),
+      N('m', 'person', 9.65624, 3.4902, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('n1', 'note', 12, 9, { name: 'Lastseile mit Muskelkraft spannen (lose Rolle, 2 Einsatzkräfte) – keine Fahrzeuge!' })
+    ], [
+      S('t1', 'A1', 'r1', { name: 'Lastseil 1' }),
+      S('t2', 'r1', 'B1', { name: 'Lastseil 1' }),
+      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'b' }),
+      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'b' }),
+      S('g1', 'r1', 'm', { kind: 'sling', name: 'Gehänge 1' }),
+      S('g2', 'r2', 'm', { kind: 'sling', name: 'Gehänge 2' }),
+      S('s0', 'A3', 'd', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
+      S('z1', 'd', 'm', { name: 'Ablassseil', color: 'c' }),
+      S('z2', 'd', 'k', { name: 'Ablassseil (auslaufend)', color: 'c' }),
+      S('z3', 'k', 'b', { name: 'Ablassseil (Bremsseil)', color: 'c' })
+    ], AG + 'Zwei gespannte Lastseile, Ablassen über ein Ablass-/Zugseil (zweites Ablass-/Zugseil als Sicherung möglich). Spannen über lose Rolle mit 2 Einsatzkräften, keine Fahrzeuge. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
+    'AGBF 6b · Seilbahn horizontal verspannt': () => base('AGBF 6b – Seilbahn horizontal verspannt', [
+      N('A1', 'anchor', 0, 0, { name: 'Anschlag A Lastseil 1' }),
+      N('A2', 'anchor', 0, 0.4, { name: 'Anschlag A Lastseil 2' }),
+      N('B1', 'anchor', 24, 0, { name: 'Anschlag B Lastseil 1' }),
+      N('B2', 'anchor', 24, 0.4, { name: 'Anschlag B Lastseil 2' }),
+      N('r1', 'pulley', 12, -1.2, { name: 'Laufrolle 1' }),
+      N('r2', 'pulley', 12, -0.8, { name: 'Laufrolle 2' }),
+      N('q', 'ring', 12, -1.9, { name: 'Riggingplatte' }),
+      N('m', 'person', 12, -3.0, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('hA', 'haul', 0, -1.4, { name: 'Zugseil zurück (Seite A)' }),
+      N('hB', 'haul', 24, -1.4, { name: 'Zugseil vor (Seite B)' }),
+      N('n1', 'note', 9, 2.6, { name: 'Bewegung in beide Richtungen über die Zugseile; Riggingplatte verbindet Laufrollen und Last.' })
+    ], [
+      S('t1', 'A1', 'r1', { name: 'Lastseil 1' }),
+      S('t2', 'r1', 'B1', { name: 'Lastseil 1' }),
+      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'b' }),
+      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'b' }),
+      S('g1', 'r1', 'q', { kind: 'sling', name: 'Verbindung Rolle 1' }),
+      S('g2', 'r2', 'q', { kind: 'sling', name: 'Verbindung Rolle 2' }),
+      S('g3', 'q', 'm', { kind: 'sling', name: 'Gehänge' }),
+      S('z1', 'q', 'hA', { name: 'Zugseil zurück', color: 'c', slack: true }),
+      S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'c', slack: true })
+    ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;

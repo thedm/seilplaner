@@ -1,7 +1,15 @@
 {
-  "version": "1.13.2",
+  "version": "1.14.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.14.0",
+      "date": "2026-11-27",
+      "items": [
+        "Neue Vorlagen: alle taktischen Grundvarianten nach AGBF-Empfehlung SRHT, Anhang 2 (1 Ablassen, 2 Aktives Abseilen, 3 Retten aus der Tiefe mit Flaschenzug, 4 Vorstieg, 5 Rettung aus dem Seil, 6a Seilbahn Schrägseil, 6b Seilbahn horizontal)",
+        "Vorlagen mit Hinweisen zu Mindestkräften und Grundsätzen der jeweiligen Variante; Geometrien im Gleichgewicht und mit Einzelfehler-Prüfung getestet"
+      ]
+    },
     {
       "version": "1.13.2",
       "date": "2026-11-27",
