@@ -106,7 +106,7 @@
     const build = list => Array.from({ length: dims }, (_, i) => list.map(c => c.u[i]));
     // zuerst nur die Beine; Abspannungen tragen erst, wenn die Beine allein nicht reichen
     let x = nnls(build(cols), b), all = cols, res = b.map((bi, i) => bi - cols.reduce((s, c, j) => s + c.u[i] * x[j], 0));
-    if (Math.hypot(...res) > Math.max(5, Rm * 0.01) && gu.length) {
+    if (Rm > 50 && Math.hypot(...res) > Math.max(5, Rm * 0.01) && gu.length) {
       all = cols.concat(gu.map(q => ({ k: 'guy', id: q.id, u: q.u })));
       x = nnls(build(all), b); res = b.map((bi, i) => bi - all.reduce((s, c, j) => s + c.u[i] * x[j], 0));
     }
@@ -118,7 +118,7 @@
     });
     for (const q of gu) if (!out.guys.has(q.id)) out.guys.set(q.id, 0);
     out.rest = rest; out.R = Rm;
-    if (Rm > 1 && rest > Math.max(5, Rm * 0.01)) {
+    if (Rm > 50 && rest > Math.max(5, Rm * 0.01)) { // < 50 N: praktisch unbelastet
       out.ok = false;
       const why = g.cfg === 'gin' || g.cfg === 'aframe' ? 'Kraftrichtung liegt nicht in der Mastachse – Abspannung zur Gegenseite fehlt oder ist zu flach'
         : g.cfg === 'sidea' ? 'Kraftrichtung liegt außerhalb der beiden Beine – das A-Frame kippt in der Ebene'

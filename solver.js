@@ -95,7 +95,7 @@
     const d = (a, b) => { const p = pos.get(a), q = pos.get(b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; };
     let segs = (sc.segments || []).slice();
     for (const n of fr) {
-      const rs = segs.filter(s => !s.failed && s.kind !== 'sling' && (s.a === n.id || s.b === n.id));
+      const rs = segs.filter(s => !s.failed && s.kind !== 'sling' && !s.guy && (s.a === n.id || s.b === n.id));
       if (rs.length !== 2) continue;
       const [s1, s2] = rs, a = s1.a === n.id ? s1.b : s1.a, b = s2.a === n.id ? s2.b : s2.a;
       if (a === b || !pos.has(a) || !pos.has(b)) continue;
@@ -148,7 +148,7 @@
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
     // Ausnahme: Rolle mit Rücklaufsperre klemmt das Seil (im Modus Halten oder nach einem Ausfall).
-    const origRopes = id => (sc.segments || []).filter(x => x.kind !== 'sling' && (x.a === id || x.b === id)).length;
+    const origRopes = id => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id)).length;
     for (const n of nodes) {
       if (!isRedirect(n.type) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
       const cur = ropesAt(n.id);

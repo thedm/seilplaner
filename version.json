@@ -1,7 +1,17 @@
 {
-  "version": "1.28.3",
+  "version": "1.28.4",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.4",
+      "date": "2026-11-27",
+      "items": [
+        "Hochpunkt (A-Frame, Dreibein usw.) gilt jetzt überall als Umlenkung: das Seil über den Kopf ist ein durchgehendes Seil (Legende, Farbe/Muster, Seil-Ø, Auswahl)",
+        "Hochpunkt lässt sich direkt auf ein vorhandenes Seil setzen – der Kopf wird an dieser Stelle zur Umlenkung",
+        "Abspannungen werden auch als Seil gezeichnet nicht mehr zum durchlaufenden Seil gezählt (Plan, Animation, Ausfallprüfung)",
+        "Praktisch unbelasteter Hochpunkt (< 50 N) wird nicht mehr als kippend gemeldet"
+      ]
+    },
     {
       "version": "1.28.3",
       "date": "2026-11-27",

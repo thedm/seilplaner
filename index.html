@@ -421,13 +421,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.28.3"></script>
-<script src="solver.js?v=1.28.3"></script>
-<script src="sim.js?v=1.28.3"></script>
-<script src="templates.js?v=1.28.3"></script>
-<script src="devices.js?v=1.28.3"></script>
-<script src="qr.js?v=1.28.3"></script>
-<script src="share.js?v=1.28.3"></script>
+<script src="pod.js?v=1.28.4"></script>
+<script src="solver.js?v=1.28.4"></script>
+<script src="sim.js?v=1.28.4"></script>
+<script src="templates.js?v=1.28.4"></script>
+<script src="devices.js?v=1.28.4"></script>
+<script src="qr.js?v=1.28.4"></script>
+<script src="share.js?v=1.28.4"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -461,7 +461,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
 }
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
 const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'pod', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
-const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring']); // lassen sich auf ein vorhandenes Seil setzen
+const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod']); // lassen sich auf ein vorhandenes Seil setzen
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
 const OBS = ['Gebäude', 'Mauer / Wand', 'Fels / Gelände', 'Baum', 'Mast / Gerüst', 'Fahrzeug / Maschine', 'Schacht / Behälter', 'Sonstiges'];
@@ -886,7 +886,7 @@ function setTool(t) {
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf den Boden tippen – dort stehen die Füße, der Kopf entsteht darüber. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
+  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -991,7 +991,7 @@ function syncTools() {
 function delSel() {
   if (!sel) return; snap();
   if (sel.n) {
-    const id = sel.n, n = sc.nodes.find(x => x.id === id), ropes = sc.segments.filter(x => x.kind !== 'sling' && (x.a === id || x.b === id));
+    const id = sel.n, n = sc.nodes.find(x => x.id === id), ropes = sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id));
     let merged = null;
     // Element auf einem durchlaufenden Seil: die beiden Seilstücke wieder zu einem Seil verbinden
     if (n && (SPLIT.has(n.type) || n.type === 'pod') && ropes.length === 2) {
@@ -1032,6 +1032,7 @@ function splitPlace(type, hit) {
   snap();
   const {s, t, a, b} = hit, x = Math.round((a.x + (b.x - a.x) * t) * 100) / 100, y = Math.round((a.y + (b.y - a.y) * t) * 100) / 100;
   const n = makeNode(type, x, y);
+  if (type === 'pod') n.y = y; // Kopf (Umlenkung) sitzt auf dem Seil
   const base = Object.assign({}, s); delete base.lo; delete base.fshow;
   const s1 = Object.assign({}, base, {id: uid('s'), b: n.id}), s2 = Object.assign({}, base, {id: uid('s'), a: n.id});
   if (s.name) { s1.name = s.name; s2.name = s.name; }
@@ -1392,14 +1393,14 @@ function devProps(n) {
    ${di && M && M.brake ? `<div class="ro"><span>Bremsseil umgelenkt</span><b style="color:${di.redirected ? 'var(--ok)' : 'var(--warn)'}">${di.redirected ? 'ja' : 'nein'}</b></div>` : ''}${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
 }
 // Zusammenhängendes Seil: Abschnitte gleicher Farbe, die über Rollen, Karabiner, Klemmen oder Geräte laufen
-const PASS = new Set(['pulley', 'karabiner', 'grab', 'device', 'arrester']);
+const PASS = new Set(['pulley', 'karabiner', 'grab', 'device', 'arrester', 'pod']);
 function ropeRun(seg) {
   const col = x => x.color || 'a', run = new Set([seg.id]), todo = [seg];
   while (todo.length) {
     const cur = todo.pop();
     for (const nid of [cur.a, cur.b]) {
       const nd = sc.nodes.find(x => x.id === nid); if (!nd || !PASS.has(nd.type)) continue;
-      for (const x of sc.segments) if (!run.has(x.id) && x.kind !== 'sling' && col(x) === col(seg) && (x.a === nid || x.b === nid)) { run.add(x.id); todo.push(x); }
+      for (const x of sc.segments) if (!run.has(x.id) && x.kind !== 'sling' && !x.guy && !seg.guy && col(x) === col(seg) && (x.a === nid || x.b === nid)) { run.add(x.id); todo.push(x); }
     }
   }
   return sc.segments.filter(x => run.has(x.id));
@@ -1658,7 +1659,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.28.3';
+const APP_VERSION = '1.28.4';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1718,7 +1719,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.28.3): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.28.4): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

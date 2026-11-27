@@ -23,14 +23,15 @@
       P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) ? 0 : 1 / m, mass: MASSY.has(n.type) });
     }
     // Seilzüge bilden: Seilabschnitte über Umlenkungen zu einem durchlaufenden Seil verbinden
-    const ropes = segs.filter(s => s.kind !== 'sling');
+    const isGuy = s => s.guy && [s.a, s.b].some(id => byId.get(id).type === 'pod');
+    const ropes = segs.filter(s => s.kind !== 'sling' && !isGuy(s));
     const at = id => ropes.filter(s => s.a === id || s.b === id);
     const joins = id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && at(id).length === 2; };
     const other = (s, id) => (s.a === id ? s.b : s.a);
     const seen = new Set(), chains = [];
     const len = (a, b) => Math.hypot(P.get(a).x - P.get(b).x, P.get(a).y - P.get(b).y);
     const segLen = x => x.len || len(x.a, x.b);
-    const origRopes = id => sc.segments.filter(x => x.kind !== 'sling' && (x.a === id || x.b === id)).length;
+    const origRopes = id => sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id)).length;
     for (const s0 of ropes) {
       if (seen.has(s0.id)) continue;
       seen.add(s0.id);
@@ -50,7 +51,7 @@
       if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && origRopes(id) >= 2; })) continue;
       chains.push({ seq, L: L * (slack ? 1.02 : 1) });
     }
-    for (const s of segs.filter(s => s.kind === 'sling')) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
+    for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
     // Hindernisse und Boden
     const obst = sc.nodes.filter(n => n.type === 'obstacle').map(o => ({ x0: o.x, x1: o.x + (+o.w || 0), y1: o.y, y0: o.y - (+o.h || 0) }));
     const ground = opt.ground ?? Math.min(...nodes.map(n => n.y), ...obst.map(o => o.y0)) - 4;
