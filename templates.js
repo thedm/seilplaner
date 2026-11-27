@@ -383,5 +383,13 @@
     ], VZ + 'Einbein (1 Außen- + 1 Innenbein, Gin-Pole-Kopf), 15° über die Kante geneigt. Hauptseil am Mastfuß umgelenkt, Rückabspannung in der Zeichenebene, zwei weitere Abspannungen seitlich (mind. drei, ideal 120° versetzt). Die Seilkraft soll möglichst in Mastrichtung wirken. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
+  // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)
+  const FOLDERS = [
+    { name: 'Grundlagen', items: ['Ablassen über Kante mit Sicherung', 'Flaschenzug 3:1 (Z-System) über Kante', 'Y-Verankerung (Lastverteilung)', 'Seilbahn mit Durchhang', 'Seilzugang mit Auffanggerät'] },
+    { name: 'AGBF-Grundvarianten (2019)', match: /^AGBF / },
+    { name: 'Geräte und Zugsysteme', items: ['Maschinelle Zugeinrichtung über Kante (ActSafe RCX)', 'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben'] },
+    { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ }
+  ];
+  Object.defineProperty(T, 'folders', { value: FOLDERS, enumerable: false });
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;
 })(this);

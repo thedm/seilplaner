@@ -1,7 +1,15 @@
 {
-  "version": "1.28.0",
+  "version": "1.28.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.1",
+      "date": "2026-11-27",
+      "items": [
+        "Vorlagen in Ordnern: Grundlagen, AGBF-Grundvarianten (2019), Geräte und Zugsysteme, Hochpunkte (Arizona Vortex); geöffnete Ordner werden gemerkt",
+        "„Leeres Szenario“ als eigene Schaltfläche über den Ordnern"
+      ]
+    },
     {
       "version": "1.28.0",
       "date": "2026-11-27",
