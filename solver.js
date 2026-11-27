@@ -1,0 +1,219 @@
+/* SRHT Seilplaner – Statik-Löser und Rechner
+   Modell: ebene Seitenansicht, y nach oben, Längen in m, Massen in kg, Kräfte in N.
+   Seile/Schlingen sind reine Zugglieder. Rollen und Karabiner-Umlenkungen sind ideal
+   (gleiche Seilkraft auf beiden Seiten, keine Reibung). */
+(function (root) {
+  'use strict';
+  const TYPES = {
+    anchor:    { name: 'Anschlagpunkt', fixed: true,  mbs: null },
+    pulley:    { name: 'Umlenkrolle',   fixed: false, mbs: 30 },
+    karabiner: { name: 'Karabiner',     fixed: false, mbs: 22 },
+    grab:      { name: 'Seilklemme',    fixed: false, mbs: null },
+    device:    { name: 'Abseil-/Sicherungsgerät', fixed: true, mbs: null },
+    ring:      { name: 'Lastverteiler', fixed: false, mbs: 36 },
+    load:      { name: 'Last',          fixed: false, mbs: null, mass: 200 },
+    haul:      { name: 'Zugmannschaft', fixed: true,  mbs: null },
+    note:      { name: 'Notiz',         fixed: false, mbs: null }
+  };
+  const isRedirect = t => t === 'pulley' || t === 'karabiner';
+  const isFixed = n => n.type === 'anchor' || n.type === 'haul' || !!n.fixed;
+  const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
+
+  function rref(M, tol) {
+    const A = M.map(r => r.slice());
+    const rows = A.length, cols = rows ? A[0].length : 0, piv = [];
+    let r = 0;
+    for (let c = 0; c < cols && r < rows; c++) {
+      let best = r;
+      for (let i = r + 1; i < rows; i++) if (Math.abs(A[i][c]) > Math.abs(A[best][c])) best = i;
+      if (Math.abs(A[best][c]) < tol) continue;
+      [A[r], A[best]] = [A[best], A[r]];
+      const p = A[r][c];
+      for (let j = 0; j < cols; j++) A[r][j] /= p;
+      for (let i = 0; i < rows; i++) if (i !== r && A[i][c] !== 0) {
+        const f = A[i][c];
+        for (let j = 0; j < cols; j++) A[i][j] -= f * A[r][j];
+      }
+      piv.push(c); r++;
+    }
+    return { A, piv };
+  }
+
+  function lsq(A, b, m) {
+    // (AᵀA + λI) x = Aᵀb  – mit sehr kleinem λ: Minimalnorm-Lösung bei Unbestimmtheit
+    const N = Array.from({ length: m }, () => new Array(m).fill(0));
+    const y = new Array(m).fill(0);
+    let tr = 0;
+    for (let k = 0; k < A.length; k++) {
+      const r = A[k];
+      for (let i = 0; i < m; i++) {
+        if (!r[i]) continue;
+        y[i] += r[i] * b[k];
+        for (let j = 0; j < m; j++) N[i][j] += r[i] * r[j];
+      }
+    }
+    for (let i = 0; i < m; i++) tr += N[i][i];
+    const lam = 1e-12 * (tr / Math.max(m, 1) || 1);
+    for (let i = 0; i < m; i++) N[i][i] += lam;
+    // Cholesky-freie Gauß-Elimination
+    const M = N.map((r, i) => r.concat([y[i]]));
+    for (let c = 0; c < m; c++) {
+      let best = c;
+      for (let i = c + 1; i < m; i++) if (Math.abs(M[i][c]) > Math.abs(M[best][c])) best = i;
+      [M[c], M[best]] = [M[best], M[c]];
+      const p = M[c][c] || 1e-30;
+      for (let i = c + 1; i < m; i++) {
+        const f = M[i][c] / p;
+        if (f) for (let j = c; j <= m; j++) M[i][j] -= f * M[c][j];
+      }
+    }
+    const x = new Array(m).fill(0);
+    for (let i = m - 1; i >= 0; i--) {
+      let s = M[i][m];
+      for (let j = i + 1; j < m; j++) s -= M[i][j] * x[j];
+      x[i] = s / (M[i][i] || 1e-30);
+    }
+    return x;
+  }
+
+  function solve(sc) {
+    const st = sc.settings || {};
+    const g = +st.g || 9.81, fac = +st.factor || 1;
+    const nodes = (sc.nodes || []).filter(n => n.type !== 'note');
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const segs = (sc.segments || []).filter(s => byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
+    const active = segs.filter(s => !s.slack);
+    const warnings = [];
+    // Durchlaufende Seile über Umlenkungen zu einer Unbekannten zusammenfassen (Union-Find)
+    const par = new Map(active.map(s => [s.id, s.id]));
+    const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+    for (const n of nodes) {
+      if (!isRedirect(n.type)) continue;
+      const ropes = segs.filter(s => (s.a === n.id || s.b === n.id) && s.kind !== 'sling');
+      if (ropes.length < 2) continue;
+      if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Anschläge als „Schlinge“ markieren.` }); continue; }
+      const [s1, s2] = ropes;
+      if (s1.slack || s2.slack) {
+        if (s1.slack !== s2.slack) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ein Strang ist als unbelastet markiert, der andere nicht.` });
+        continue;
+      }
+      par.set(find(s1.id), find(s2.id));
+    }
+    const groups = [...new Set(active.map(s => find(s.id)))];
+    const gIdx = new Map(groups.map((g, i) => [g, i]));
+    const idx = new Map(active.map(s => [s.id, gIdx.get(find(s.id))]));
+    const m = groups.length;
+    const ext = n => n.type === 'load' ? [0, -(+n.mass || 0) * g * fac] : [0, 0];
+    const dirFrom = (s, from) => {
+      const a = byId.get(from), o = byId.get(s.a === from ? s.b : s.a);
+      const dx = o.x - a.x, dy = o.y - a.y, L = Math.hypot(dx, dy);
+      return L < 1e-6 ? null : [dx / L, dy / L];
+    };
+    const incident = id => active.filter(s => s.a === id || s.b === id);
+    let W = 0;
+    for (const n of nodes) if (n.type === 'load') W += (+n.mass || 0) * g * fac;
+
+    const rows = [], rhs = [], rowNode = [];
+    for (const n of nodes) {
+      if (isFixed(n)) continue;
+      const inc = incident(n.id), e = ext(n);
+      if (!inc.length) {
+        if (e[1]) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)} hängt an keinem tragenden Seil.` });
+        continue;
+      }
+      const rx = new Array(m).fill(0), ry = new Array(m).fill(0);
+      for (const s of inc) {
+        const d = dirFrom(s, n.id);
+        if (!d) { warnings.push({ lvl: 'err', seg: s.id, msg: `Verbindung an ${label(n)} hat die Länge 0 – Elemente auseinanderziehen.` }); continue; }
+        rx[idx.get(s.id)] += d[0]; ry[idx.get(s.id)] += d[1];
+      }
+      rows.push(rx, ry); rhs.push(-e[0], -e[1]); rowNode.push(n.id, n.id);
+    }
+    const nForce = rows.length;
+    for (const s of active) {
+      const fa = isFixed(byId.get(s.a)), fb = isFixed(byId.get(s.b));
+      if (fa && fb) warnings.push({ lvl: 'info', seg: s.id, msg: `${s.name || 'Verbindung'} liegt zwischen zwei festen Punkten – Kraft nicht berechenbar. Gerät/Rolle als „beweglich“ markieren, damit die Kraft zum Anschlag weitergeleitet wird.` });
+    }
+
+    const T = m ? lsq(rows, rhs, m) : [];
+    // Bestimmtheit
+    const undeterminedG = new Set();
+    if (m && rows.length) {
+      const scaled = rows.map(r => { const k = Math.max(...r.map(Math.abs)) || 1; return r.map(v => v / k); });
+      const { A, piv } = rref(scaled, 1e-7);
+      for (let c = 0; c < m; c++) if (!piv.includes(c)) {
+        undeterminedG.add(c);
+        A.forEach((r, i) => { if (i < piv.length && Math.abs(r[c]) > 1e-7) undeterminedG.add(piv[i]); });
+      }
+    } else for (let c = 0; c < m; c++) undeterminedG.add(c);
+    const undetermined = new Set(active.filter(s => undeterminedG.has(idx.get(s.id))).map(s => s.id));
+    // Gleichgewicht je Knoten
+    const imbalance = new Map();
+    for (let k = 0; k < nForce; k += 2) {
+      const id = rowNode[k];
+      let fx = -rhs[k], fy = -rhs[k + 1];
+      for (let j = 0; j < m; j++) { fx += rows[k][j] * T[j]; fy += rows[k + 1][j] * T[j]; }
+      const n = byId.get(id);
+      let scale = Math.abs(ext(n)[1]);
+      for (const s of incident(id)) scale = Math.max(scale, Math.abs(T[idx.get(s.id)]));
+      const rel = scale > 1e-6 ? Math.hypot(fx, fy) / scale : 0;
+      imbalance.set(id, rel);
+      if (rel > 0.2) warnings.push({ lvl: 'err', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
+      else if (rel > 0.05) warnings.push({ lvl: 'warn', node: id, msg: `${label(n)}: Geometrie nur näherungsweise im Gleichgewicht (${Math.round(rel * 100)} %).` });
+    }
+    const tension = new Map();
+    for (const s of segs) tension.set(s.id, s.slack ? 0 : T[idx.get(s.id)]);
+    for (const s of active) {
+      const t = tension.get(s.id);
+      if (t < -Math.max(1, W * 0.01)) warnings.push({ lvl: 'err', seg: s.id, msg: `${s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil')} müsste Druck aufnehmen – System so nicht möglich.` });
+    }
+    const undetN = undetermined.size;
+    if (undetN) warnings.push({ lvl: 'info', msg: `Statisch unbestimmt: Kräfte in ${undetermined.size} Strängen hängen von Dehnung/Einstellung ab – gleichmäßige Verteilung angenommen.` });
+
+    const reaction = new Map(), nodeLoad = new Map();
+    for (const n of nodes) {
+      let rx = 0, ry = 0, sum = 0;
+      for (const s of incident(n.id)) {
+        const d = dirFrom(s, n.id), t = tension.get(s.id);
+        if (!d) continue;
+        rx += d[0] * t; ry += d[1] * t; sum += Math.abs(t);
+      }
+      if (isFixed(n)) { reaction.set(n.id, [rx, ry]); nodeLoad.set(n.id, Math.hypot(rx, ry)); }
+      else nodeLoad.set(n.id, (sum + Math.abs(ext(n)[1])) / 2);
+    }
+    let haul = 0;
+    for (const n of nodes) if (n.type === 'haul') haul += nodeLoad.get(n.id) || 0;
+    const MA = haul > 1e-6 && W > 0 ? W / haul : null;
+    return { tension, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+  }
+
+  /* ---------- Schnellrechner ---------- */
+  const calc = {
+    // einfacher Flaschenzug n:1, η je Umlenkung (Stränge laufen nacheinander über Rollen)
+    simpleMA: (n, eta) => { let s = 0; for (let k = 0; k < n; k++) s += Math.pow(eta, k); return s; },
+    systems: {
+      '1:1': { th: 1, parts: [1] },
+      '2:1': { th: 2, parts: [2] },
+      '3:1 (Z)': { th: 3, parts: [3] },
+      '4:1 (2:1 auf 2:1)': { th: 4, parts: [2, 2] },
+      '5:1 (einfach)': { th: 5, parts: [5] },
+      '6:1 (2:1 auf 3:1)': { th: 6, parts: [3, 2] },
+      '9:1 (3:1 auf 3:1)': { th: 9, parts: [3, 3] }
+    },
+    realMA(sys, eta, haulRedirect) {
+      const d = calc.systems[sys];
+      let ma = d.parts.reduce((p, n) => p * calc.simpleMA(n, eta), 1);
+      if (haulRedirect) ma *= eta;
+      return ma;
+    },
+    // Resultierende an einer Umlenkung; theta = Winkel zwischen den Strängen (0° = parallel, 180° = gerade)
+    redirect: (T, thetaDeg) => 2 * T * Math.cos((thetaDeg * Math.PI / 180) / 2),
+    // Y-Verankerung, Öffnungswinkel alpha zwischen den Schenkeln
+    yLeg: (F, alphaDeg) => F / (2 * Math.cos((alphaDeg * Math.PI / 180) / 2)),
+    // Seilbahn mit Punktlast in Feldmitte: Spannweite L, Durchhang f
+    tyrolean: (Wn, L, f) => { const phi = Math.atan2(2 * f, L); return { T: Wn / (2 * Math.sin(phi)), angle: phi * 180 / Math.PI }; }
+  };
+
+  const api = { TYPES, solve, calc, label, isFixed, isRedirect };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT = api;
+})(this);

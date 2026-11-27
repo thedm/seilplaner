@@ -1,0 +1,24 @@
+# SRHT Seilplaner – PWA
+
+**App öffnen:** https://thedm.github.io/srht_seilplaner/
+
+Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (SRHT).
+
+## Dateien
+- index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
+- solver.js – Statik-Löser und Schnellrechner
+- templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn)
+- manifest.json, sw.js, icon-*.png – PWA (Installation, Offline-Betrieb)
+
+## Installation als PWA
+Ordner auf einen beliebigen HTTPS-Webserver legen (z. B. GitHub Pages, Intranet, Netlify).
+Dann im Browser öffnen und „Zum Startbildschirm hinzufügen“ / „App installieren“ wählen.
+Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öffnen.
+
+## Rechenmodell
+Ebene Seitenansicht, statisch. Seile/Schlingen sind reine Zugglieder. Ein Seil, das über
+Umlenkrolle oder Karabiner läuft, hat beidseitig dieselbe Kraft (ideal, ohne Reibung).
+Seilklemmen trennen die Seilkraft. Gleichgewicht an allen beweglichen Elementen,
+Lösung per Ausgleichsrechnung; statische Unbestimmtheit und Ungleichgewicht werden gemeldet.
+Reibung nur im Flaschenzug-Rechner (η je Umlenkung). Keine Dynamik-/Sturzlasten –
+Zuschlag über den Lastfaktor.

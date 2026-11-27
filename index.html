@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SRHT Seilplaner</title>
+<meta name="theme-color" content="#14171a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchternes Einsatzwerkzeug – klar, robust, für Handschuhfinger und Tageslicht
+   IDEA: die Seilskizze auf dem Einsatz-/Übungsplan, auf Millimeterraster
+   PICTURE: die Zeichenfläche selbst – Seile, Geräte, Kräfte als Pfeile
+   COLOUR and TYPE: Weiß/Tiefschwarz, Signalorange = Hauptseil, Blau = Sicherung, Violett = Schlinge; Barlow Condensed + Barlow
+   LAYOUT: App-Shell – Kopfzeile, Fläche, Seitenleiste (Handy: Bodenblatt) */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1214);--panel:light-dark(#f4f5f6,#171b1e);--ink:light-dark(#14171a,#eef0f2);--mute:light-dark(#5d656d,#9aa3ab);
+ --line:light-dark(#dfe2e5,#2a3035);--grid:light-dark(#eceef0,#1b2024);--grid2:light-dark(#d9dde1,#262c31);
+ --top:#14171a;--acc:#ff5a1f;--rope:#ff5a1f;--belay:#1f6fe5;--sling:#7a3fd1;--c3:#1a9b4b;--c4:#6b7480;
+ --ok:#1a9b4b;--warn:#d98e00;--bad:#d62b2b;--note:light-dark(#ffe58a,#5a4b12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr;height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+header{background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:22px;letter-spacing:.2px;white-space:nowrap}
+.brand svg{flex:none}
+#scTitle{background:transparent;border:1px solid transparent;color:#fff;border-radius:6px;padding:6px 8px;font-size:16px;flex:1 1 140px;max-width:340px}
+#scTitle:hover,#scTitle:focus{border-color:#3a4148}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+nav a{color:#c9ced3;text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:#2a3036;color:#fff;box-shadow:inset 0 -3px 0 var(--acc)}
+main{min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+.scrollv{overflow-y:auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 48px}
+/* Plan */
+#v-plan.on{display:grid;grid-template-columns:minmax(0,1fr) 370px}
+#stage{position:relative;overflow:hidden;touch-action:none;background:var(--bg)}
+#svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.tools{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.tb{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;box-shadow:0 1px 3px #0002}
+.tb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tb:disabled{opacity:.35}
+.tb svg{width:22px;height:22px}
+.palette{position:absolute;left:66px;right:10px;bottom:10px;display:flex;gap:6px;overflow-x:auto;padding:4px;z-index:2;scrollbar-width:thin}
+.pal{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;min-height:62px;padding:6px 6px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;box-shadow:0 1px 3px #0002;line-height:1.1}
+.pal[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.pal svg{width:34px;height:30px}
+.connbar{position:absolute;left:66px;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;max-width:calc(100% - 76px)}
+.chip{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px #0002}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip i{width:18px;height:4px;border-radius:2px;display:inline-block}
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;z-index:3;pointer-events:none;display:none;max-width:80%;text-align:center}
+.scale{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute);background:var(--bg);padding:2px 6px;border-radius:4px;z-index:1}
+/* Panel */
+#panel{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;display:flex;flex-direction:column}
+.sheetHead{display:none}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:19px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;line-height:1.05;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;color:#fff;font-family:Barlow}
+.b-ok{background:var(--ok)}.b-warn{background:var(--warn)}.b-bad{background:var(--bad)}.b-n{background:var(--c4)}
+.warns{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.warns li{font-size:14px;padding:7px 9px;border-radius:6px;background:var(--bg);border-left:4px solid var(--c4);cursor:pointer}
+.warns li.err{border-color:var(--bad)}.warns li.warn{border-color:var(--warn)}.warns li.info{border-color:var(--belay)}
+.field{display:grid;gap:3px;margin-bottom:10px}
+.field label,.lbl{font-size:13px;color:var(--mute);font-weight:600}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+textarea{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dan{color:var(--bad)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ro{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ro b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute);font-size:14px}
+/* Rechner */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;max-width:1240px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel);display:grid;gap:10px;align-content:start}
+.card h2{font-size:26px}
+.res{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.res b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(40px,7vw,56px);line-height:1;white-space:nowrap}
+.res span{color:var(--mute)}
+.mini{height:150px;position:relative}.mini svg{position:absolute;inset:0;width:100%;height:100%}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.pagehead{max-width:1240px;margin-bottom:18px}
+.pagehead h1{font-size:clamp(32px,5vw,46px)}
+.pagehead p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+/* Szenarien */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;max-width:1240px}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap}
+.item.cur{border-color:var(--acc)}
+.item div{flex:1 1 160px}
+.item small{display:block;color:var(--mute)}
+.tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tpl button{min-height:64px;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+/* Bericht */
+.report{max-width:960px}
+.report h1{font-size:clamp(32px,5vw,44px)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 20px;margin:12px 0 18px}
+.figure{border:1px solid var(--line);border-radius:10px;height:min(60vh,520px);position:relative;margin-bottom:18px;background:var(--bg)}
+.figure svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-bottom:18px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.disc{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+/* Dialog */
+#dlg{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:20;padding:16px}
+#dlg.on{display:grid}
+#dlg .box{background:var(--bg);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;display:none;z-index:30}
+@media(max-width:900px){
+ #v-plan.on{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ #panel{border-left:0;border-top:1px solid var(--line);max-height:56px;transition:max-height .25s;overflow:hidden}
+ #panel.hasSel:not(.open) .sheetHead{box-shadow:inset 4px 0 0 var(--acc)}
+ .tools{flex-direction:row;right:10px;overflow-x:auto;padding-bottom:2px}
+ .connbar{left:10px;top:64px;max-width:calc(100% - 20px)}
+ .palette{left:10px}
+ .scale{top:auto;bottom:86px}
+ #panel.open{max-height:58dvh;overflow-y:auto}
+ .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:6px 14px;position:sticky;top:0;background:var(--panel);z-index:1;border:0;width:100%;text-align:left;font-weight:600}
+ .sheetHead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .brand span{display:none}
+ nav{margin-left:0;width:100%}
+ #scTitle{max-width:none}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+@media print{header,nav,.btns,.noprint{display:none!important}body{overflow:visible;display:block;height:auto}.view{position:static}.view:not(#v-bericht){display:none!important}#v-bericht{display:block!important}.scrollv{overflow:visible}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><circle cx="15" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="11" r="1.8" fill="#fff"/><path d="M9 11v14M21 11v8" stroke="#fff" stroke-width="2.6"/><rect x="17.5" y="19" width="7" height="6" rx="1.5" fill="#fff"/></svg><span>SRHT Seilplaner</span></div>
+ <input id="scTitle" type="text" aria-label="Titel des Szenarios">
+ <nav aria-label="Bereiche">
+  <a href="#plan" data-v="plan">Plan</a><a href="#rechner" data-v="rechner">Rechner</a><a href="#szenarien" data-v="szenarien">Szenarien</a><a href="#bericht" data-v="bericht">Bericht</a>
+ </nav>
+</header>
+<main>
+<section id="v-plan" class="view">
+ <div id="stage">
+  <svg id="svg" aria-label="Zeichenfläche Seilsystem"></svg>
+  <div class="tools">
+   <button class="tb" id="tSel" title="Auswählen / Verschieben" aria-label="Auswählen"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="currentColor"/></svg></button>
+   <button class="tb" id="tCon" title="Verbinden (Seil/Schlinge)" aria-label="Verbinden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M7.5 15.5l9-7"/></svg></button>
+   <button class="tb" id="tUndo" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 7H4V2"/><path d="M4 7a9 9 0 1 1-1 7"/></svg></button>
+   <button class="tb" id="tRedo" title="Wiederholen" aria-label="Wiederholen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 7"/></svg></button>
+   <button class="tb" id="tDel" title="Auswahl löschen" aria-label="Löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+   <button class="tb" id="tFit" title="Ansicht einpassen" aria-label="Einpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>
+   <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
+  </div>
+  <div class="connbar" id="connbar" hidden>
+   <button class="chip" data-kind="rope" aria-pressed="true">Seil</button>
+   <button class="chip" data-kind="sling" aria-pressed="false">Schlinge</button>
+   <button class="chip" data-col="a" aria-pressed="true"><i style="background:var(--rope)"></i>Haupt</button>
+   <button class="chip" data-col="b" aria-pressed="false"><i style="background:var(--belay)"></i>Sicherung</button>
+   <button class="chip" data-col="c" aria-pressed="false"><i style="background:var(--c3)"></i>Weiteres</button>
+  </div>
+  <div id="hint"></div>
+  <div class="scale" id="scale"></div>
+  <div class="palette" id="palette" aria-label="Geräte und Elemente"></div>
+ </div>
+ <aside id="panel">
+  <button class="sheetHead" id="sheetHead" aria-expanded="false"><span id="sheetSum">Ergebnis</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg></button>
+  <div class="sec" id="resSec"></div>
+  <div class="sec" id="propSec"></div>
+ </aside>
+</section>
+
+<section id="v-rechner" class="view scrollv">
+ <div class="pagehead"><h1>Schnellrechner</h1><p>Kraftabschätzungen ohne Zeichnung – für die Planung vor Ort und den Unterricht. Werte gelten statisch, ohne Ruck- und Sturzlasten.</p></div>
+ <div class="cards">
+  <div class="card" id="cMA">
+   <h2>Flaschenzug</h2>
+   <div class="row2"><div class="field"><label for="maLoad">Last (kg)</label><input id="maLoad" type="number" value="200" min="0" inputmode="decimal"></div>
+   <div class="field"><label for="maSys">System</label><select id="maSys"></select></div></div>
+   <div class="row2"><div class="field"><label for="maEta">Umlenkungen</label><select id="maEta"><option value="0.95">Rescue-Rolle, kugelgelagert (η 0,95)</option><option value="0.9" selected>Rolle (η 0,90)</option><option value="0.8">kleine Rolle (η 0,80)</option><option value="0.5">Karabiner (η 0,50)</option><option value="1">ideal (η 1,00)</option></select></div>
+   <div class="field"><label for="maPP">Zugkraft je Person (kg)</label><input id="maPP" type="number" value="25" min="1" inputmode="decimal"></div></div>
+   <label class="check"><input id="maRed" type="checkbox"> zusätzliche Umlenkung am Zugende</label>
+   <div class="res"><b id="maOut">–</b><span id="maSub"></span></div>
+   <div class="muted" id="maMore"></div>
+  </div>
+  <div class="card" id="cRd">
+   <h2>Umlenkung</h2>
+   <div class="row2"><div class="field"><label for="rdT">Seilkraft (kN)</label><input id="rdT" type="number" value="2" step="0.1" min="0" inputmode="decimal"></div>
+   <div class="field"><label for="rdA">Winkel zwischen den Strängen: <b id="rdAv"></b></label><input id="rdA" type="range" min="0" max="180" value="60"></div></div>
+   <div class="mini"><svg id="rdSvg"></svg></div>
+   <div class="res"><b id="rdOut">–</b><span id="rdSub"></span></div>
+  </div>
+  <div class="card" id="cY">
+   <h2>Y-Verankerung</h2>
+   <div class="row2"><div class="field"><label for="yF">Last (kN)</label><input id="yF" type="number" value="2" step="0.1" min="0" inputmode="decimal"></div>
+   <div class="field"><label for="yA">Öffnungswinkel: <b id="yAv"></b></label><input id="yA" type="range" min="0" max="170" value="60"></div></div>
+   <div class="mini"><svg id="ySvg"></svg></div>
+   <div class="res"><b id="yOut">–</b><span>je Schenkel</span></div>
+   <div class="muted" id="ySub"></div>
+  </div>
+  <div class="card" id="cTy">
+   <h2>Seilbahn / Durchhang</h2>
+   <div class="row2"><div class="field"><label for="tyL">Spannweite (m)</label><input id="tyL" type="number" value="30" min="1" inputmode="decimal"></div>
+   <div class="field"><label for="tyF">Durchhang Mitte (m)</label><input id="tyF" type="number" value="1.5" step="0.1" min="0.05" inputmode="decimal"></div></div>
+   <div class="field"><label for="tyW">Last (kg)</label><input id="tyW" type="number" value="200" min="0" inputmode="decimal"></div>
+   <div class="mini"><svg id="tySvg"></svg></div>
+   <div class="res"><b id="tyOut">–</b><span id="tySub"></span></div>
+  </div>
+  <div class="card" id="cSf">
+   <h2>Sicherheitsfaktor</h2>
+   <div class="row2"><div class="field"><label for="sfM">Bruchlast MBS (kN)</label><input id="sfM" type="number" value="22" step="0.5" min="0" inputmode="decimal"></div>
+   <div class="field"><label for="sfL">Belastung (kN)</label><input id="sfL" type="number" value="2" step="0.1" min="0" inputmode="decimal"></div></div>
+   <div class="res"><b id="sfOut">–</b><span id="sfSub"></span></div>
+  </div>
+ </div>
+</section>
+
+<section id="v-szenarien" class="view scrollv">
+ <div class="pagehead"><h1>Szenarien</h1><p>Einsätze und Übungen anlegen, speichern und austauschen. Gespeichert wird lokal auf diesem Gerät – für Weitergabe und Sicherung die Export-Funktion nutzen.</p></div>
+ <div class="grid2">
+  <div>
+   <h2 style="font-size:26px;margin-bottom:10px">Aktuelles Szenario</h2>
+   <div class="row2"><div class="field"><label for="mKind">Art</label><select id="mKind"><option>Übung</option><option>Einsatz</option><option>Ausbildung</option><option>Prüfung</option></select></div>
+   <div class="field"><label for="mDate">Datum</label><input id="mDate" type="date"></div></div>
+   <div class="field"><label for="mPlace">Ort / Objekt</label><input id="mPlace" type="text"></div>
+   <div class="field"><label for="mLead">Verantwortlich</label><input id="mLead" type="text"></div>
+   <div class="field"><label for="mNotes">Anmerkungen / Lage / Ablauf</label><textarea id="mNotes" rows="5"></textarea></div>
+   <div class="row2"><div class="field"><label for="sFac">Lastfaktor (Zuschlag)</label><input id="sFac" type="number" step="0.1" min="0.1" inputmode="decimal"></div>
+   <div class="field"><label for="sSf">Ziel-Sicherheitsfaktor</label><input id="sSf" type="number" step="1" min="1" inputmode="decimal"></div></div>
+   <div class="row2"><div class="field"><label for="sGrid">Raster (m, 0 = aus)</label><input id="sGrid" type="number" step="0.1" min="0" inputmode="decimal"></div>
+   <div class="field"><label for="sG">Erdbeschleunigung g</label><input id="sG" type="number" step="0.01" inputmode="decimal"></div></div>
+   <div class="btns"><button class="btn pri" id="bSave">Speichern</button><button class="btn" id="bDup">Als Kopie speichern</button></div>
+  </div>
+  <div>
+   <h2 style="font-size:26px;margin-bottom:10px">Neu aus Vorlage</h2>
+   <div class="tpl" id="tpl"></div>
+   <h2 style="font-size:26px;margin:22px 0 10px">Gespeichert</h2>
+   <div class="list" id="saved"></div>
+   <h2 style="font-size:26px;margin:22px 0 10px">Austausch</h2>
+   <div class="btns" style="margin-bottom:10px"><button class="btn" id="bExp">Als Datei exportieren</button><button class="btn" id="bCopy">JSON kopieren</button><label class="btn" style="display:flex;align-items:center">Datei importieren<input id="fImp" type="file" accept=".json,application/json" hidden></label></div>
+   <div class="field"><label for="tImp">oder JSON hier einfügen</label><textarea id="tImp" rows="3"></textarea></div>
+   <button class="btn" id="bImp">Eingefügtes laden</button>
+  </div>
+ </div>
+</section>
+
+<section id="v-bericht" class="view scrollv"><div class="report" id="report"></div></section>
+</main>
+<div id="dlg" role="dialog" aria-modal="true"><div class="box"><p id="dlgTxt" style="margin:0"></p><div class="btns"><button class="btn pri" id="dlgOk">OK</button><button class="btn" id="dlgNo">Abbrechen</button></div></div></div>
+<div id="toast" role="status"></div>
+<script src="solver.js"></script>
+<script src="templates.js"></script>
+<script>
+{
+const {TYPES, solve, calc, label, isFixed} = window.SRHT;
+const TPL = window.SRHT_TEMPLATES;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const kN = v => nf(v / 1000) + ' kN';
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
+const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)'};
+const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil'};
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'device', 'ring', 'load', 'haul', 'note'];
+
+let sc, res, sel = null, tool = 'select', pending = null, conKind = 'rope', conCol = 'a', showF = true;
+let undo = [], redo = [];
+let view = {cx: 0, cy: -3, s: 40};
+const svg = $('#svg'), stage = $('#stage');
+
+function freshFrom(name) { const s = TPL[name](); s.id = uid('sc'); s.meta.date = new Date().toISOString().slice(0, 10); return s; }
+function load() {
+  sc = store.get('srht.current', null);
+  if (!sc || !sc.nodes) sc = freshFrom('Flaschenzug 3:1 (Z-System) über Kante');
+  sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {});
+}
+function persist() { store.set('srht.current', sc); }
+function snap() { undo.push(JSON.stringify(sc)); if (undo.length > 100) undo.shift(); redo = []; }
+function changed(full = true) { res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } syncTools(); }
+
+/* ---------- Ansicht ---------- */
+function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
+function S2W(px, py) { const r = stage.getBoundingClientRect(); return [(px - r.width / 2) / view.s + view.cx, -(py - r.height / 2) / view.s + view.cy]; }
+function fitView(v, w, h, nodes, opt = {}) {
+  if (!nodes.length) { v.cx = 0; v.cy = -3; v.s = 40; return; }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const n of nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  const pd = opt.bare ? {l: 50, r: 50, t: 40, b: 60} : w <= 900 ? {l: 40, r: 40, t: 130, b: 110} : {l: 110, r: 50, t: 90, b: 120};
+  v.s = Math.max(4, Math.min(160, Math.min((w - pd.l - pd.r) / Math.max(x1 - x0, 1), (h - pd.t - pd.b) / Math.max(y1 - y0, 1))));
+  v.cx = (x0 + x1) / 2 - (pd.l - pd.r) / 2 / v.s; v.cy = (y0 + y1) / 2 + (pd.t - pd.b) / 2 / v.s;
+}
+
+/* ---------- Symbole ---------- */
+function sym(t, n) {
+  switch (t) {
+    case 'anchor': return `<path d="M0 0 L-11 15 H11 Z" fill="var(--ink)"/><path d="M-15 15H15" stroke="var(--ink)" stroke-width="2.5"/>${[-12, -6, 0, 6, 12].map(x => `<path d="M${x} 16 l-5 6" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}`;
+    case 'pulley': return `<circle r="11" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle r="3.2" fill="var(--ink)"/>`;
+    case 'karabiner': return `<rect x="-7" y="-12" width="14" height="24" rx="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M7 -5 V5" stroke="var(--bg)" stroke-width="3"/><path d="M4 -6 L9 6" stroke="var(--ink)" stroke-width="1.6"/>`;
+    case 'grab': return `<rect x="-10" y="-10" width="20" height="20" rx="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M-5 -6 l5 3 -5 3 5 3 -5 3" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`;
+    case 'device': return `<rect x="-9" y="-14" width="18" height="28" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cy="-5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cy="5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    case 'ring': return `<circle r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>${[[0, -6], [-5.5, 3.5], [5.5, 3.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`).join('')}`;
+    case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
+    case 'haul': return `<circle r="12" fill="var(--acc)"/><path d="M0 6 V-6 M-5 -1 L0 -7 5 -1" fill="none" stroke="#fff" stroke-width="2.6"/>`;
+    case 'note': return `<rect x="-14" y="-11" width="28" height="22" rx="3" fill="var(--note)" stroke="var(--ink)" stroke-width="1.4"/><path d="M-8 -4h16M-8 1h16M-8 6h10" stroke="var(--ink)" stroke-width="1.4"/>`;
+  }
+  return '';
+}
+function statusOf(load, mbs) {
+  if (!mbs || !(load > 1)) return {c: 'var(--c4)', sf: null, k: 'n'};
+  const sf = (mbs * 1000) / load, tgt = +sc.settings.sf || 10;
+  return sf >= tgt ? {c: 'var(--ok)', sf, k: 'ok'} : sf >= tgt / 2 ? {c: 'var(--warn)', sf, k: 'warn'} : {c: 'var(--bad)', sf, k: 'bad'};
+}
+
+/* ---------- Zeichnen ---------- */
+function renderSVG(v, w, h, opt = {}) {
+  const P = (x, y) => [(x - v.cx) * v.s + w / 2, -(y - v.cy) * v.s + h / 2];
+  const byId = new Map(sc.nodes.map(n => [n.id, n])), SEL = opt.live ? sel : null;
+  let o = '';
+  if (opt.grid !== false) {
+    const [wx0, wy1] = [(0 - w / 2) / v.s + v.cx, (h / 2) / v.s + v.cy], wx1 = (w / 2) / v.s + v.cx, wy0 = -(h / 2) / v.s + v.cy;
+    const step = v.s < 12 ? 5 : 1;
+    let g1 = '', g2 = '';
+    for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) { const [px] = P(x, 0); (x % 5 === 0 ? (g2 += `M${px.toFixed(1)} 0V${h}`) : (g1 += `M${px.toFixed(1)} 0V${h}`)); }
+    for (let y = Math.ceil(wy0 / step) * step; y <= wy1; y += step) { const [, py] = P(0, y); (y % 5 === 0 ? (g2 += `M0 ${py.toFixed(1)}H${w}`) : (g1 += `M0 ${py.toFixed(1)}H${w}`)); }
+    o += `<path d="${g1}" stroke="var(--grid)" stroke-width="1"/><path d="${g2}" stroke="var(--grid2)" stroke-width="1"/>`;
+  }
+  // Seile
+  let labels = '';
+  for (const s of sc.segments) {
+    const a = byId.get(s.a), b = byId.get(s.b); if (!a || !b) continue;
+    const [x1, y1] = P(a.x, a.y), [x2, y2] = P(b.x, b.y);
+    const col = s.kind === 'sling' ? 'var(--sling)' : COLORS[s.color || 'a'];
+    const dash = s.slack ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
+    const isSel = SEL && SEL.s === s.id;
+    o += `<g data-s="${esc(s.id)}">${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${s.slack ? 'opacity=".7"' : ''}/></g>`;
+    if (showF && res && Math.hypot(x2 - x1, y2 - y1) > 70) {
+      const t = res.tension.get(s.id) || 0;
+      if (s.slack) continue;
+      const st = statusOf(t, s.mbs), txt = nf(t / 1000) + ' kN' + (res.undetermined.has(s.id) ? '*' : '');
+      const fr = 0.5 + ((sc.segments.indexOf(s) % 3) - 1) * 0.14, mx = x1 + (x2 - x1) * fr, my = y1 + (y2 - y1) * fr, wd = txt.length * 6.6 + 12;
+      labels += `<g data-s="${esc(s.id)}" transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
+    }
+  }
+  // Reaktionen
+  if (showF && res) for (const n of sc.nodes) {
+    const R = res.reaction.get(n.id); if (!R) continue;
+    const mag = Math.hypot(R[0], R[1]); if (mag < 5) continue;
+    const [px, py] = P(n.x, n.y), L = 38 + Math.min(40, Math.log10(1 + mag / 100) * 22), ux = R[0] / mag, uy = -R[1] / mag;
+    const ex = px + ux * L, ey = py + uy * L, st = statusOf(mag, n.mbs);
+    const col = n.type === 'haul' ? 'var(--acc)' : st.k === 'n' ? 'var(--ink)' : st.c;
+    o += `<g pointer-events="none"><line x1="${px + ux * 16}" y1="${py + uy * 16}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="3"/><path d="M${ex} ${ey} l${-ux * 10 - uy * 6} ${-uy * 10 + ux * 6} l${uy * 12} ${-ux * 12} z" fill="${col}"/></g>`;
+    const tx = ex + ux * 8 + (Math.abs(ux) < .3 ? 8 : 0), anchor = ux < -0.3 ? 'end' : 'start';
+    labels += `<text x="${tx}" y="${ey + uy * 10 + 5}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4" pointer-events="none">${nf(mag / 1000)} kN</text>`;
+  }
+  // Verbindungsvorschau
+  if (opt.live && pending && opt.cursor) { const a = byId.get(pending); if (a) { const [x1, y1] = P(a.x, a.y); o += `<line x1="${x1}" y1="${y1}" x2="${opt.cursor[0]}" y2="${opt.cursor[1]}" stroke="${conKind === 'sling' ? 'var(--sling)' : COLORS[conCol]}" stroke-width="3" stroke-dasharray="6 5" pointer-events="none"/>`; } }
+  // Knoten
+  for (const n of sc.nodes) {
+    const [px, py] = P(n.x, n.y), isSel = SEL && SEL.n === n.id, isPend = opt.live && pending === n.id;
+    let extra = '';
+    if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
+    if (n.type === 'note') {
+      const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = '';
+      for (const wd of words) { if ((cur + ' ' + wd).trim().length > 26) { lines.push(cur); cur = wd; } else cur = (cur + ' ' + wd).trim(); } if (cur) lines.push(cur);
+      const hh = lines.length * 17 + 12, ww = Math.max(60, Math.max(...lines.map(l => l.length)) * 7 + 16);
+      o += `<g data-n="${esc(n.id)}" transform="translate(${px} ${py})"><rect x="0" y="0" width="${ww}" height="${hh}" rx="4" fill="var(--note)" stroke="${isSel ? 'var(--acc)' : 'var(--line)'}" stroke-width="${isSel ? 3 : 1}"/>${lines.map((l, i) => `<text x="8" y="${20 + i * 17}" font-size="14" fill="var(--ink)">${esc(l)}</text>`).join('')}</g>`;
+      continue;
+    }
+    const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
+    o += `<g data-n="${esc(n.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
+    if (opt.names !== false && n.name) { const ly = n.type === 'load' ? 44 : n.type === 'anchor' ? 36 : 28; o += `<text y="${ly}" text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name)}</text>`; }
+    o += '</g>';
+  }
+  return o + labels;
+}
+let cursor = null;
+function draw() {
+  const r = stage.getBoundingClientRect();
+  svg.innerHTML = renderSVG(view, r.width, r.height, {live: true, cursor});
+  // Maßstab
+  const m = view.s < 12 ? 10 : view.s < 30 ? 5 : 1;
+  $('#scale').innerHTML = `<svg width="${m * view.s + 4}" height="8" style="vertical-align:middle"><path d="M2 1v6M${m * view.s + 2} 1v6M2 4H${m * view.s + 2}" stroke="currentColor" stroke-width="1.5"/></svg> ${m} m`;
+}
+new ResizeObserver(() => { if ($('#v-plan').classList.contains('on')) draw(); }).observe(stage);
+
+/* ---------- Palette & Werkzeuge ---------- */
+$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät'))}</button>`).join('');
+function setTool(t) {
+  tool = t; pending = null;
+  document.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
+  $('#tSel').setAttribute('aria-pressed', String(t === 'select'));
+  $('#tCon').setAttribute('aria-pressed', String(t === 'connect'));
+  $('#connbar').hidden = t !== 'connect';
+  hint(t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen` : '');
+  draw();
+}
+function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
+$('#palette').addEventListener('click', e => { const b = e.target.closest('.pal'); if (b) setTool(tool === 'place:' + b.dataset.t ? 'select' : 'place:' + b.dataset.t); });
+$('#tSel').onclick = () => setTool('select');
+$('#tCon').onclick = () => setTool(tool === 'connect' ? 'select' : 'connect');
+$('#connbar').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.kind) { conKind = b.dataset.kind; document.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+  if (b.dataset.col) { conCol = b.dataset.col; document.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+});
+$('#tUndo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify(sc)); sc = JSON.parse(undo.pop()); sel = null; changed(); };
+$('#tRedo').onclick = () => { if (!redo.length) return; undo.push(JSON.stringify(sc)); sc = JSON.parse(redo.pop()); sel = null; changed(); };
+$('#tDel').onclick = delSel;
+$('#tFit').onclick = () => { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); draw(); };
+$('#tForce').onclick = () => { showF = !showF; $('#tForce').setAttribute('aria-pressed', String(showF)); draw(); };
+function syncTools() { $('#tUndo').disabled = !undo.length; $('#tRedo').disabled = !redo.length; $('#tDel').disabled = !sel; $('#scTitle').value = sc.meta.title || ''; }
+function delSel() {
+  if (!sel) return; snap();
+  if (sel.n) { sc.nodes = sc.nodes.filter(n => n.id !== sel.n); sc.segments = sc.segments.filter(s => s.a !== sel.n && s.b !== sel.n); }
+  else sc.segments = sc.segments.filter(s => s.id !== sel.s);
+  sel = null; changed();
+}
+function addNode(type, x, y) {
+  snap();
+  const d = TYPES[type], n = {id: uid('n'), type, x, y};
+  if (type === 'load') n.mass = d.mass;
+  if (d.mbs) n.mbs = d.mbs;
+  if (type === 'device') n.fixed = false;
+  if (type === 'note') n.name = 'Notiz – antippen zum Bearbeiten';
+  sc.nodes.push(n); sel = {n: n.id}; changed();
+}
+function connect(a, b) {
+  if (a === b) return;
+  const kind = conKind;
+  if (sc.segments.some(s => ((s.a === a && s.b === b) || (s.a === b && s.b === a)) && s.kind === kind)) { toast('Verbindung besteht bereits'); return; }
+  snap();
+  const s = {id: uid('s'), a, b, kind, name: kind === 'sling' ? 'Schlinge' : COLNAME[conCol], color: conCol};
+  s.mbs = kind === 'sling' ? 22 : 30;
+  if (conCol === 'b') s.slack = true;
+  sc.segments.push(s); sel = {s: s.id}; changed();
+}
+
+/* ---------- Zeiger ---------- */
+const ptrs = new Map(); let drag = null;
+const grid = () => +sc.settings.grid || 0;
+const snapV = v => grid() ? Math.round(v / grid()) * grid() : Math.round(v * 100) / 100;
+function local(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+svg.addEventListener('pointerdown', e => {
+  svg.setPointerCapture(e.pointerId);
+  const p = local(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = {kind: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, c: S2W((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}; return; }
+  const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
+  if (tool === 'connect' && gn) {
+    const id = gn.dataset.n, n = sc.nodes.find(x => x.id === id);
+    if (n && n.type === 'note') return;
+    if (pending && pending !== id) { connect(pending, id); pending = id; } else pending = id;
+    draw(); drag = null; return;
+  }
+  if (gn && tool === 'select') {
+    const n = sc.nodes.find(x => x.id === gn.dataset.n); const w = S2W(...p);
+    drag = {kind: 'node', n, off: [n.x - w[0], n.y - w[1]], start: p, moved: false};
+    sel = {n: n.id}; renderProps(); draw(); syncTools(); return;
+  }
+  if (gs && tool === 'select') { sel = {s: gs.dataset.s}; renderProps(); draw(); syncTools(); drag = {kind: 'pan', start: p, v: {...view}, moved: false, keep: true}; return; }
+  drag = {kind: 'pan', start: p, v: {...view}, moved: false};
+});
+svg.addEventListener('pointermove', e => {
+  const p = local(e);
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+  if (tool === 'connect' && pending) { cursor = p; draw(); }
+  if (!drag) return;
+  if (drag.kind === 'pinch' && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    view.s = Math.max(4, Math.min(220, drag.s * d / drag.d));
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w = S2W(...m);
+    view.cx += drag.c[0] - w[0]; view.cy += drag.c[1] - w[1]; draw(); return;
+  }
+  const dist = Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]);
+  if (dist > 5) drag.moved = true;
+  if (drag.kind === 'node' && drag.moved) {
+    if (!drag.snapped) { snap(); drag.snapped = true; }
+    const w = S2W(...p); drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
+    res = solve(sc); draw();
+  } else if (drag.kind === 'pan' && drag.moved) {
+    view.cx = drag.v.cx - (p[0] - drag.start[0]) / view.s; view.cy = drag.v.cy + (p[1] - drag.start[1]) / view.s; draw();
+  }
+});
+function up(e) {
+  const p = local(e); ptrs.delete(e.pointerId);
+  if (!drag) return;
+  if (drag.kind === 'pinch') { if (ptrs.size < 2) drag = null; return; }
+  if (drag.kind === 'node' && drag.moved) changed();
+  if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
+    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); addNode(t, snapV(w[0]), snapV(w[1])); setTool('select'); }
+    else if (tool === 'connect') { pending = null; cursor = null; draw(); }
+    else { sel = null; renderProps(); draw(); syncTools(); }
+  }
+  drag = null;
+}
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+svg.addEventListener('wheel', e => {
+  e.preventDefault(); const p = local(e), w = S2W(...p);
+  view.s = Math.max(4, Math.min(220, view.s * Math.exp(-e.deltaY * 0.0015)));
+  const w2 = S2W(...p); view.cx += w[0] - w2[0]; view.cy += w[1] - w2[1]; draw();
+}, {passive: false});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select')) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); delSel(); }
+  if (e.key === 'Escape') setTool('select');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? $('#tRedo') : $('#tUndo')).click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); $('#tRedo').click(); }
+});
+
+/* ---------- Ergebnis & Eigenschaften ---------- */
+function summary() {
+  const fixedNodes = sc.nodes.filter(n => res.reaction.has(n.id) && n.type !== 'haul');
+  let maxA = null; for (const n of fixedNodes) { const v = res.nodeLoad.get(n.id); if (!maxA || v > maxA.v) maxA = {n, v}; }
+  let minSf = null;
+  for (const s of sc.segments) { const st = statusOf(res.tension.get(s.id), s.mbs); if (st.sf && (!minSf || st.sf < minSf.sf)) minSf = {sf: st.sf, k: st.k, name: s.name || 'Seil'}; }
+  for (const n of sc.nodes) { const st = statusOf(res.nodeLoad.get(n.id), n.mbs); if (st.sf && (!minSf || st.sf < minSf.sf)) minSf = {sf: st.sf, k: st.k, name: label(n)}; }
+  return {maxA, minSf};
+}
+function renderRes() {
+  const {maxA, minSf} = summary();
+  const errs = res.warnings.filter(w => w.lvl === 'err').length, wr = res.warnings.filter(w => w.lvl === 'warn').length;
+  const badge = errs ? '<span class="badge b-bad">Fehler</span>' : (wr || (minSf && minSf.k !== 'ok')) ? '<span class="badge b-warn">Prüfen</span>' : sc.nodes.length ? '<span class="badge b-ok">Plausibel</span>' : '';
+  const mass = sc.nodes.filter(n => n.type === 'load').reduce((a, n) => a + (+n.mass || 0), 0);
+  $('#resSec').innerHTML = `<h3>Ergebnis ${badge}</h3><div class="kpis">
+   <div class="kpi"><span>Gesamtlast</span><b>${kN(res.W)}</b><span>${nf(mass, 0)} kg × ${nf(+sc.settings.factor, 1)}</span></div>
+   <div class="kpi"><span>Max. Anschlagkraft</span><b>${maxA ? kN(maxA.v) : '–'}</b><span>${maxA ? esc(label(maxA.n)) : 'kein Festpunkt'}</span></div>
+   <div class="kpi"><span>Zugkraft</span><b>${res.haul ? kN(res.haul) : '–'}</b><span>${res.haul ? '≈ ' + nf(res.haul / 9.81, 0) + ' kg' : 'keine Zugmannschaft'}</span></div>
+   <div class="kpi"><span>Übersetzung (ideal)</span><b>${res.MA ? nf(res.MA, 1) + ' : 1' : '–'}</b><span>ohne Reibung</span></div>
+   <div class="kpi" style="grid-column:1/-1"><span>Kleinster Sicherheitsfaktor (Ziel ${nf(+sc.settings.sf, 0)})</span><b style="color:${minSf ? (minSf.k === 'ok' ? 'var(--ok)' : minSf.k === 'warn' ? 'var(--warn)' : 'var(--bad)') : 'inherit'}">${minSf ? nf(minSf.sf, 1) + ' : 1' : '–'}</b><span>${minSf ? esc(minSf.name) : 'Bruchlasten eintragen, um zu prüfen'}</span></div>
+  </div>${res.warnings.length ? `<ul class="warns">${res.warnings.map(w => `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}">${esc(w.msg)}</li>`).join('')}</ul>` : ''}`;
+  const selO = sel && (sel.n ? sc.nodes.find(x => x.id === sel.n) : sc.segments.find(x => x.id === sel.s));
+  if (selO) { const v = sel.n ? res.nodeLoad.get(selO.id) : res.tension.get(selO.id); $('#sheetSum').textContent = `${sel.n ? label(selO) : (selO.name || 'Seil')}${v > 1 ? ' · ' + kN(v) : ''} – Details`; return; }
+  $('#sheetSum').textContent = sc.nodes.length ? `Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · ${res.haul ? 'Zug ' + kN(res.haul) : 'Last ' + kN(res.W)}${errs ? ' · Fehler' : ''}` : 'Ergebnis';
+}
+$('#resSec').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; if (li.dataset.wn) sel = {n: li.dataset.wn}; else if (li.dataset.ws) sel = {s: li.dataset.ws}; renderProps(); draw(); syncTools(); });
+function fld(id, lab, val, type = 'text', extra = '') { return `<div class="field"><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val ?? '')}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} ${extra}></div>`; }
+function renderProps() {
+  const P = $('#propSec');
+  $('#panel').classList.toggle('hasSel', !!sel); renderRes();
+  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen.</p>`; return; }
+  if (sel.n) {
+    const n = sc.nodes.find(x => x.id === sel.n); if (!n) { sel = null; return renderProps(); }
+    if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="4">${esc(n.name)}</textarea></div><button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); return; }
+    const nl = res.nodeLoad.get(n.id) || 0, st = statusOf(nl, n.mbs), R = res.reaction.get(n.id);
+    const canFix = n.type !== 'anchor' && n.type !== 'haul';
+    P.innerHTML = `<h3>${esc(TYPES[n.type].name)}</h3>
+     ${fld('pName', 'Bezeichnung', n.name)}
+     <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => t !== 'note').map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
+     ${n.type === 'load' ? fld('pMass', 'Masse (kg)', n.mass, 'number', 'min="0"') : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
+     ${canFix ? `<label class="check"><input type="checkbox" id="pFix" ${n.fixed ? 'checked' : ''}> fest verankert (Kraft wird hier aufgenommen)</label>` : ''}
+     <div class="row2">${fld('pX', 'Position x (m)', Math.round(n.x * 100) / 100, 'number')}${fld('pY', 'Höhe y (m)', Math.round(n.y * 100) / 100, 'number')}</div>
+     <div class="ro"><span>${R ? (n.type === 'haul' ? 'Erforderliche Zugkraft' : 'Kraft auf Festpunkt') : 'Belastung'}</span><b>${kN(nl)}</b></div>
+     ${R ? `<div class="ro"><span>Richtung</span><b>${nf(Math.atan2(R[1], R[0]) * 180 / Math.PI, 0)}° (0° = rechts, −90° = nach unten)</b></div>` : ''}
+     ${st.sf ? `<div class="ro"><span>Sicherheitsfaktor</span><b style="color:${st.c}">${nf(st.sf, 1)} : 1</b></div>` : ''}
+     <div class="field" style="margin-top:10px"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="3">${esc(n.note)}</textarea></div>
+     <button class="btn dan" id="pDel">Element löschen</button>`;
+    bindProps(n);
+  } else {
+    const s = sc.segments.find(x => x.id === sel.s); if (!s) { sel = null; return renderProps(); }
+    const a = sc.nodes.find(x => x.id === s.a), b = sc.nodes.find(x => x.id === s.b);
+    const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), L = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.abs(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
+    P.innerHTML = `<h3>${s.kind === 'sling' ? 'Schlinge / Anschlagmittel' : 'Seil'}</h3>
+     <p class="muted" style="margin:0 0 8px">${esc(label(a))} → ${esc(label(b))}</p>
+     ${fld('pName', 'Bezeichnung', s.name)}
+     <div class="row2"><div class="field"><label for="pKind">Art</label><select id="pKind"><option value="rope" ${s.kind !== 'sling' ? 'selected' : ''}>Seil (läuft über Rollen)</option><option value="sling" ${s.kind === 'sling' ? 'selected' : ''}>Schlinge / Anschlag</option></select></div>
+     <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries({a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau'}).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+     ${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}
+     <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
+     <div class="ro"><span>Seilkraft</span><b>${s.slack ? '0 (unbelastet)' : kN(t) + ' ≈ ' + nf(t / 9.81, 0) + ' kg'}</b></div>
+     ${res.undetermined.has(s.id) ? '<div class="ro"><span>Hinweis</span><b>statisch unbestimmt*</b></div>' : ''}
+     <div class="ro"><span>Länge / Neigung</span><b>${nf(L, 1)} m · ${nf(ang > 90 ? 180 - ang : ang, 0)}°</b></div>
+     ${st.sf ? `<div class="ro"><span>Sicherheitsfaktor</span><b style="color:${st.c}">${nf(st.sf, 1)} : 1</b></div>` : ''}
+     <div class="field" style="margin-top:10px"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="3">${esc(s.note)}</textarea></div>
+     <button class="btn dan" id="pDel">Verbindung löschen</button>`;
+    bindProps(s);
+  }
+}
+function bindProps(o) {
+  let snapped = false;
+  const set = (k, v, full) => { if (!snapped) { snap(); snapped = true; } if (v === '' || v === null || (typeof v === 'number' && isNaN(v))) delete o[k]; else o[k] = v; changed(full); };
+  const on = (id, ev, fn) => { const el = $('#' + id); if (el) el.addEventListener(ev, fn); };
+  on('pName', 'input', e => { set('name', e.target.value, false); renderRes(); });
+  on('pNote', 'input', e => set('note', e.target.value, false));
+  on('pType', 'change', e => { o.type = e.target.value; if (o.type === 'load' && !o.mass) o.mass = 200; set('type', o.type, true); });
+  on('pMass', 'change', e => set('mass', parseFloat(e.target.value), true));
+  on('pMbs', 'change', e => set('mbs', parseFloat(e.target.value), true));
+  on('pFix', 'change', e => set('fixed', e.target.checked, true));
+  on('pX', 'change', e => set('x', parseFloat(e.target.value), true));
+  on('pY', 'change', e => set('y', parseFloat(e.target.value), true));
+  on('pKind', 'change', e => set('kind', e.target.value, true));
+  on('pCol', 'change', e => set('color', e.target.value, true));
+  on('pSlack', 'change', e => set('slack', e.target.checked, true));
+  on('pDel', 'click', delSel);
+  if (innerWidth > 900) { $('#panel').classList.add('open'); $('#sheetHead').setAttribute('aria-expanded', 'true'); }
+}
+$('#sheetHead').onclick = () => { const p = $('#panel'); p.classList.toggle('open'); $('#sheetHead').setAttribute('aria-expanded', String(p.classList.contains('open'))); };
+$('#scTitle').addEventListener('input', e => { sc.meta.title = e.target.value; persist(); });
+
+/* ---------- Rechner ---------- */
+const sysSel = $('#maSys'); sysSel.innerHTML = Object.keys(calc.systems).map(k => `<option ${k === '3:1 (Z)' ? 'selected' : ''}>${k}</option>`).join('');
+const num = id => parseFloat(String($('#' + id).value).replace(',', '.')) || 0;
+function calcAll() {
+  // Flaschenzug
+  const m = num('maLoad'), eta = num('maEta'), sys = sysSel.value, th = calc.systems[sys].th, ma = calc.realMA(sys, eta, $('#maRed').checked);
+  const fk = m / ma, pp = Math.max(1, num('maPP'));
+  $('#maOut').textContent = nf(ma, 2) + ' : 1'; $('#maSub').textContent = `real (theoretisch ${th} : 1)`;
+  $('#maMore').innerHTML = `Zugkraft <b>${nf(fk * 9.81 / 1000)} kN</b> ≈ ${nf(fk, 0)} kg · etwa <b>${Math.ceil(fk / pp)} Person(en)</b> in der Zugmannschaft · Reibungsverlust ${nf((1 - ma / th) * 100, 0)} %`;
+  // Umlenkung
+  const T = num('rdT'), a = +$('#rdA').value, R = calc.redirect(T, a);
+  $('#rdAv').textContent = a + '°'; $('#rdOut').textContent = nf(R) + ' kN'; $('#rdSub').textContent = `= ${nf(R / Math.max(T, 1e-9), 2)} × Seilkraft auf die Umlenkung`;
+  miniAngle('#rdSvg', a, false, nf(T, 1) + ' kN', nf(R) + ' kN');
+  // Y
+  const F = num('yF'), ya = +$('#yA').value, leg = calc.yLeg(F, ya);
+  $('#yAv').textContent = ya + '°'; $('#yOut').textContent = nf(leg) + ' kN';
+  $('#ySub').innerHTML = `Faktor ${nf(leg / Math.max(F, 1e-9), 2)} je Schenkel. ${ya > 120 ? '<b style="color:var(--bad)">Über 120°: Schenkel tragen mehr als die Last – vermeiden.</b>' : ya > 90 ? '<b style="color:var(--warn)">Über 90°: Kraft steigt stark an.</b>' : 'Im günstigen Bereich (≤ 90°).'}`;
+  miniAngle('#ySvg', ya, true, nf(leg) + ' kN', nf(F, 1) + ' kN');
+  // Seilbahn
+  const L = Math.max(num('tyL'), 0.1), f = Math.max(num('tyF'), 0.01), Wk = num('tyW') * 9.81, ty = calc.tyrolean(Wk, L, f);
+  $('#tyOut').textContent = nf(ty.T / 1000) + ' kN'; $('#tySub').textContent = `Tragseil · ${nf(ty.T / Math.max(Wk, 1e-9), 1)} × Last · Durchhang ${nf(f / L * 100, 1)} % · Neigung ${nf(ty.angle, 1)}°`;
+  const s = $('#tySvg'), w = s.clientWidth || 300, h = s.clientHeight || 150, sag = Math.min(h - 50, 20 + f / L * 400);
+  s.innerHTML = `<path d="M14 30 L${w / 2} ${30 + sag} L${w - 14} 30" fill="none" stroke="var(--rope)" stroke-width="4"/><path d="M4 30h20M${w - 24} 30h20" stroke="var(--ink)" stroke-width="3"/><circle cx="${w / 2}" cy="${30 + sag}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><rect x="${w / 2 - 14}" y="${42 + sag}" width="28" height="18" rx="3" fill="var(--ink)"/><text x="18" y="22" font-size="13" fill="var(--mute)">${esc(nf(L, 0))} m</text>`;
+  // SF
+  const sf = num('sfM') / Math.max(num('sfL'), 1e-9);
+  $('#sfOut').textContent = nf(sf, 1) + ' : 1'; $('#sfSub').textContent = sf >= (+sc.settings.sf || 10) ? `erfüllt Ziel ${nf(+sc.settings.sf, 0)} : 1` : `unter Ziel ${nf(+sc.settings.sf, 0)} : 1`;
+  $('#sfOut').style.color = sf >= (+sc.settings.sf || 10) ? 'var(--ok)' : sf >= (+sc.settings.sf || 10) / 2 ? 'var(--warn)' : 'var(--bad)';
+}
+function miniAngle(id, deg, isY, lab1, lab2) {
+  const s = $(id), w = s.clientWidth || 300, h = s.clientHeight || 150, cx = w / 2, L = Math.min(110, h - 30), r = deg * Math.PI / 360;
+  if (isY) {
+    const y0 = 20, ax = Math.sin(r) * L, ay = Math.cos(r) * L * 0.75;
+    s.innerHTML = `<path d="M${cx - ax} ${y0}L${cx} ${y0 + ay}L${cx + ax} ${y0}" fill="none" stroke="var(--sling)" stroke-width="4" stroke-dasharray="10 5"/><path d="M${cx} ${y0 + ay}V${h - 6}" stroke="var(--rope)" stroke-width="4"/><path d="M${cx - ax - 12} ${y0}h24M${cx + ax - 12} ${y0}h24" stroke="var(--ink)" stroke-width="3"/><circle cx="${cx}" cy="${y0 + ay}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><text x="${cx + ax / 2 + 10}" y="${y0 + ay / 2 + 4}" font-size="13" font-weight="600" fill="var(--ink)">${lab1}</text><text x="${cx + 10}" y="${h - 12}" font-size="13" fill="var(--mute)">${lab2}</text>`;
+  } else {
+    const py = 26, ax = Math.sin(r) * L, ay = Math.cos(r) * L;
+    s.innerHTML = `<path d="M${cx - ax} ${py + ay}L${cx} ${py}L${cx + ax} ${py + ay}" fill="none" stroke="var(--rope)" stroke-width="4"/><circle cx="${cx}" cy="${py}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M${cx} ${py - 10}V4" stroke="var(--acc)" stroke-width="3"/><text x="${cx + 14}" y="16" font-size="13" font-weight="700" fill="var(--acc)">${lab2}</text><text x="${Math.min(cx + ax / 2 + 10, w - 60)}" y="${py + ay / 2 + 14}" font-size="13" fill="var(--mute)">${lab1}</text>`;
+  }
+}
+$('#v-rechner').addEventListener('input', calcAll);
+
+/* ---------- Szenarien ---------- */
+const getSaved = () => store.get('srht.saved', {});
+function renderScen() {
+  const m = sc.meta, st = sc.settings;
+  $('#mKind').value = m.kind || 'Übung'; $('#mDate').value = m.date || ''; $('#mPlace').value = m.place || ''; $('#mLead').value = m.lead || ''; $('#mNotes').value = m.notes || '';
+  $('#sFac').value = st.factor; $('#sSf').value = st.sf; $('#sGrid').value = st.grid; $('#sG').value = st.g;
+  $('#tpl').innerHTML = Object.keys(TPL).map(k => `<button data-tpl="${esc(k)}">${esc(k)}</button>`).join('');
+  const sv = Object.values(getSaved()).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+  $('#saved').innerHTML = sv.length ? sv.map(s => `<div class="item ${s.id === sc.id ? 'cur' : ''}"><div><b>${esc(s.meta.title || 'Ohne Titel')}</b><small>${esc(s.meta.kind || '')} · ${esc(s.meta.date || '')} ${s.meta.place ? '· ' + esc(s.meta.place) : ''} · ${s.nodes.length} Elemente</small></div><div class="btns" style="flex:none"><button class="btn" data-open="${esc(s.id)}">Öffnen</button><button class="btn dan" data-del="${esc(s.id)}" aria-label="Löschen">Löschen</button></div></div>`).join('') : '<p class="muted">Noch nichts gespeichert.</p>';
+}
+const metaMap = {mKind: 'kind', mDate: 'date', mPlace: 'place', mLead: 'lead', mNotes: 'notes'}, setMap = {sFac: 'factor', sSf: 'sf', sGrid: 'grid', sG: 'g'};
+for (const [id, k] of Object.entries(metaMap)) $('#' + id).addEventListener('input', e => { sc.meta[k] = e.target.value; persist(); });
+for (const [id, k] of Object.entries(setMap)) $('#' + id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (!isNaN(v) && (v > 0 || k === 'grid')) { sc.settings[k] = v; changed(); } });
+function saveCur(copy) {
+  const all = getSaved();
+  if (copy) { sc = JSON.parse(JSON.stringify(sc)); sc.id = uid('sc'); sc.meta.title = (sc.meta.title || 'Szenario') + ' (Kopie)'; }
+  sc.savedAt = new Date().toISOString(); all[sc.id] = sc;
+  toast(store.set('srht.saved', all) ? 'Gespeichert' : 'Speichern auf diesem Gerät nicht möglich – bitte exportieren');
+  persist(); renderScen(); syncTools();
+}
+$('#bSave').onclick = () => saveCur(false); $('#bDup').onclick = () => saveCur(true);
+function openSc(s) { sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {}); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
+let needFit = true;
+$('#v-szenarien').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tpl) { if (await ask(`Neues Szenario „${t.dataset.tpl}“ anlegen? Nicht gespeicherte Änderungen am aktuellen Plan gehen verloren.`)) { openSc(freshFrom(t.dataset.tpl)); location.hash = 'plan'; } }
+  if (t.dataset.open) { const s = getSaved()[t.dataset.open]; if (s) { openSc(JSON.parse(JSON.stringify(s))); location.hash = 'plan'; } }
+  if (t.dataset.del) { if (await ask('Gespeichertes Szenario löschen?')) { const all = getSaved(); delete all[t.dataset.del]; store.set('srht.saved', all); renderScen(); } }
+});
+const fname = () => (sc.meta.title || 'szenario').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.srht.json';
+$('#bExp').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(sc, null, 1)], {type: 'application/json'})); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); toast('Export gestartet – falls nichts passiert: „JSON kopieren“'); } catch (err) { toast('Download nicht möglich – „JSON kopieren“ nutzen'); } };
+$('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(sc)); toast('JSON in die Zwischenablage kopiert'); } catch (err) { $('#tImp').value = JSON.stringify(sc); $('#tImp').select(); toast('Kopieren blockiert – Text ist markiert'); } };
+function importTxt(txt) { try { const s = JSON.parse(txt); if (!Array.isArray(s.nodes) || !Array.isArray(s.segments)) throw 0; s.id = s.id || uid('sc'); s.meta = s.meta || {title: 'Import'}; openSc(s); toast('Szenario geladen'); location.hash = 'plan'; } catch (err) { toast('Keine gültige Szenario-Datei'); } }
+$('#bImp').onclick = () => importTxt($('#tImp').value);
+$('#fImp').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(importTxt); e.target.value = ''; };
+
+/* ---------- Bericht ---------- */
+function renderReport() {
+  const m = sc.meta, {maxA, minSf} = summary();
+  const nodes = sc.nodes.filter(n => n.type !== 'note'), notes = sc.nodes.filter(n => n.type === 'note');
+  const v = {cx: 0, cy: 0, s: 40};
+  $('#report').innerHTML = `<div class="btns noprint" style="margin-bottom:14px"><button class="btn pri" id="bPrint">Drucken / PDF</button><button class="btn" id="bRepCopy">Als Text kopieren</button></div>
+   <h1>${esc(m.title || 'Szenario')}</h1>
+   <div class="meta"><div class="ro"><span>Art</span><b>${esc(m.kind || '–')}</b></div><div class="ro"><span>Datum</span><b>${esc(m.date ? new Date(m.date).toLocaleDateString('de-DE') : '–')}</b></div><div class="ro"><span>Ort / Objekt</span><b>${esc(m.place || '–')}</b></div><div class="ro"><span>Verantwortlich</span><b>${esc(m.lead || '–')}</b></div>
+   <div class="ro"><span>Gesamtlast</span><b>${kN(res.W)}</b></div><div class="ro"><span>Max. Anschlagkraft</span><b>${maxA ? kN(maxA.v) : '–'}</b></div><div class="ro"><span>Zugkraft / Übersetzung</span><b>${res.haul ? kN(res.haul) + ' · ' + nf(res.MA, 1) + ':1' : '–'}</b></div><div class="ro"><span>Kleinster SF</span><b>${minSf ? nf(minSf.sf, 1) + ':1' : '–'}</b></div></div>
+   ${m.notes ? `<p style="white-space:pre-wrap">${esc(m.notes)}</p>` : ''}
+   <div class="figure"><svg id="repSvg"></svg></div>
+   ${res.warnings.length ? `<h2 style="font-size:24px;margin-bottom:6px">Hinweise</h2><ul>${res.warnings.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul>` : ''}
+   <h2 style="font-size:24px;margin:14px 0 6px">Seile und Schlingen</h2>
+   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Verlauf</th><th>Kraft</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${sc.segments.map(s => { const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); return `<tr><td>${esc(s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</td><td>${esc(a ? label(a) : '?')} → ${esc(b ? label(b) : '?')}</td><td class="n">${s.slack ? 'unbelastet' : kN(t)}${res.undetermined.has(s.id) ? '*' : ''}</td><td class="n">${s.mbs ? nf(s.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(s.note || '')}</td></tr>`; }).join('')}</tbody></table>
+   <h2 style="font-size:24px;margin:14px 0 6px">Elemente</h2>
+   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${n.type === 'load' ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
+   ${notes.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Notizen</h2><ul>${notes.map(n => `<li>${esc(n.name)}</li>`).join('')}</ul>` : ''}
+   <p class="disc">Planungshilfe, keine Freigabe. Statische Rechnung in der Zeichenebene mit idealen Rollen ohne Reibung; Ruck-, Sturz- und Dynamiklasten, Seildehnung, Knoten- und Kantenverluste sind nicht enthalten (ggf. über den Lastfaktor berücksichtigen). * = statisch unbestimmt, gleichmäßige Verteilung angenommen. Bruchlasten nach Herstellerangabe; Beurteilung vor Ort, Ausbildung und Dienstvorschriften haben Vorrang.</p>`;
+  const s = $('#repSvg'), w = s.clientWidth || 800, h = s.clientHeight || 480; fitView(v, w, h, sc.nodes, {bare: true}); s.innerHTML = renderSVG(v, w, h, {grid: true});
+  $('#bPrint').onclick = () => { try { window.print(); } catch (e) { toast('Drucken hier nicht möglich'); } };
+  $('#bRepCopy').onclick = async () => {
+    const txt = [`${m.title} (${m.kind || ''}, ${m.date || ''}, ${m.place || ''})`, `Gesamtlast ${kN(res.W)} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · Zug ${res.haul ? kN(res.haul) : '–'}`, '', ...sc.segments.map(s => `${s.name || 'Seil'}: ${s.slack ? 'unbelastet' : kN(res.tension.get(s.id) || 0)}`), '', ...res.warnings.map(w => '! ' + w.msg)].join('\n');
+    try { await navigator.clipboard.writeText(txt); toast('Bericht kopiert'); } catch (e) { toast('Kopieren nicht möglich'); }
+  };
+}
+
+/* ---------- Hilfen ---------- */
+let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => el.style.display = 'none', 2600); }
+function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
+
+/* ---------- Navigation ---------- */
+function route() {
+  const v = ['plan', 'rechner', 'szenarien', 'bericht'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
+  document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'plan') requestAnimationFrame(() => { if (needFit) { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); needFit = false; } draw(); });
+  if (v === 'rechner') requestAnimationFrame(calcAll);
+  if (v === 'szenarien') renderScen();
+  if (v === 'bericht') requestAnimationFrame(renderReport);
+}
+window.addEventListener('hashchange', route);
+load(); res = solve(sc); renderRes(); renderProps(); syncTools(); setTool('select'); route();
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+}
+</script>
+</body>
+</html>
