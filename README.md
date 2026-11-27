@@ -23,7 +23,7 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
   Element „Bremshand / Seilreserve“ am Auslauf, Bremsverhältnis Last : Bremshand (Annahme, Standard 20 : 1)
   oder Betriebsart „blockiert“ (Auslauf unbelastet). Die Kraft auf den Anschlag des Geräts enthält beide Stränge.
 - Gerätekatalog (devices.js) mit Herstellerangaben: Petzl I’D S und I’D L, Edelrid Megawatt, Petzl Maestro S/L,
-  CMC Clutch, CT Sparrow 200R, Skylotec Sirius – Seil-Ø, Arbeitslast, Bruchlast, Funktionen, Normen.
+  CMC Clutch (11 und 13 mm), CT Sparrow 200R, Skylotec Sirius – Seil-Ø, Arbeitslast, Bruchlast, Funktionen, Normen.
   Prüft Last am Gerät, Seildurchmesser und Umlenkung des Bremsseils (I’D am Anschlag, Megawatt > 120 kg); Geräte mit Rolle (Maestro, Clutch) auch im Modus „Aufziehen“.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
