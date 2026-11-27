@@ -1,7 +1,14 @@
 {
-  "version": "1.13.1",
+  "version": "1.13.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.13.2",
+      "date": "2026-11-27",
+      "items": [
+        "Aktualisierung zuverlässiger: Browser-Cache wird beim Laden und beim Update umgangen, damit Korrekturen (z. B. 1.13.1) sofort wirksam werden"
+      ]
+    },
     {
       "version": "1.13.1",
       "date": "2026-11-27",

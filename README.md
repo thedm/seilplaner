@@ -53,7 +53,7 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Schnellrechner, Szenarien mit Export/Import, druckbarer Bericht
 
 ## Versionen
-Die Versionsnummer steht in `index.html` (`APP_VERSION`), in `version.json` (aktuelle Version + Changelog) und im
+Die Versionsnummer steht in `index.html` (`APP_VERSION` und `?v=` an den Skript-Einbindungen), in `version.json` (aktuelle Version + Changelog) und im
 Cache-Namen in `sw.js`. Bei jedem Release alle drei erhöhen und einen Eintrag im Changelog ergänzen.
 Ein Klick auf die Versionsnummer in der Kopfzeile prüft `version.json` und bietet die Aktualisierung an.
 
