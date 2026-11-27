@@ -1,0 +1,114 @@
+/* SRHT Seilplaner – Bewegungssimulation nach einem Ausfall (Position Based Dynamics).
+   Seile und Schlingen sind undehnbare Zugglieder (können durchhängen). Ein Seil läuft über Umlenkrollen und
+   Karabiner (Länge des ganzen Seilzugs bleibt gleich), Geräte, Seilklemmen, Rücklaufsperren und Auffanggeräte
+   klemmen das Seil. Anschläge, Zugmannschaft (außer im Modus Halten) und als fest markierte Elemente bleiben stehen.
+   Rein qualitativ: keine Seildehnung, kein Fangstoß, keine Reibung an Kanten. */
+(function (root) {
+  'use strict';
+  const NONMECH = new Set(['note', 'hazard', 'obstacle']);
+  const MASSY = new Set(['load', 'person']);
+  const REDIR = new Set(['pulley', 'karabiner']);
+
+  function simulate(sc, opt = {}) {
+    if (opt.bridge) sc = opt.bridge(sc);
+    const phase = opt.phase || (sc.settings && sc.settings.phase) || 'lower';
+    const dur = opt.dur || 4, fps = opt.fps || 30, sub = 10, iters = 14, g = 9.81;
+    const nodes = sc.nodes.filter(n => !NONMECH.has(n.type) && !n.failed);
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const segs = sc.segments.filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
+    const isFixed = n => n.type === 'anchor' || (n.type === 'haul' && phase !== 'hold') || (!!n.fixed && n.type !== 'brake');
+    const P = new Map();
+    for (const n of nodes) {
+      const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' ? 0.5 : 2;
+      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) ? 0 : 1 / m, mass: MASSY.has(n.type) });
+    }
+    // Seilzüge bilden: Seilabschnitte über Umlenkungen zu einem durchlaufenden Seil verbinden
+    const ropes = segs.filter(s => s.kind !== 'sling');
+    const at = id => ropes.filter(s => s.a === id || s.b === id);
+    const joins = id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && at(id).length === 2; };
+    const other = (s, id) => (s.a === id ? s.b : s.a);
+    const seen = new Set(), chains = [];
+    const len = (a, b) => Math.hypot(P.get(a).x - P.get(b).x, P.get(a).y - P.get(b).y);
+    const segLen = x => x.len || len(x.a, x.b);
+    const origRopes = id => sc.segments.filter(x => x.kind !== 'sling' && (x.a === id || x.b === id)).length;
+    for (const s0 of ropes) {
+      if (seen.has(s0.id)) continue;
+      seen.add(s0.id);
+      let seq = [s0.a, s0.b], slack = !!s0.slack, L = segLen(s0);
+      for (const dir of [0, 1]) { // in beide Richtungen verlängern
+        for (let k = 0; k < 200; k++) {
+          const end = dir ? seq[seq.length - 1] : seq[0];
+          if (!joins(end)) break;
+          const nx = at(end).find(x => !seen.has(x.id));
+          if (!nx) break;
+          seen.add(nx.id); slack = slack || !!nx.slack; L += segLen(nx);
+          const o = other(nx, end);
+          if (dir) seq.push(o); else seq.unshift(o);
+        }
+      }
+      // Seil endet an einer Umlenkung, deren zweiter Strang fehlt: es rutscht durch und hält nichts
+      if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && origRopes(id) >= 2; })) continue;
+      chains.push({ seq, L: L * (slack ? 1.02 : 1) });
+    }
+    for (const s of segs.filter(s => s.kind === 'sling')) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
+    // Hindernisse und Boden
+    const obst = sc.nodes.filter(n => n.type === 'obstacle').map(o => ({ x0: o.x, x1: o.x + (+o.w || 0), y1: o.y, y0: o.y - (+o.h || 0) }));
+    const ground = opt.ground ?? Math.min(...nodes.map(n => n.y), ...obst.map(o => o.y0)) - 4;
+
+    const solveChain = c => {
+      const q = c.seq.map(id => P.get(id));
+      let C = -c.L; const gr = q.map(() => [0, 0]);
+      for (let i = 0; i < q.length - 1; i++) {
+        const dx = q[i + 1].x - q[i].x, dy = q[i + 1].y - q[i].y, d = Math.hypot(dx, dy);
+        C += d; if (d < 1e-9) continue;
+        const ux = dx / d, uy = dy / d;
+        gr[i][0] -= ux; gr[i][1] -= uy; gr[i + 1][0] += ux; gr[i + 1][1] += uy;
+      }
+      if (C <= 0) return; // Seil hängt durch
+      let den = 0; q.forEach((p, i) => { den += p.w * (gr[i][0] ** 2 + gr[i][1] ** 2); });
+      if (den < 1e-12) return;
+      const lam = C / den;
+      q.forEach((p, i) => { p.x -= lam * p.w * gr[i][0]; p.y -= lam * p.w * gr[i][1]; });
+    };
+    const collide = p => {
+      if (!p.w) return;
+      if (p.y < ground) { p.y = ground; p.px = p.x; p.py = p.y; }
+      for (const o of obst) {
+        if (p.x > o.x0 && p.x < o.x1 && p.y > o.y0 && p.y < o.y1) {
+          const d = [p.x - o.x0, o.x1 - p.x, p.y - o.y0, o.y1 - p.y], k = d.indexOf(Math.min(...d));
+          if (k === 0) p.x = o.x0; else if (k === 1) p.x = o.x1; else if (k === 2) p.y = o.y0; else p.y = o.y1;
+          p.px = p.x; p.py = p.y; // Aufprall: Bewegung gestoppt
+        }
+      }
+    };
+    const list = [...P.values()];
+    const y0 = new Map(list.map(p => [p.id, p.y]));
+    const frames = [], h = 1 / (fps * sub);
+    const snap = () => { const f = {}; for (const p of list) if (p.w) f[p.id] = [p.x, p.y]; frames.push(f); };
+    snap();
+    for (let f = 0; f < dur * fps; f++) {
+      for (let s = 0; s < sub; s++) {
+        for (const p of list) {
+          if (!p.w) continue;
+          const vx = (p.x - p.px) * 0.999, vy = (p.y - p.py) * 0.999;
+          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy - g * h * h;
+        }
+        for (let k = 0; k < iters; k++) { for (const c of chains) solveChain(c); for (const p of list) collide(p); }
+      }
+      snap();
+    }
+    const drop = new Map(), trail = new Map();
+    for (const p of list) if (p.mass) {
+      let mx = 0; const tr = [];
+      frames.forEach((fr, i) => { const q = fr[p.id] || [p.x, p.y]; mx = Math.max(mx, y0.get(p.id) - q[1]); if (i % 3 === 0) tr.push(q); });
+      drop.set(p.id, mx); trail.set(p.id, tr);
+    }
+    const last = frames[frames.length - 1], first = frames[0];
+    const moved = new Map(list.filter(p => p.mass).map(p => [p.id, Math.hypot((last[p.id] || [0, 0])[0] - (first[p.id] || [0, 0])[0], (last[p.id] || [0, 0])[1] - (first[p.id] || [0, 0])[1])]));
+    const hitGround = list.some(p => p.mass && Math.abs(p.y - ground) < 1e-6);
+    return { frames, fps, ground, drop, trail, moved, hitGround };
+  }
+  const api = { simulate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.SRHT_SIM = api;
+})(typeof self !== 'undefined' ? self : this);

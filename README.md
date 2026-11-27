@@ -6,6 +6,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 
 ## Dateien
 - index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
+- sim.js – Bewegungssimulation für die animierte Ausfallprüfung (Position Based Dynamics, qualitativ)
 - solver.js – Statik-Löser und Schnellrechner
 - devices.js – Gerätekatalog (Abseil-/Sicherungsgeräte, vorkonfektionierte Flaschenzüge, maschinelle Zugeinrichtungen, Seilklemmen, Auffanggeräte, Karabiner, Riggingplatten) (Herstellerangaben)
 - templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn, Seilzugang) sowie die taktischen Grundvarianten 1–6b nach AGBF-Empfehlung SRHT (Anhang 2), schematisch

@@ -1,7 +1,15 @@
 {
-  "version": "1.19.3",
+  "version": "1.20.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.20.0",
+      "date": "2026-11-27",
+      "items": [
+        "Animierte Ausfallprüfung: „Ausfall animieren“ beim ausgewählten Element/Seil (bzw. „Ablauf animieren“ in der Ausfallsimulation) zeigt als kurze Animation, wie sich das Seilsystem nach dem Versagen bewegt – Pendeln, Einfallen in die Sicherung, Abfahren auf der Seilbahn, Absturz bis zum angenommenen Boden; mit Bahnspur der Last, Fallhöhe und Ergebnis",
+        "Ausgefallene Umlenkrolle/Karabiner: das Seil läuft direkt zu den Nachbarpunkten weiter (z. B. Vorstieg: Sturz in die nächste Zwischensicherung) – auch in der statischen Prüfung"
+      ]
+    },
     {
       "version": "1.19.3",
       "date": "2026-11-27",

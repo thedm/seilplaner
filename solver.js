@@ -85,7 +85,25 @@
 
   // Wirksame Betriebsart eines Geräts: 'auto' folgt dem Szenario-Modus
   const effModeOf = (n, phase) => n.motor ? 'locked' : n.tackle ? (phase === 'hold' ? 'locked' : '') : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
+  // Ausgefallene Umlenkung (Rolle/Karabiner): das Seil bleibt erhalten und läuft direkt zwischen den Nachbarpunkten weiter
+  function bridgeFailed(sc) {
+    const fr = (sc.nodes || []).filter(n => n.failed && (n.type === 'pulley' || n.type === 'karabiner'));
+    if (!fr.length) return sc;
+    const pos = new Map((sc.nodes || []).map(n => [n.id, n]));
+    const d = (a, b) => { const p = pos.get(a), q = pos.get(b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; };
+    let segs = (sc.segments || []).slice();
+    for (const n of fr) {
+      const rs = segs.filter(s => !s.failed && s.kind !== 'sling' && (s.a === n.id || s.b === n.id));
+      if (rs.length !== 2) continue;
+      const [s1, s2] = rs, a = s1.a === n.id ? s1.b : s1.a, b = s2.a === n.id ? s2.b : s2.a;
+      if (a === b || !pos.has(a) || !pos.has(b)) continue;
+      segs = segs.filter(s => s !== s1 && s !== s2);
+      segs.push(Object.assign({}, s1, { a, b, bridged: n.id, len: (s1.len || d(s1.a, s1.b)) + (s2.len || d(s2.a, s2.b)), slack: !!(s1.slack || s2.slack) }));
+    }
+    return Object.assign({}, sc, { segments: segs });
+  }
   function solve(sc) {
+    sc = bridgeFailed(sc);
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
     // Ausfallsimulation: ausgefallene Elemente fehlen; sobald etwas ausgefallen ist, tragen auch Sicherungsstränge mit
@@ -350,5 +368,6 @@
   };
 
   const api = { TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed, isRedirect };
+  api.bridgeFailed = bridgeFailed;
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT = api;
 })(this);
