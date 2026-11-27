@@ -1,7 +1,14 @@
 {
-  "version": "1.12.0",
+  "version": "1.12.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.12.1",
+      "date": "2026-11-27",
+      "items": [
+        "Karabiner-Symbol zeigt die Form des gewählten Modells (Oval, D, HMS/Birne, Halbrund, Ring); Stahl dunkler gefüllt, Stahleinsatz markiert"
+      ]
+    },
     {
       "version": "1.12.0",
       "date": "2026-11-27",
