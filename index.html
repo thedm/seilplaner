@@ -226,6 +226,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <button class="tb" id="tDel" title="Auswahl löschen" aria-label="Löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
    <button class="tb" id="tFit" title="Ansicht einpassen (alles zeigen)" aria-label="Ansicht einpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.5 10.5h6M10.5 7.5v6" stroke-width="2"/></svg></button>
    <button class="tb" id="tFull" title="Vollbild: nur Zeichenfläche und Werkzeuge" aria-label="Vollbild" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="fsIn" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fsOut" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+   <button class="tb" id="tAnim" title="Ausfall animieren: ausgewähltes Element – oder Element antippen" aria-label="Ausfall animieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg></button>
    <button class="tb" id="tFail" title="Ausfall simulieren: Element antippen" aria-label="Ausfall simulieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
    <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
   </div>
@@ -358,10 +359,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.20.0"></script>
-<script src="sim.js?v=1.20.0"></script>
-<script src="templates.js?v=1.20.0"></script>
-<script src="devices.js?v=1.20.0"></script>
+<script src="solver.js?v=1.20.1"></script>
+<script src="sim.js?v=1.20.1"></script>
+<script src="templates.js?v=1.20.1"></script>
+<script src="devices.js?v=1.20.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -675,8 +676,9 @@ function setTool(t) {
   $('#tSel').setAttribute('aria-pressed', String(t === 'select'));
   $('#tCon').setAttribute('aria-pressed', String(t === 'connect'));
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
+  $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen` : '');
+  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen` : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -762,6 +764,13 @@ $('#fsShade').onclick = () => setInfo(false);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) setFs(false); });
 $('#tFit').onclick = () => { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); draw(); };
 $('#tFail').onclick = () => setTool(tool === 'fail' ? 'select' : 'fail');
+$('#tAnim').onclick = () => {
+  if (tool === 'anim') { setTool('select'); return; }
+  const s = sel && (sel.s ? sc.segments.find(x => x.id === sel.s) : sc.nodes.find(x => x.id === sel.n));
+  if (s && (sel.s || MECH(s))) { startAnim(sel); return; }
+  if (sc.nodes.some(n => n.failed && MECH(n)) || sc.segments.some(x => x.failed)) { startAnim(null); return; }
+  setTool('anim');
+};
 $('#tForce').onclick = () => { showF = !showF; $('#tForce').setAttribute('aria-pressed', String(showF)); draw(); };
 function setPhase(v) { if (v === phaseOf()) return; snap(); sc.settings.phase = v; changed(); }
 $('#phaseSel').onchange = e => setPhase(e.target.value);
@@ -813,6 +822,12 @@ svg.addEventListener('pointerdown', e => {
     if (obj) { drag = {kind: 'lbl', obj, k, id, start: p, base: obj.lo ? obj.lo.slice() : [0, 0], moved: false}; return; }
   }
   const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
+  if (tool === 'anim' && (gn || gs)) {
+    const obj = gn ? sc.nodes.find(x => x.id === gn.dataset.n) : sc.segments.find(x => x.id === gs.dataset.s);
+    drag = null;
+    if (obj && (gs || MECH(obj))) { const w = gn ? {n: obj.id} : {s: obj.id}; sel = w; setTool('select'); startAnim(w); }
+    return;
+  }
   if (tool === 'fail' && (gn || gs)) {
     const obj = gn ? sc.nodes.find(x => x.id === gn.dataset.n) : sc.segments.find(x => x.id === gs.dataset.s);
     if (obj && (gs || MECH(obj))) { snap(); if (obj.failed) delete obj.failed; else obj.failed = true; sel = gn ? {n: obj.id} : {s: obj.id}; changed(); }
@@ -1327,7 +1342,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.20.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
