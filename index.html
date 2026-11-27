@@ -326,7 +326,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
-const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], CLAMPS = window.SRHT_CLAMPS || [], CAT = {device: DEV, grab: CLAMPS}, devModel = n => (CAT[n.type] || []).find(d => d.id === n.model);
+const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], CLAMPS = window.SRHT_CLAMPS || [], ARR = window.SRHT_ARRESTERS || [], ABS = window.SRHT_ABSORBERS || [], CAT = {device: DEV, grab: CLAMPS, arrester: ARR}, devModel = n => (CAT[n.type] || []).find(d => d.id === n.model);
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -335,7 +335,7 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
 const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)'};
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil'};
-const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'obstacle', 'hazard', 'note'];
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'obstacle', 'hazard', 'note'];
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
 const OBS = ['Gebäude', 'Mauer / Wand', 'Fels / Gelände', 'Baum', 'Mast / Gerüst', 'Fahrzeug / Maschine', 'Schacht / Behälter', 'Sonstiges'];
@@ -381,6 +381,7 @@ function sym(t, n) {
     case 'device': return `<rect x="-9" y="-14" width="18" height="28" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cy="-5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cy="5" r="3.6" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
     case 'ring': return `<circle r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>${[[0, -6], [-5.5, 3.5], [5.5, 3.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`).join('')}`;
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
+    case 'arrester': return `<rect x="-9" y="-13" width="18" height="26" rx="9" fill="var(--bg)" stroke="var(--belay)" stroke-width="3"/><circle cy="-3" r="4.5" fill="none" stroke="var(--belay)" stroke-width="2"/><path d="M-3 6l3 4 3-4" fill="none" stroke="var(--belay)" stroke-width="2"/>`;
     case 'brake': return `<rect x="-11" y="-9" width="22" height="18" rx="7" fill="var(--belay)"/><path d="M-5 -4h10M-5 0h10M-5 4h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
     case 'haul': return `<circle r="12" fill="var(--acc)"/><path d="M0 6 V-6 M-5 -1 L0 -7 5 -1" fill="none" stroke="#fff" stroke-width="2.6"/>`;
     case 'person': return personSym(n ? n.role : 'rescuer', n);
@@ -434,6 +435,20 @@ function geoWarnings() {
   for (const n of sc.nodes) {
     if (!isMass(n.type) && n.type !== 'haul') continue;
     for (const h of haz) { const rad = +h.r || 0; if (rad && Math.hypot(n.x - h.x, n.y - h.y) <= rad) out.push({lvl: h.note ? 'info' : 'warn', node: n.id, msg: `${label(n)} befindet sich im Gefahrenbereich „${label(h)}“${h.note ? ' – Maßnahme: ' + h.note : '.'}`}); }
+  }
+  // Auffanggeräte und Falldämpfer
+  for (const n of sc.nodes) {
+    if (n.type !== 'arrester') continue;
+    const M = devModel(n), F = ABS.find(f => f.id === n.absorber), nm = label(n), am = arrMass(n);
+    if (M && !F) out.push({lvl: 'warn', node: n.id, msg: `${nm}: ${M.name} nur mit zugelassenem Bandfalldämpfer verwenden – Falldämpfer auswählen.`});
+    if (M && F && !F.for.includes(M.id)) out.push({lvl: 'err', node: n.id, msg: `${nm}: ${F.name} ist nicht für ${M.name} zugelassen.`});
+    if (F && am.kg) {
+      const lim = am.rescue ? (F.wllRescue || 0) : F.wll;
+      if (am.rescue && !F.rescue) out.push({lvl: 'err', node: n.id, msg: `${nm}: ${F.name} ist nicht für die Rettung zugelassen (angeschlagen: Person mit Patient bzw. Last).`});
+      else if (am.kg > lim + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: angeschlagene Masse ${nf(am.kg, 0)} kg überschreitet ${lim} kg (${F.name}).`});
+    }
+    if (M) for (const x of sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling')) { const d = x.dia ?? 11; if (d < M.rope[0] || d > M.rope[1]) out.push({lvl: 'warn', seg: x.id, msg: `${x.name || 'Seil'} (Ø ${nf(d, 1)} mm) passt nicht zu ${M.name} (${nf(M.rope[0], 1)}–${nf(M.rope[1], 1)} mm).`}); }
+    if (!sc.segments.some(x => x.kind === 'sling' && (x.a === n.id || x.b === n.id))) out.push({lvl: 'info', node: n.id, msg: `${nm}: mit der Person über eine Schlinge (Falldämpfer) verbinden.`});
   }
   // Seilklemmen nach Herstellerangaben
   for (const n of sc.nodes) {
@@ -548,6 +563,7 @@ function renderSVG(v, w, h, opt = {}) {
     }
     const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
     o += `<g data-n="${esc(n.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
+    if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
     if (opt.names !== false && n.name) { const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28; o += `<text y="${ly}" text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name)}</text>`; }
     o += '</g>';
   }
@@ -765,7 +781,7 @@ function renderProps() {
      <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t)).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>` : ''}
-     ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : ''}
+     ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : ''}
      ${n.type === 'pulley' ? `<label class="check"><input type="checkbox" id="pPcd" ${n.pcd ? 'checked' : ''}> mit Rücklaufsperre (hält im Modus „Halten“ die Last)</label>` : ''}
      ${canFix ? `<label class="check"><input type="checkbox" id="pFix" ${n.fixed ? 'checked' : ''}> fest verankert (Kraft wird hier aufgenommen)</label>` : ''}
      <div class="row2">${fld('pX', 'Position x (m)', Math.round(n.x * 100) / 100, 'number')}${fld('pY', 'Höhe y (m)', Math.round(n.y * 100) / 100, 'number')}</div>
@@ -795,6 +811,30 @@ function renderProps() {
      <div class="btns">${s.lo ? '<button class="btn" id="pLo">Beschriftung zurücksetzen</button>' : ''}<button class="btn dan" id="pDel">Verbindung löschen</button></div>`;
     bindProps(s);
   }
+}
+function arrMass(n) { // Masse der Personen/Lasten, die per Schlinge (Falldämpfer) am Auffanggerät hängen
+  let kg = 0, rescue = false;
+  for (const x of sc.segments) { if (x.kind !== 'sling' || (x.a !== n.id && x.b !== n.id)) continue; const o = sc.nodes.find(k => k.id === (x.a === n.id ? x.b : x.a)); if (o && isMass(o.type)) { kg += +o.mass || 0; if (o.type === 'load' || o.role === 'both' || o.role === 'patient') rescue = true; } }
+  return {kg, rescue};
+}
+function arrProps(n) {
+  const M = devModel(n), F = ABS.find(f => f.id === n.absorber), mm = v => String(v).replace('.', ','), am = arrMass(n);
+  const absOpts = M ? ABS.filter(f => f.for.includes(M.id)) : ABS;
+  const info = M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · mitlaufendes Auffanggerät</span>
+     <div class="ro"><span>Seil-Ø</span><b>${mm(M.rope[0])}–${mm(M.rope[1])} mm</b></div>
+     <div class="ro"><span>Gewicht</span><b>${M.weight} g</b></div>
+     <div class="ro"><span>Lock-Funktion</span><b>${M.lock ? 'ja' : 'nein'}</b></div>
+     <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
+  const finfo = F ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>Bandfalldämpfer</span>
+     <div class="ro"><span>Länge</span><b>${F.len} cm</b></div>
+     <div class="ro"><span>Max. Last</span><b>${F.wll} kg${F.wllRescue && F.wllRescue !== F.wll ? ` (Rettung ${F.wllRescue} kg)` : F.rescue ? ' (auch Rettung)' : ' – nicht für Rettung'}</b></div>
+     ${F.mbs ? `<div class="ro"><span>Bruchlast</span><b>${F.mbs} kN</b></div>` : ''}
+     <div class="ro"><span>Gewicht</span><b>${F.weight} g</b></div>
+     <p class="muted" style="margin:6px 0 4px">${esc(F.notes)}</p><a href="${esc(F.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
+  return `<div class="field"><label for="pModel">Gerät / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${ARR.map(d => `<option value="${d.id}" ${n.model === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>${info}
+   <div class="field"><label for="pAbs">Bandfalldämpfer</label><select id="pAbs"><option value="">– keiner gewählt –</option>${absOpts.map(f => `<option value="${f.id}" ${n.absorber === f.id ? 'selected' : ''}>${esc(f.name)} (${f.len} cm, ${f.rescue ? 'bis ' + (f.wllRescue || f.wll) + ' kg Rettung' : 'bis ' + f.wll + ' kg'})</option>`).join('')}</select></div>${finfo}
+   <div class="ro"><span>Angeschlagene Masse</span><b>${am.kg ? nf(am.kg, 0) + ' kg' + (am.rescue ? ' (Rettung)' : '') : 'keine Person per Schlinge verbunden'}</b></div>`;
 }
 function clampProps(n) {
   const M = devModel(n), mm = v => String(v).replace('.', ',');
@@ -827,7 +867,7 @@ function devProps(n) {
    ${di && M && M.brake ? `<div class="ro"><span>Bremsseil umgelenkt</span><b style="color:${di.redirected ? 'var(--ok)' : 'var(--warn)'}">${di.redirected ? 'ja' : 'nein'}</b></div>` : ''}${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
 }
 // Zusammenhängendes Seil: Abschnitte gleicher Farbe, die über Rollen, Karabiner, Klemmen oder Geräte laufen
-const PASS = new Set(['pulley', 'karabiner', 'grab', 'device']);
+const PASS = new Set(['pulley', 'karabiner', 'grab', 'device', 'arrester']);
 function ropeRun(seg) {
   const col = x => x.color || 'a', run = new Set([seg.id]), todo = [seg];
   while (todo.length) {
@@ -881,8 +921,10 @@ function bindProps(o) {
     else if (M && wasDefault) o.name = M.name;
     if (M) { if (M.mbs) o.mbs = M.mbs; else delete o.mbs; if (o.mode === 'haul' && !M.pulley) o.mode = ''; }
     if (o.type === 'device') { if (M && M.pulley) o.hasPulley = true; else delete o.hasPulley; }
+    if (o.type === 'arrester' && M && o.absorber && !M.absorbers.includes(o.absorber)) delete o.absorber;
     changed(true);
   });
+  on('pAbs', 'change', e => set('absorber', e.target.value, true));
   on('pDia', 'change', e => {
     const v = parseFloat(e.target.value); if (!(v > 0)) return;
     if (!snapped) { snap(); snapped = true; }
@@ -1003,7 +1045,7 @@ function renderReport() {
    <h2 style="font-size:24px;margin:14px 0 6px">Seilabschnitte und Schlingen</h2>
    <table class="stack"><thead><tr><th>Bezeichnung</th><th>Verlauf</th><th>Kraft</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${sc.segments.map(s => { const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); return `<tr><td>${esc(s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</td><td>${esc(a ? label(a) : '?')} → ${esc(b ? label(b) : '?')}</td><td class="n">${s.slack ? 'unbelastet' : kN(t)}${res.undetermined.has(s.id) ? '*' : ''}</td><td class="n">${s.mbs ? nf(s.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(s.note || '')}</td></tr>`; }).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Elemente</h2>
-   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${devModel(n) ? ' – ' + esc(devModel(n).name) : ''}${n.type === 'device' ? ' (' + EFF[effModeOf(n, phaseOf())] + ')' : ''}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${isMass(n.type) ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
+   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${devModel(n) ? ' – ' + esc(devModel(n).name) : ''}${n.type === 'arrester' && n.absorber ? ' + ' + esc((ABS.find(f => f.id === n.absorber) || {}).name || '') : ''}${n.type === 'device' ? ' (' + EFF[effModeOf(n, phaseOf())] + ')' : ''}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${isMass(n.type) ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
    ${hz.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Gefahren und Hindernisse</h2><table class="stack"><thead><tr><th>Bezeichnung</th><th>Art</th><th>Bereich / Maße</th><th>Maßnahme / Anmerkung</th></tr></thead><tbody>${hz.map(n => `<tr><td>${esc(label(n))}</td><td>${esc(n.type === 'hazard' ? 'Gefahr: ' + (n.art || '') : 'Hindernis: ' + (n.art || ''))}</td><td class="n">${n.type === 'hazard' ? (+n.r ? 'Radius ' + nf(+n.r, 1) + ' m' : 'Markierung') : nf(+n.w || 0, 1) + ' × ' + nf(+n.h || 0, 1) + ' m'}</td><td>${esc(n.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
    ${notes.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Notizen</h2><ul>${notes.map(n => `<li>${esc(n.name)}</li>`).join('')}</ul>` : ''}
    <p class="disc">Planungshilfe, keine Freigabe. Statische Rechnung in der Zeichenebene mit idealen Rollen ohne Reibung; Ruck-, Sturz- und Dynamiklasten, Seildehnung, Knoten- und Kantenverluste sind nicht enthalten (ggf. über den Lastfaktor berücksichtigen). * = statisch unbestimmt, gleichmäßige Verteilung angenommen. Bruchlasten nach Herstellerangabe; Beurteilung vor Ort, Ausbildung und Dienstvorschriften haben Vorrang. <a href="#" data-legal class="noprint">Haftungsausschluss und Markenhinweise</a></p>`;
@@ -1020,7 +1062,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

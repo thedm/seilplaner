@@ -115,5 +115,37 @@
       notes: 'Handsteigklemme mit Griff, links/rechts erhältlich. Max. Benutzergewicht 150 kg (Gerätekennzeichnung).',
       src: 'https://edelrid.com/eu-en/professional/rope-clamps-shop/hand-cruiser-left' }
   ];
-  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C }); else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; }
+  /* Mitlaufende Auffanggeräte und zugehörige Bandfalldämpfer. wll = max. Benutzergewicht (1 Person), wllRescue = Rettung (2 Personen). */
+  const A = [
+    { id: 'asap', name: 'Petzl ASAP', maker: 'Petzl', rope: [10, 13], weight: 190, lock: false, absorbers: ['asapsorber20', 'asapsorber40', 'axess'],
+      norms: 'EN 12841 Typ A, EN 353-2, ANSI Z359.15 (jeweils nur mit ASAP’SORBER)',
+      notes: 'Blockiert bei Sturz oder unkontrolliertem Abstieg über 2 m/s, auch wenn das Gerät im Sturz gegriffen wird. Als Sicherung am Sicherungsseil im Seilzugang oder als Auffanggerät. Nur mit ASAP’SORBER 20/40 (1 Person bis 140 kg) oder ASAP’SORBER AXESS (Rettung bis 250 kg).',
+      src: 'https://www.petzl.com/INT/en/Professional/Mobile-fall-arresters/ASAP' },
+    { id: 'asaplock', name: 'Petzl ASAP Lock', maker: 'Petzl', rope: [10, 13], weight: 335, lock: true, absorbers: ['asapsorber20', 'asapsorber40', 'axess'],
+      norms: 'EN 12841 Typ A, EN 353-2, ANSI Z359.15 (jeweils nur mit ASAP’SORBER)',
+      notes: 'Wie ASAP, zusätzlich LOCK-Funktion zum Fixieren am Seil (verkürzt die mögliche Sturzstrecke) und Verbindungsarm gegen Herunterfallen. Im Rettungseinsatz nur mit ASAP’SORBER AXESS.',
+      src: 'https://www.petzl.com/INT/en/Professional/Mobile-fall-arresters/ASAP-LOCK' },
+    { id: 'fuse', name: 'Edelrid Fuse', maker: 'Edelrid', rope: [10, 12], weight: 420, lock: true, absorbers: ['defuserS', 'defuserL', 'defuserR', 'defuserRL'],
+      norms: 'EN 353-2, EN 12841-A, RfU 11.075, ANSI Z359.15',
+      notes: 'Mitlaufendes Auffanggerät, max. Benutzergewicht 140 kg (Rettung 220 kg). Nur mit DEFUSER-Falldämpfern zugelassen; die Fangstoßkraft liegt damit 30 % unter dem Normwert. Lock-Funktion, am Seil ein- und aushängbar ohne vom Karabiner zu trennen.',
+      src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/fuse' }
+  ];
+  const F = [
+    { id: 'asapsorber20', name: 'Petzl ASAP’SORBER 20', for: ['asap', 'asaplock'], len: 20, weight: 90, wll: 140, rescue: false, mbs: null,
+      notes: 'Für eine Person bis 140 kg, nicht für Rettung. Kurz – verringert die mögliche Sturzstrecke.', src: 'https://www.petzl.com/INT/en/Professional/Mobile-fall-arresters/ASAP-SORBER' },
+    { id: 'asapsorber40', name: 'Petzl ASAP’SORBER 40', for: ['asap', 'asaplock'], len: 40, weight: 100, wll: 140, rescue: false, mbs: null,
+      notes: 'Für eine Person bis 140 kg, nicht für Rettung. Lang – mehr Abstand zum Seil, freier Arbeitsbereich.', src: 'https://www.petzl.com/INT/en/Professional/Mobile-fall-arresters/ASAP-SORBER' },
+    { id: 'axess', name: 'Petzl ASAP’SORBER AXESS', for: ['asap', 'asaplock'], len: 40, weight: 140, wll: 140, wllRescue: 250, rescue: true, mbs: null,
+      notes: 'Für eine Person bis 140 kg, in der Rettung zu zweit bis 250 kg.', src: 'https://www.petzl.com/INT/en/Professional/Mobile-fall-arresters/ASAP-SORBER-AXESS' },
+    { id: 'defuserS', name: 'Edelrid Defuser S', for: ['fuse'], len: 18, weight: 64, wll: 140, rescue: false, mbs: 15,
+      notes: 'Kompakt, für eine Person bis 140 kg.', src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/fuse' },
+    { id: 'defuserL', name: 'Edelrid Defuser L', for: ['fuse'], len: 30, weight: 76, wll: 140, rescue: false, mbs: 15,
+      notes: 'Lang, mehr Abstand zum Sicherungsseil; für eine Person bis 140 kg.', src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/fuse' },
+    { id: 'defuserR', name: 'Edelrid Defuser Rescue', for: ['fuse'], len: 21, weight: 133, wll: 220, wllRescue: 220, rescue: true, mbs: 15,
+      notes: 'Für Lasten bis 220 kg – schweres Material oder Rettung mit Übernahme einer Person ins eigene System.', src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/defuser-rescue' },
+    { id: 'defuserRL', name: 'Edelrid Defuser Rescue L', for: ['fuse'], len: 40, weight: 145, wll: 220, wllRescue: 220, rescue: true, mbs: null,
+      notes: 'Lange Rescue-Variante für Lasten bis 220 kg.', src: 'https://edelrid.com/de-en/professional/fall-arresters-shop/defuser-rescue-l' }
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F });
+  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; }
 })(this);

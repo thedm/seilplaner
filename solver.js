@@ -9,6 +9,7 @@
     pulley:    { name: 'Umlenkrolle',   fixed: false, mbs: 30 },
     karabiner: { name: 'Karabiner',     fixed: false, mbs: 22 },
     grab:      { name: 'Seilklemme',    fixed: false, mbs: null },
+    arrester:  { name: 'Auffanggerät',  fixed: false, mbs: null },
     device:    { name: 'Abseil-/Sicherungsgerät', fixed: true, mbs: null },
     ring:      { name: 'Lastverteiler', fixed: false, mbs: 36 },
     load:      { name: 'Last',          fixed: false, mbs: null, mass: 200 },

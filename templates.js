@@ -71,6 +71,21 @@
       S('s2', 'r', 'a2', { name: 'Tragseil', mbs: 30 }),
       S('s3', 'r', 'l', { kind: 'sling', name: 'Gehänge', mbs: 22 })
     ], '10 % Durchhang bei 30 m Spannweite: Die Seilkraft liegt beim Vielfachen der Last.', { phase: 'hold' }),
+    'Seilzugang mit Auffanggerät': () => base('Seilzugang', [
+      N('a1', 'anchor', 0, 0, { name: 'Anschlag Arbeitsseil' }),
+      N('a2', 'anchor', 1.2, 0, { name: 'Anschlag Sicherungsseil' }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('b', 'brake', -0.25, -9.4, { name: 'Bremshand' }),
+      N('r', 'arrester', 1.2, -7.6, { name: 'Auffanggerät Petzl ASAP Lock', model: 'asaplock', absorber: 'asapsorber40' }),
+      N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
+      N('n1', 'note', 2.2, -3, { name: 'Arbeitsseil trägt, Sicherungsseil mit Auffanggerät läuft schlaff mit.' })
+    ], [
+      S('s1', 'a1', 'd', { name: 'Arbeitsseil' }),
+      S('s2', 'd', 'b', { name: 'Arbeitsseil (Bremsseite)' }),
+      S('s3', 'd', 'p', { kind: 'sling', name: 'Verbindung Gerät–Gurt' }),
+      S('s4', 'a2', 'r', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('s5', 'r', 'p', { kind: 'sling', name: 'Falldämpfer' })
+    ], 'Seilzugangstechnik: Abseilgerät am Gurt, mitlaufendes Auffanggerät am zweiten Seil.', { phase: 'lower' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;

@@ -37,6 +37,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Ausklappbare Legende der Seile (Farbe, Ø, Abschnitte, Länge, max. Kraft); Seiltabelle im Bericht.
 - Seil-Ø gilt für das ganze zusammenhängende Seil (Abschnitte gleicher Farbe über Rollen, Karabiner, Klemmen, Geräte).
 - Kraftbeschriftungen lassen sich verschieben (Hilfslinie zum Bezugspunkt, zurücksetzbar).
+- Mitlaufende Auffanggeräte (Petzl ASAP, ASAP Lock, Edelrid Fuse) mit zugehörigen Bandfalldämpfern
+  (ASAP’SORBER 20/40/AXESS, Defuser S/L/Rescue/Rescue L); prüft Zulassung der Kombination, angeschlagene
+  Masse (1 Person / Rettung) und Seil-Ø. Vorlage „Seilzugang mit Auffanggerät“.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.

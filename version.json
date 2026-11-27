@@ -1,44 +1,98 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "date": "2026-11-27",
   "changelog": [
-    { "version": "1.9.0", "date": "2026-11-27", "items": [
-      "Versionsnummer in der Kopfzeile; Klick prüft auf neue Versionen, zeigt den Changelog und aktualisiert die App"
-    ] },
-    { "version": "1.8.0", "date": "2026-11-27", "items": [
-      "Hinweisfenster beim Start: Haftungsausschluss sowie Marken- und Urheberrechte der Hersteller"
-    ] },
-    { "version": "1.7.0", "date": "2026-11-27", "items": [
-      "Ausklappbare Legende der Seile mit Seil-Ø, Abschnitten, Länge und max. Kraft",
-      "Seiltabelle im Bericht",
-      "Seil-Ø wird für alle zusammenhängenden Abschnitte eines Seils übernommen"
-    ] },
-    { "version": "1.6.0", "date": "2026-11-27", "items": [
-      "Szenario-Modus Halten / Ablassen / Aufziehen",
-      "Geräte-Betriebsart „automatisch nach Modus“, Rollen mit Rücklaufsperre",
-      "Kraftbeschriftungen verschiebbar"
-    ] },
-    { "version": "1.5.0", "date": "2026-11-27", "items": [
-      "Seilklemmen-Katalog (Petzl, CMC, CT, Edelrid, Mittelmann) mit Prüfung von Seil-Ø und Last"
-    ] },
-    { "version": "1.4.1", "date": "2026-11-27", "items": [
-      "CMC Clutch 13 mm im Gerätekatalog"
-    ] },
-    { "version": "1.4.0", "date": "2026-11-27", "items": [
-      "Petzl I’D L ergänzt",
-      "Prüfung der Bremsseil-Umlenkung (I’D am Anschlag, Megawatt über 120 kg)"
-    ] },
-    { "version": "1.3.0", "date": "2026-11-27", "items": [
-      "Gerätekatalog für Abseil-/Sicherungsgeräte mit Herstellerangaben"
-    ] },
-    { "version": "1.2.0", "date": "2026-11-27", "items": [
-      "Abseilgerät mit einlaufendem und auslaufendem Seil, Element „Bremshand“"
-    ] },
-    { "version": "1.1.0", "date": "2026-11-27", "items": [
-      "Hindernisse, Gefahren mit Gefahrenbereich und Personen als Last"
-    ] },
-    { "version": "1.0.0", "date": "2026-11-27", "items": [
-      "Erste Version: Zeichenfläche, Statik-Löser, Schnellrechner, Szenarien, Bericht, PWA"
-    ] }
+    {
+      "version": "1.10.0",
+      "date": "2026-11-27",
+      "items": [
+        "Mitlaufende Auffanggeräte: Petzl ASAP, Petzl ASAP Lock, Edelrid Fuse",
+        "Zugehörige Bandfalldämpfer: ASAP’SORBER 20/40/AXESS, Defuser S/L/Rescue/Rescue L",
+        "Prüfung von Falldämpfer-Zulassung, angeschlagener Masse (1 Person / Rettung) und Seil-Ø",
+        "Neue Vorlage „Seilzugang mit Auffanggerät“"
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "date": "2026-11-27",
+      "items": [
+        "Versionsnummer in der Kopfzeile; Klick prüft auf neue Versionen, zeigt den Changelog und aktualisiert die App"
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-11-27",
+      "items": [
+        "Hinweisfenster beim Start: Haftungsausschluss sowie Marken- und Urheberrechte der Hersteller"
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-11-27",
+      "items": [
+        "Ausklappbare Legende der Seile mit Seil-Ø, Abschnitten, Länge und max. Kraft",
+        "Seiltabelle im Bericht",
+        "Seil-Ø wird für alle zusammenhängenden Abschnitte eines Seils übernommen"
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-11-27",
+      "items": [
+        "Szenario-Modus Halten / Ablassen / Aufziehen",
+        "Geräte-Betriebsart „automatisch nach Modus“, Rollen mit Rücklaufsperre",
+        "Kraftbeschriftungen verschiebbar"
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-11-27",
+      "items": [
+        "Seilklemmen-Katalog (Petzl, CMC, CT, Edelrid, Mittelmann) mit Prüfung von Seil-Ø und Last"
+      ]
+    },
+    {
+      "version": "1.4.1",
+      "date": "2026-11-27",
+      "items": [
+        "CMC Clutch 13 mm im Gerätekatalog"
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-11-27",
+      "items": [
+        "Petzl I’D L ergänzt",
+        "Prüfung der Bremsseil-Umlenkung (I’D am Anschlag, Megawatt über 120 kg)"
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-11-27",
+      "items": [
+        "Gerätekatalog für Abseil-/Sicherungsgeräte mit Herstellerangaben"
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-11-27",
+      "items": [
+        "Abseilgerät mit einlaufendem und auslaufendem Seil, Element „Bremshand“"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-11-27",
+      "items": [
+        "Hindernisse, Gefahren mit Gefahrenbereich und Personen als Last"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-11-27",
+      "items": [
+        "Erste Version: Zeichenfläche, Statik-Löser, Schnellrechner, Szenarien, Bericht, PWA"
+      ]
+    }
   ]
 }
