@@ -82,6 +82,8 @@
     return x;
   }
 
+  // Wirksame Betriebsart eines Geräts: 'auto' folgt dem Szenario-Modus
+  const effModeOf = (n, phase) => n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
   function solve(sc) {
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
@@ -92,9 +94,15 @@
     const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
     const other = (s, id) => byId.get(s.a === id ? s.b : s.a);
     // Abseil-/Sicherungsgeräte: einlaufendes (Last) und auslaufendes Seil (Bremsseite) bestimmen
+    // Szenario-Modus: hold = Halten, lower = Ablassen, raise = Aufziehen
+    const phase = st.phase || 'lower';
+    const effMode = n => effModeOf(n, phase);
     const zero = new Set(), devLinks = [], devInfo = new Map();
+    if (phase === 'hold') for (const n of nodes) if (n.type === 'haul') for (const x of segs) if (x.a === n.id || x.b === n.id) zero.add(x.id);
     for (const n of nodes) {
       if (n.type !== 'device') continue;
+      const mode = effMode(n);
+      if (mode === 'pcd') { for (const x of ropesAt(n.id)) zero.add(x.id); warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)} dient beim Aufziehen als Rücklaufsperre – die Last muss vom Zugsystem getragen werden.` }); }
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
       // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
@@ -106,14 +114,15 @@
       if (!out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Welches Seil ist das auslaufende (Bremsseite)? In den Eigenschaften festlegen oder an „Bremshand“ anschließen.` }); continue; }
       const inn = ropes.find(s => s !== out);
       const o1 = other(out, n.id);
-      devInfo.set(n.id, { in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
+      devInfo.set(n.id, { mode, in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
-      if (n.mode === 'locked') zero.add(out.id);
-      else devLinks.push([inn.id, out.id, n.mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
+      if (mode === 'pcd') continue;
+      if (mode === 'locked') zero.add(out.id);
+      else devLinks.push([inn.id, out.id, mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
     }
-    const active = segs.filter(s => !s.slack && !zero.has(s.id));
+    const live = segs.filter(s => !s.slack);
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
-    const par = new Map(active.map(s => [s.id, [s.id, 1]]));
+    const par = new Map(live.map(s => [s.id, [s.id, 1]]));
     const find = x => { const [p, w] = par.get(x); if (p === x) return [x, 1]; const [r, wr] = find(p); par.set(x, [r, w * wr]); return [r, w * wr]; };
     const union = (a, b, k, n) => { // T_a = k · T_b
       if (!par.has(a) || !par.has(b)) return;
@@ -123,6 +132,7 @@
     };
     for (const n of nodes) {
       if (!isRedirect(n.type)) continue;
+      if (phase === 'hold' && n.type === 'pulley' && n.pcd) continue; // Rücklaufsperre hält: Stränge getrennt
       const ropes = ropesAt(n.id);
       if (ropes.length < 2) continue;
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Anschläge als „Schlinge“ markieren.` }); continue; }
@@ -134,6 +144,10 @@
       union(s1.id, s2.id, 1, n);
     }
     for (const [a, b, k] of devLinks) union(a, b, k, byId.get(segs.find(s => s.id === a).a) || nodes[0]);
+    // erzwungene Nullkräfte wirken auf das ganze durchlaufende Seil
+    const zeroRoots = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
+    const active = live.filter(s => !zeroRoots.has(find(s.id)[0]));
+    for (const s of live) if (!active.includes(s)) zero.add(s.id);
     const groups = [...new Set(active.map(s => find(s.id)[0]))];
     const gIdx = new Map(groups.map((g, i) => [g, i]));
     const idx = new Map(active.map(s => [s.id, gIdx.get(find(s.id)[0])]));
@@ -194,7 +208,7 @@
       const n = byId.get(id);
       let scale = Math.abs(ext(n)[1]);
       for (const s of incident(id)) scale = Math.max(scale, Math.abs(Tof(T, s.id)));
-      const rel = scale > 1e-6 ? Math.hypot(fx, fy) / scale : 0;
+      const rel = Math.hypot(fx, fy) / Math.max(scale, 0.05 * W, 1);
       imbalance.set(id, rel);
       if (rel > 0.2) warnings.push({ lvl: 'err', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
       else if (rel > 0.05) warnings.push({ lvl: 'warn', node: id, msg: `${label(n)}: Geometrie nur näherungsweise im Gleichgewicht (${Math.round(rel * 100)} %).` });
@@ -230,7 +244,7 @@
     let haul = 0;
     for (const n of nodes) if (n.type === 'haul') haul += nodeLoad.get(n.id) || 0;
     const MA = haul > 1e-6 && W > 0 ? W / haul : null;
-    return { tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+    return { phase, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
   }
 
   /* ---------- Schnellrechner ---------- */
@@ -260,6 +274,6 @@
     tyrolean: (Wn, L, f) => { const phi = Math.atan2(2 * f, L); return { T: Wn / (2 * Math.sin(phi)), angle: phi * 180 / Math.PI }; }
   };
 
-  const api = { TYPES, NONMECH, isMass, solve, calc, label, isFixed, isRedirect };
+  const api = { TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed, isRedirect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT = api;
 })(this);

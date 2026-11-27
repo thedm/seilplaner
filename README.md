@@ -28,6 +28,10 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Seilklemmen-Katalog: Mittelmann Rettungsklemme uni, Petzl Basic, Croll L, Rescucender, Ascension,
   CMC Capto (11/13 mm), CT Cric, CT Quick’Up+, Edelrid Hand Cruiser – prüft Seil-Ø (EN 567 / EN 12841)
   und Last am Anschlagloch der Klemme.
+- Szenario-Modus Halten / Ablassen / Aufziehen: Geräte mit Betriebsart „automatisch“ folgen dem Modus
+  (Halten = blockiert, Ablassen = Bremshand, Aufziehen = Rolle bzw. Rücklaufsperre); im Modus Halten ist die
+  Zugmannschaft entlastet und Rollen mit Rücklaufsperre halten die Last. Entlastete Stränge werden gestrichelt.
+- Kraftbeschriftungen lassen sich verschieben (Hilfslinie zum Bezugspunkt, zurücksetzbar).
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.
