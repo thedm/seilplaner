@@ -1,7 +1,14 @@
 {
-  "version": "1.20.1",
+  "version": "1.20.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.20.2",
+      "date": "2026-11-27",
+      "items": [
+        "Schmale Displays: Werkzeugleiste oben bleibt zentriert, die Symbole werden gleichmäßig verkleinert statt abgeschnitten"
+      ]
+    },
     {
       "version": "1.20.1",
       "date": "2026-11-27",
