@@ -217,6 +217,12 @@
         rx += d[0] * t; ry += d[1] * t; sum += Math.abs(t);
       }
       if (isFixed(n)) { reaction.set(n.id, [rx, ry]); nodeLoad.set(n.id, Math.hypot(rx, ry)); }
+      else if (n.type === 'grab' && incident(n.id).some(x => x.kind === 'sling')) {
+        // Seilklemme: Kraft am Anschlagloch = Resultierende der angeschlagenen Schlingen
+        let gx = 0, gy = 0;
+        for (const x of incident(n.id)) { if (x.kind !== 'sling') continue; const d = dirFrom(x, n.id); if (d) { gx += d[0] * tension.get(x.id); gy += d[1] * tension.get(x.id); } }
+        nodeLoad.set(n.id, Math.hypot(gx, gy));
+      }
       else nodeLoad.set(n.id, (sum + Math.abs(ext(n)[1])) / 2);
     }
     let brake = 0;

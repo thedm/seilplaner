@@ -25,6 +25,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Gerätekatalog (devices.js) mit Herstellerangaben: Petzl I’D S und I’D L, Edelrid Megawatt, Petzl Maestro S/L,
   CMC Clutch (11 und 13 mm), CT Sparrow 200R, Skylotec Sirius – Seil-Ø, Arbeitslast, Bruchlast, Funktionen, Normen.
   Prüft Last am Gerät, Seildurchmesser und Umlenkung des Bremsseils (I’D am Anschlag, Megawatt > 120 kg); Geräte mit Rolle (Maestro, Clutch) auch im Modus „Aufziehen“.
+- Seilklemmen-Katalog: Mittelmann Rettungsklemme uni, Petzl Basic, Croll L, Rescucender, Ascension,
+  CMC Capto (11/13 mm), CT Cric, CT Quick’Up+, Edelrid Hand Cruiser – prüft Seil-Ø (EN 567 / EN 12841)
+  und Last am Anschlagloch der Klemme.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.

@@ -37,7 +37,7 @@
     'Flaschenzug 3:1 (Z-System) über Kante': () => base('Aufzug 3:1', [
       N('e', 'pulley', 0, 0, { name: 'Kantenrolle', fixed: true }),
       N('l', 'load', 0, -6, { name: 'Last', mass: 200 }),
-      N('g', 'grab', -4, 0, { name: 'Seilklemme (Zug)' }),
+      N('g', 'grab', -4, 0, { name: 'Seilklemme Petzl Rescucender', model: 'rescucender' }),
       N('p2', 'pulley', -5.2, 0, { name: 'Lose Rolle' }),
       N('p1', 'pulley', -12, -0.6, { name: 'Rolle + Rücklaufsperre' }),
       N('a', 'anchor', -13.2, -0.7, { name: 'Anschlagpunkt' }),
