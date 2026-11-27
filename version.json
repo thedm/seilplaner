@@ -1,7 +1,16 @@
 {
-  "version": "1.25.1",
+  "version": "1.26.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.26.0",
+      "date": "2026-11-27",
+      "items": [
+        "System per Link teilen: der komplette Plan steckt komprimiert im Link (kein Server, kein Kurzlink-Dienst); Öffnen des Links lädt eine Kopie nach Rückfrage",
+        "Eigener QR-Code-Generator (offline, ohne fremde Bibliotheken) mit Download als Bild; Anmerkungen optional weglassbar für kleinere Codes",
+        "Teilen-Schaltfläche in der Werkzeugleiste und unter Szenarien › Austausch"
+      ]
+    },
     {
       "version": "1.25.1",
       "date": "2026-11-27",
