@@ -97,7 +97,7 @@
       if (n.type !== 'device') continue;
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
-      let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => other(s, n.id).type === 'brake');
+      let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => other(s, n.id).type === 'brake') || ropes.find(s => other(s, n.id).type === 'haul');
       if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
       if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
       if (ropes.length < 2) continue;
@@ -106,7 +106,7 @@
       devInfo.set(n.id, { in: inn.id, out: out.id });
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (n.mode === 'locked') zero.add(out.id);
-      else devLinks.push([inn.id, out.id, Math.max(1, +n.ratio || 20)]);
+      else devLinks.push([inn.id, out.id, n.mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
     }
     const active = segs.filter(s => !s.slack && !zero.has(s.id));
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus

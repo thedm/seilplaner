@@ -69,6 +69,7 @@ main{min-height:0;position:relative}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .kpi b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;line-height:1.05;white-space:nowrap}
+.devinfo .ro span{display:inline;font-size:14px;color:var(--mute);white-space:nowrap}.devinfo .ro b{display:inline;font:600 15px Barlow,system-ui,sans-serif;white-space:normal;text-align:right}
 .kpi span{font-size:13px;color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;color:#fff;font-family:Barlow}
 .b-ok{background:var(--ok)}.b-warn{background:var(--warn)}.b-bad{background:var(--bad)}.b-n{background:var(--c4)}
@@ -266,10 +267,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <div id="toast" role="status"></div>
 <script src="solver.js"></script>
 <script src="templates.js"></script>
+<script src="devices.js"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, solve, calc, label, isFixed} = window.SRHT;
-const TPL = window.SRHT_TEMPLATES;
+const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], devModel = n => DEV.find(d => d.id === n.model);
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -374,6 +376,17 @@ function geoWarnings() {
   for (const n of sc.nodes) {
     if (!isMass(n.type) && n.type !== 'haul') continue;
     for (const h of haz) { const rad = +h.r || 0; if (rad && Math.hypot(n.x - h.x, n.y - h.y) <= rad) out.push({lvl: h.note ? 'info' : 'warn', node: n.id, msg: `${label(n)} befindet sich im Gefahrenbereich „${label(h)}“${h.note ? ' – Maßnahme: ' + h.note : '.'}`}); }
+  }
+  // Geräteprüfung nach Herstellerangaben
+  for (const n of sc.nodes) {
+    const M = n.type === 'device' && devModel(n); if (!M) continue;
+    const di = res.devInfo.get(n.id), ropes = sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling');
+    const tin = di ? res.tension.get(di.in) || 0 : Math.max(0, ...ropes.map(x => res.tension.get(x.id) || 0));
+    const kg = tin / (+sc.settings.g || 9.81), nm = label(n);
+    if (kg > M.wll + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Gerät ${nf(kg, 0)} kg überschreitet die max. Arbeitslast ${M.wll} kg (${M.name}).`});
+    else if (M.wll1 && kg > M.wll1 + 0.5) out.push({lvl: 'info', node: n.id, msg: `${nm}: ${nf(kg, 0)} kg liegt über der Einpersonenlast ${M.wll1} kg – nur im Rettungseinsatz nach Gebrauchsanleitung zulässig.`});
+    if (M.redirectAbove && kg > M.redirectAbove && n.mode !== 'locked') out.push({lvl: 'info', node: n.id, msg: `${nm}: über ${M.redirectAbove} kg Bremsseil umlenken (Herstellervorgabe ${M.name}).`});
+    for (const x of ropes) { const d = x.dia ?? 11; if (d < M.rope[0] || d > M.rope[1]) out.push({lvl: 'warn', seg: x.id, msg: `${x.name || 'Seil'} (Ø ${nf(d, 1)} mm) passt nicht zu ${M.name} (${nf(M.rope[0], 1)}–${nf(M.rope[1], 1)} mm).`}); }
   }
   const seen = new Set();
   return out.filter(w => !seen.has(w.msg) && seen.add(w.msg));
@@ -521,6 +534,7 @@ function connect(a, b) {
   if (sc.segments.some(s => ((s.a === a && s.b === b) || (s.a === b && s.b === a)) && s.kind === kind)) { toast('Verbindung besteht bereits'); return; }
   snap();
   const s = {id: uid('s'), a, b, kind, name: kind === 'sling' ? 'Schlinge' : COLNAME[conCol], color: conCol};
+  if (kind !== 'sling') s.dia = 11;
   s.mbs = kind === 'sling' ? 22 : 30;
   if (conCol === 'b') s.slack = true;
   sc.segments.push(s); sel = {s: s.id}; changed();
@@ -676,7 +690,7 @@ function renderProps() {
      ${fld('pName', 'Bezeichnung', s.name)}
      <div class="row2"><div class="field"><label for="pKind">Art</label><select id="pKind"><option value="rope" ${s.kind !== 'sling' ? 'selected' : ''}>Seil (läuft über Rollen)</option><option value="sling" ${s.kind === 'sling' ? 'selected' : ''}>Schlinge / Anschlag</option></select></div>
      <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries({a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau'}).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
-     ${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}
+     <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
      <div class="ro"><span>Seilkraft</span><b>${s.slack ? '0 (unbelastet)' : kN(t) + ' ≈ ' + nf(t / 9.81, 0) + ' kg'}</b></div>
      ${res.undetermined.has(s.id) ? '<div class="ro"><span>Hinweis</span><b>statisch unbestimmt*</b></div>' : ''}
@@ -690,8 +704,18 @@ function renderProps() {
 function devProps(n) {
   const ropes = sc.segments.filter(s => (s.a === n.id || s.b === n.id) && s.kind !== 'sling'), di = res.devInfo.get(n.id);
   const segName = s => `${s.name || 'Seil'} → ${label(sc.nodes.find(x => x.id === (s.a === n.id ? s.b : s.a)) || {})}`;
-  return `<div class="field"><label for="pMode">Betriebsart</label><select id="pMode"><option value="" ${n.mode !== 'locked' ? 'selected' : ''}>Ablassen / Durchlauf – Bremshand hält</option><option value="locked" ${n.mode === 'locked' ? 'selected' : ''}>Blockiert / selbstklemmend – Auslauf unbelastet</option></select></div>
-   ${n.mode !== 'locked' ? fld('pRatio', 'Bremsverhältnis Lastseite : Bremshand (z. B. 20 = 20 : 1)', n.ratio ?? 20, 'number', 'min="1"') + '<p class="muted" style="margin:-4px 0 10px">Annahme – hängt von Gerät, Seildurchmesser, Nässe/Verschmutzung und zusätzlicher Reibung ab. Herstellerangaben oder eigene Messung verwenden.</p>' : ''}
+  const M = devModel(n), mm = v => String(v).replace('.', ',');
+  const info = M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)}</span>
+     <div class="ro"><span>Seil-Ø</span><b>${mm(M.rope[0])}–${mm(M.rope[1])} mm</b></div>
+     <div class="ro"><span>Max. Arbeitslast</span><b>${M.wll} kg${M.wll1 ? ` (1 Person ${M.wll1} kg)` : ''}</b></div>
+     ${M.mbs ? `<div class="ro"><span>Bruchlast</span><b>${M.mbs} kN</b></div>` : ''}
+     <div class="ro"><span>Gewicht</span><b>${M.weight} g</b></div>
+     <div class="ro"><span>Funktionen</span><b>${[M.autoLock && 'Auto-Lock', M.antiPanic && 'Anti-Panik', M.pulley && 'Rolle/Aufziehen' + (M.eff ? ' (η ' + mm(M.eff) + ')' : '')].filter(Boolean).join(' · ')}</b></div>
+     <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
+  return `<div class="field"><label for="pModel">Gerät / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${DEV.map(d => `<option value="${d.id}" ${n.model === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>${info}
+   <div class="field"><label for="pMode">Betriebsart</label><select id="pMode"><option value="" ${!n.mode ? 'selected' : ''}>Ablassen / Durchlauf – Bremshand hält</option><option value="locked" ${n.mode === 'locked' ? 'selected' : ''}>Blockiert / selbstklemmend – Auslauf unbelastet</option>${!M || M.pulley ? `<option value="haul" ${n.mode === 'haul' ? 'selected' : ''}>Aufziehen – als Rolle mit Rücklaufsperre</option>` : ''}</select></div>
+   ${!n.mode ? fld('pRatio', 'Bremsverhältnis Lastseite : Bremshand (z. B. 20 = 20 : 1)', n.ratio ?? 20, 'number', 'min="1"') + '<p class="muted" style="margin:-4px 0 10px">Annahme – hängt von Gerät, Seildurchmesser, Nässe/Verschmutzung und zusätzlicher Reibung ab. Herstellerangaben oder eigene Messung verwenden.</p>' : ''}
    ${ropes.length >= 2 ? `<div class="field"><label for="pOut">Auslaufendes Seil (Bremsseite)</label><select id="pOut"><option value="">automatisch (Seil zur Bremshand)</option>${ropes.map(s => `<option value="${esc(s.id)}" ${n.outSeg === s.id ? 'selected' : ''}>${esc(segName(s))}</option>`).join('')}</select></div>` : `<p class="muted">Für das auslaufende Seil ein Element „Bremshand / Seilreserve“ setzen und mit dem Gerät verbinden.</p>`}
    ${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
 }
@@ -705,6 +729,16 @@ function bindProps(o) {
   on('pRole', 'change', e => { const [t, m] = ROLES[e.target.value], oldName = Object.values(ROLES).some(r => r[0] === o.name); if (!snapped) { snap(); snapped = true; } o.role = e.target.value; o.mass = m; if (!o.name || oldName) o.name = t; changed(true); });
   on('pArt', 'change', e => { if (!snapped) { snap(); snapped = true; } const list = o.type === 'hazard' ? HAZ : OBS; if (!o.name || list.includes(o.name)) o.name = e.target.value; o.art = e.target.value; changed(true); });
   on('pMode', 'change', e => set('mode', e.target.value, true));
+  on('pModel', 'change', e => {
+    if (!snapped) { snap(); snapped = true; }
+    const M = DEV.find(d => d.id === e.target.value), old = devModel(o), wasDefault = !o.name || o.name === TYPES.device.name;
+    o.model = e.target.value || undefined;
+    if (old && o.name && o.name.includes(old.name)) o.name = o.name.replace(old.name, M ? M.name : '').replace(/\s+/g, ' ').trim() || TYPES.device.name;
+    else if (M && wasDefault) o.name = M.name;
+    if (M) { if (M.mbs) o.mbs = M.mbs; else delete o.mbs; if (o.mode === 'haul' && !M.pulley) o.mode = ''; }
+    changed(true);
+  });
+  on('pDia', 'change', e => set('dia', parseFloat(e.target.value), true));
   on('pRatio', 'change', e => set('ratio', Math.max(1, parseFloat(e.target.value) || 20), true));
   on('pOut', 'change', e => set('outSeg', e.target.value, true));
   on('pR', 'change', e => set('r', Math.max(0, parseFloat(e.target.value) || 0), true));
@@ -815,7 +849,7 @@ function renderReport() {
    <h2 style="font-size:24px;margin:14px 0 6px">Seile und Schlingen</h2>
    <table class="stack"><thead><tr><th>Bezeichnung</th><th>Verlauf</th><th>Kraft</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${sc.segments.map(s => { const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); return `<tr><td>${esc(s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</td><td>${esc(a ? label(a) : '?')} → ${esc(b ? label(b) : '?')}</td><td class="n">${s.slack ? 'unbelastet' : kN(t)}${res.undetermined.has(s.id) ? '*' : ''}</td><td class="n">${s.mbs ? nf(s.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(s.note || '')}</td></tr>`; }).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Elemente</h2>
-   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${isMass(n.type) ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
+   <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${devModel(n) ? ' – ' + esc(devModel(n).name) : ''}${n.type === 'device' && n.mode ? (n.mode === 'locked' ? ' (blockiert)' : ' (Aufziehen)') : ''}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${isMass(n.type) ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
    ${hz.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Gefahren und Hindernisse</h2><table class="stack"><thead><tr><th>Bezeichnung</th><th>Art</th><th>Bereich / Maße</th><th>Maßnahme / Anmerkung</th></tr></thead><tbody>${hz.map(n => `<tr><td>${esc(label(n))}</td><td>${esc(n.type === 'hazard' ? 'Gefahr: ' + (n.art || '') : 'Hindernis: ' + (n.art || ''))}</td><td class="n">${n.type === 'hazard' ? (+n.r ? 'Radius ' + nf(+n.r, 1) + ' m' : 'Markierung') : nf(+n.w || 0, 1) + ' × ' + nf(+n.h || 0, 1) + ' m'}</td><td>${esc(n.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
    ${notes.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Notizen</h2><ul>${notes.map(n => `<li>${esc(n.name)}</li>`).join('')}</ul>` : ''}
    <p class="disc">Planungshilfe, keine Freigabe. Statische Rechnung in der Zeichenebene mit idealen Rollen ohne Reibung; Ruck-, Sturz- und Dynamiklasten, Seildehnung, Knoten- und Kantenverluste sind nicht enthalten (ggf. über den Lastfaktor berücksichtigen). * = statisch unbestimmt, gleichmäßige Verteilung angenommen. Bruchlasten nach Herstellerangabe; Beurteilung vor Ort, Ausbildung und Dienstvorschriften haben Vorrang.</p>`;

@@ -7,6 +7,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 ## Dateien
 - index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
 - solver.js – Statik-Löser und Schnellrechner
+- devices.js – Gerätekatalog (Herstellerangaben)
 - templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn)
 - manifest.json, sw.js, icon-*.png – PWA (Installation, Offline-Betrieb)
 
@@ -21,6 +22,9 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Abseil-/Sicherungsgerät mit einlaufendem (Lastseite) und auslaufendem Seil (Bremsseite):
   Element „Bremshand / Seilreserve“ am Auslauf, Bremsverhältnis Last : Bremshand (Annahme, Standard 20 : 1)
   oder Betriebsart „blockiert“ (Auslauf unbelastet). Die Kraft auf den Anschlag des Geräts enthält beide Stränge.
+- Gerätekatalog (devices.js) mit Herstellerangaben: Petzl I’D S, Edelrid Megawatt, Petzl Maestro S/L,
+  CMC Clutch, CT Sparrow 200R, Skylotec Sirius – Seil-Ø, Arbeitslast, Bruchlast, Funktionen, Normen.
+  Prüft Last am Gerät und Seildurchmesser; Geräte mit Rolle (Maestro, Clutch) auch im Modus „Aufziehen“.
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
 - Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.

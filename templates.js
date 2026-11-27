@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const N = (id, type, x, y, o = {}) => Object.assign({ id, type, x, y }, o);
-  const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, o);
+  const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, (o.kind || 'rope') === 'rope' ? { dia: 11 } : {}, o);
   const base = (title, nodes, segments, notes = '') => ({
     meta: { title, kind: 'Übung', date: '', place: '', lead: '', notes },
     settings: { g: 9.81, factor: 1, sf: 10, grid: 0.5 },
@@ -12,8 +12,8 @@
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
       N('a1', 'anchor', -8, 1.25, { name: 'Anschlag Hauptseil' }),
       N('a2', 'anchor', -8, 2.6, { name: 'Anschlag Sicherung' }),
-      N('d1', 'device', -6.5, 1.0, { name: 'Abseilgerät', fixed: false, ratio: 20 }),
-      N('d2', 'device', -6.5, 2.4, { name: 'Sicherungsgerät', fixed: false, mode: 'locked' }),
+      N('d1', 'device', -6.5, 1.0, { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20 }),
+      N('d2', 'device', -6.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
       N('b1', 'brake', -6.0, 0.05, { name: 'Bremshand' }),
       N('b2', 'brake', -5.4, 1.9, { name: 'Bremshand Sicherung' }),
       N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
