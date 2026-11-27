@@ -1,7 +1,15 @@
 {
-  "version": "1.24.2",
+  "version": "1.24.3",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.24.3",
+      "date": "2026-11-27",
+      "items": [
+        "Verbinden: Die Auswahlleiste (Seil/Schlinge/Farbe) liegt jetzt in einer eigenen Zeile über der Zeichenfläche und verdeckt keine Elemente mehr (vorher waren z. B. Anschlagpunkte am oberen Rand am Handy nicht antippbar)",
+        "Verbinden per Touch: ein Tipp knapp neben einem Element (bis 30 px) trifft das nächstgelegene Element"
+      ]
+    },
     {
       "version": "1.24.2",
       "date": "2026-11-27",
