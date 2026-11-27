@@ -1,7 +1,14 @@
 {
-  "version": "1.19.0",
+  "version": "1.19.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.19.1",
+      "date": "2026-11-27",
+      "items": [
+        "„Ansicht einpassen“ hat ein eigenes Lupen-Symbol; das Ecken-Symbol gehört nur noch zum Vollbildmodus"
+      ]
+    },
     {
       "version": "1.19.0",
       "date": "2026-11-27",
