@@ -97,13 +97,16 @@
       if (n.type !== 'device') continue;
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
-      let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => other(s, n.id).type === 'brake') || ropes.find(s => other(s, n.id).type === 'haul');
+      // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
+      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirect(o.type)) return o; const nx = ropesAt(o.id).filter(x => x !== cur); if (nx.length !== 1) return o; at = o.id; cur = nx[0]; } return other(cur, at); };
+      let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => chainEnd(s, n.id).type === 'brake') || ropes.find(s => chainEnd(s, n.id).type === 'haul');
       if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
       if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
       if (ropes.length < 2) continue;
       if (!out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Welches Seil ist das auslaufende (Bremsseite)? In den Eigenschaften festlegen oder an „Bremshand“ anschließen.` }); continue; }
       const inn = ropes.find(s => s !== out);
-      devInfo.set(n.id, { in: inn.id, out: out.id });
+      const o1 = other(out, n.id);
+      devInfo.set(n.id, { in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (n.mode === 'locked') zero.add(out.id);
       else devLinks.push([inn.id, out.id, n.mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
@@ -166,7 +169,8 @@
     const nForce = rows.length;
     for (const s of active) {
       const fa = isFixed(byId.get(s.a)), fb = isFixed(byId.get(s.b));
-      if (fa && fb) warnings.push({ lvl: 'info', seg: s.id, msg: `${s.name || 'Verbindung'} liegt zwischen zwei festen Punkten – Kraft nicht berechenbar. Gerät/Rolle als „beweglich“ markieren, damit die Kraft zum Anschlag weitergeleitet wird.` });
+      const grpFree = fa && fb && active.some(x => idx.get(x.id) === idx.get(s.id) && (!isFixed(byId.get(x.a)) || !isFixed(byId.get(x.b))));
+      if (fa && fb && !grpFree) warnings.push({ lvl: 'info', seg: s.id, msg: `${s.name || 'Verbindung'} liegt zwischen zwei festen Punkten – Kraft nicht berechenbar. Gerät/Rolle als „beweglich“ markieren, damit die Kraft zum Anschlag weitergeleitet wird.` });
     }
 
     const T = m ? lsq(rows, rhs, m) : [];

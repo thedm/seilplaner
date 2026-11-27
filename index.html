@@ -385,7 +385,12 @@ function geoWarnings() {
     const kg = tin / (+sc.settings.g || 9.81), nm = label(n);
     if (kg > M.wll + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Gerät ${nf(kg, 0)} kg überschreitet die max. Arbeitslast ${M.wll} kg (${M.name}).`});
     else if (M.wll1 && kg > M.wll1 + 0.5) out.push({lvl: 'info', node: n.id, msg: `${nm}: ${nf(kg, 0)} kg liegt über der Einpersonenlast ${M.wll1} kg – nur im Rettungseinsatz nach Gebrauchsanleitung zulässig.`});
-    if (M.redirectAbove && kg > M.redirectAbove && n.mode !== 'locked') out.push({lvl: 'info', node: n.id, msg: `${nm}: über ${M.redirectAbove} kg Bremsseil umlenken (Herstellervorgabe ${M.name}).`});
+    const B = M.brake, lowering = !n.mode;
+    if (B && lowering && di) {
+      const why = [B.anchor && di.onAnchor && 'Gerät am Anschlag', B.redirectAbove && kg > B.redirectAbove && `Last über ${B.redirectAbove} kg`].filter(Boolean);
+      if (why.length && !di.redirected) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Bremsseil muss über einen Karabiner umgelenkt werden (${why.join(', ')} – Vorgabe ${M.name}). Umlenkkarabiner zwischen Gerät und Bremshand einzeichnen.`});
+      if (B.heavy && kg > B.heavy) out.push({lvl: 'info', node: n.id, msg: `${nm}: Last über ${B.heavy} kg – laut ${M.maker} alle Techniken zur Bremsverbesserung anwenden (${B.tips}).`});
+    }
     for (const x of ropes) { const d = x.dia ?? 11; if (d < M.rope[0] || d > M.rope[1]) out.push({lvl: 'warn', seg: x.id, msg: `${x.name || 'Seil'} (Ø ${nf(d, 1)} mm) passt nicht zu ${M.name} (${nf(M.rope[0], 1)}–${nf(M.rope[1], 1)} mm).`}); }
   }
   const seen = new Set();
@@ -717,7 +722,7 @@ function devProps(n) {
    <div class="field"><label for="pMode">Betriebsart</label><select id="pMode"><option value="" ${!n.mode ? 'selected' : ''}>Ablassen / Durchlauf – Bremshand hält</option><option value="locked" ${n.mode === 'locked' ? 'selected' : ''}>Blockiert / selbstklemmend – Auslauf unbelastet</option>${!M || M.pulley ? `<option value="haul" ${n.mode === 'haul' ? 'selected' : ''}>Aufziehen – als Rolle mit Rücklaufsperre</option>` : ''}</select></div>
    ${!n.mode ? fld('pRatio', 'Bremsverhältnis Lastseite : Bremshand (z. B. 20 = 20 : 1)', n.ratio ?? 20, 'number', 'min="1"') + '<p class="muted" style="margin:-4px 0 10px">Annahme – hängt von Gerät, Seildurchmesser, Nässe/Verschmutzung und zusätzlicher Reibung ab. Herstellerangaben oder eigene Messung verwenden.</p>' : ''}
    ${ropes.length >= 2 ? `<div class="field"><label for="pOut">Auslaufendes Seil (Bremsseite)</label><select id="pOut"><option value="">automatisch (Seil zur Bremshand)</option>${ropes.map(s => `<option value="${esc(s.id)}" ${n.outSeg === s.id ? 'selected' : ''}>${esc(segName(s))}</option>`).join('')}</select></div>` : `<p class="muted">Für das auslaufende Seil ein Element „Bremshand / Seilreserve“ setzen und mit dem Gerät verbinden.</p>`}
-   ${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
+   ${di && M && M.brake ? `<div class="ro"><span>Bremsseil umgelenkt</span><b style="color:${di.redirected ? 'var(--ok)' : 'var(--warn)'}">${di.redirected ? 'ja' : 'nein'}</b></div>` : ''}${di ? `<div class="ro"><span>Einlauf (Lastseite)</span><b>${kN(res.tension.get(di.in) || 0)}</b></div><div class="ro"><span>Auslauf (Bremsseite)</span><b>${kN(res.tension.get(di.out) || 0)}</b></div>` : ''}`;
 }
 function bindProps(o) {
   let snapped = false;
