@@ -1,7 +1,14 @@
 {
-  "version": "1.14.1",
+  "version": "1.14.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.14.2",
+      "date": "2026-11-27",
+      "items": [
+        "Vorlage AGBF 6b: Last hängt an loser Rolle, Hubseil läuft von Seite A über die Riggingplatte bis zum Festpunkt auf Seite B – kein ungewolltes Heben/Senken beim Verfahren, Hubseil trägt etwa die halbe Last"
+      ]
+    },
     {
       "version": "1.14.1",
       "date": "2026-11-27",
