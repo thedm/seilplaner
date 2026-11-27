@@ -1,7 +1,15 @@
 {
-  "version": "1.18.0",
+  "version": "1.19.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.19.0",
+      "date": "2026-11-27",
+      "items": [
+        "Vollbildmodus für den Planer (Werkzeugleiste oder Taste F): nur Zeichenfläche, Werkzeuge, Modus, Legende und Elementleiste; Kopfzeile und Seitenleiste ausgeblendet, echtes Browser-Vollbild wo verfügbar",
+        "Infoterminal (Ergebnis, Warnungen, Eigenschaften) gleitet über die Lasche am rechten Rand herein; Statuspunkt grün/gelb/rot zeigt den Zustand auch bei geschlossenem Terminal"
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-11-27",

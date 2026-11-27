@@ -170,6 +170,26 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){#panel{transition:none}}
+/* Vollbild Planer */
+.tb .fsOut,body.fs .tb .fsIn{display:none}body.fs .tb .fsOut{display:inline}
+.infoTab,.fsHead,.fsShade{display:none}
+body.fs header{display:none}body.fs{grid-template-rows:1fr}
+body.fs #v-plan.on{display:block}
+body.fs #stage{position:absolute;inset:0}
+body.fs .infoTab{display:flex;position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3;flex-direction:column;align-items:center;gap:6px;padding:12px 7px;min-width:44px;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:var(--panel);color:var(--ink);font-weight:700;box-shadow:-2px 2px 8px #0003}
+body.fs .infoTab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;letter-spacing:.04em}
+body.fs .infoTab i{width:12px;height:12px;border-radius:50%;background:var(--ok)}
+body.fs .infoTab[data-st=warn] i{background:var(--warn)}body.fs .infoTab[data-st=bad] i{background:var(--bad)}
+body.fs .infoTab.sel{box-shadow:-2px 2px 8px #0003,inset 3px 0 0 var(--acc)}
+body.fs #panel{position:fixed;top:0;right:0;bottom:0;width:min(390px,92vw);max-height:none!important;overflow-y:auto!important;z-index:25;border-left:1px solid var(--line);border-top:0;transform:translateX(100%);transition:transform .25s ease;box-shadow:-8px 0 24px #0004;padding-top:env(safe-area-inset-top)}
+body.fs.info #panel{transform:none}
+body.fs .sheetHead{display:none!important}
+body.fs .fsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
+body.fs .fsHead .btn{min-height:40px;min-width:44px;padding:4px 10px}
+body.fs.info .fsShade{display:block;position:fixed;inset:0;z-index:24;background:#0003}
+body.fs .palette{right:56px}
+body.fs .scale,body.fs .phase,body.fs .legend{right:56px}
+@media(prefers-reduced-motion:reduce){body.fs #panel{transition:none}}
 @media print{:root{color-scheme:light!important}header,nav,.btns,.noprint{display:none!important}body{overflow:visible;display:block;height:auto}.view{position:static}.view:not(#v-bericht){display:none!important}#v-bericht{display:block!important}.scrollv{overflow:visible}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -195,6 +215,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
    <button class="tb" id="tRedo" title="Wiederholen" aria-label="Wiederholen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 7"/></svg></button>
    <button class="tb" id="tDel" title="Auswahl löschen" aria-label="Löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
    <button class="tb" id="tFit" title="Ansicht einpassen" aria-label="Einpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>
+   <button class="tb" id="tFull" title="Vollbild: nur Zeichenfläche und Werkzeuge" aria-label="Vollbild" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="fsIn" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fsOut" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
    <button class="tb" id="tFail" title="Ausfall simulieren: Element antippen" aria-label="Ausfall simulieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
    <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
   </div>
@@ -210,8 +231,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <details class="legend" id="legend"><summary>Legende Seile</summary><ul id="legendList"></ul></details>
   <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select>
   <div class="palette" id="palette" aria-label="Geräte und Elemente"></div>
+  <button id="infoTab" class="infoTab" aria-controls="panel" aria-expanded="false" title="Infoterminal: Ergebnis, Warnungen und Eigenschaften"><i></i><span>Info</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
  </div>
+ <div id="fsShade" class="fsShade"></div>
  <aside id="panel">
+  <div class="fsHead"><b>Infoterminal</b><button id="fsClose" class="btn" aria-label="Infoterminal schließen" title="Schließen">✕</button></div>
   <button class="sheetHead" id="sheetHead" aria-expanded="false"><span id="sheetSum">Ergebnis</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg></button>
   <div class="sec" id="resSec"></div>
   <div class="sec" id="propSec"></div>
@@ -323,9 +347,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.18.0"></script>
-<script src="templates.js?v=1.18.0"></script>
-<script src="devices.js?v=1.18.0"></script>
+<script src="solver.js?v=1.19.0"></script>
+<script src="templates.js?v=1.19.0"></script>
+<script src="devices.js?v=1.19.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -655,6 +679,18 @@ $('#connbar').addEventListener('click', e => {
 $('#tUndo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify(sc)); sc = JSON.parse(undo.pop()); sel = null; changed(); };
 $('#tRedo').onclick = () => { if (!redo.length) return; undo.push(JSON.stringify(sc)); sc = JSON.parse(redo.pop()); sel = null; changed(); };
 $('#tDel').onclick = delSel;
+function setInfo(on) { document.body.classList.toggle('info', on); $('#infoTab').setAttribute('aria-expanded', String(on)); if (on) $('#panel').scrollTop = 0; }
+function setFs(on) {
+  document.body.classList.toggle('fs', on); setInfo(false);
+  $('#tFull').setAttribute('aria-pressed', String(on)); $('#tFull').title = on ? 'Vollbild verlassen' : 'Vollbild: nur Zeichenfläche und Werkzeuge';
+  try { if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  requestAnimationFrame(() => { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); draw(); });
+}
+$('#tFull').onclick = () => setFs(!document.body.classList.contains('fs'));
+$('#infoTab').onclick = () => setInfo(!document.body.classList.contains('info'));
+$('#fsClose').onclick = () => setInfo(false);
+$('#fsShade').onclick = () => setInfo(false);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) setFs(false); });
 $('#tFit').onclick = () => { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); draw(); };
 $('#tFail').onclick = () => setTool(tool === 'fail' ? 'select' : 'fail');
 $('#tForce').onclick = () => { showF = !showF; $('#tForce').setAttribute('aria-pressed', String(showF)); draw(); };
@@ -774,7 +810,8 @@ svg.addEventListener('wheel', e => {
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); delSel(); }
-  if (e.key === 'Escape') setTool('select');
+  if (e.key === 'Escape') { if (document.body.classList.contains('info')) { setInfo(false); return; } setTool('select'); }
+  if (e.key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) $('#tFull').click();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? $('#tRedo') : $('#tUndo')).click(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); $('#tRedo').click(); }
 });
@@ -795,6 +832,8 @@ var renderRes = function () {
   const failBox = res.anyFail ? `<div class="kpi" style="grid-column:1/-1;border:2px solid ${res.held ? 'var(--ok)' : 'var(--bad)'}"><span>Ausfallsimulation · ${failed.length} ausgefallen: ${esc(failed.join(', '))}</span><b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'};font-size:22px;white-space:normal">${res.held ? 'Redundanz hält – Last wird gehalten' : 'Systemversagen – Last wird nicht gehalten'}</b><span style="white-space:normal">Statische Kräfte nach dem Ausfall; der Fangstoß beim Einfallen in die Sicherung ist nicht berechnet und kann ein Vielfaches betragen.</span><button class="btn" id="bFailReset" style="margin-top:6px">Alle Ausfälle zurücksetzen</button></div>` : '';
   const spofBox = `<div class="kpi" style="grid-column:1/-1"><span>Einzelfehler-Prüfung</span>${spof ? `<b style="font-size:20px;white-space:normal;color:${spof.crit.length ? 'var(--bad)' : 'var(--ok)'}">${spof.crit.length ? spof.crit.length + ' von ' + spof.total + ' Bestandteilen kritisch' : 'Alle ' + spof.total + ' Bestandteile redundant'}</b>${spof.crit.length ? `<span style="white-space:normal">Ausfall führt zum Absturz: ${spof.crit.map(c => `<a href="#" data-sp="${esc(c.k + ':' + c.id)}">${esc(c.name)}</a>`).join(', ')}</span>` : ''}` : '<span style="white-space:normal">Prüft für jedes Seil, jede Schlinge und jedes Gerät, ob die Last bei dessen Ausfall gehalten wird. Ein Ausfall entfernt das Element samt seinen Verbindungen; Sicherungsstränge und Rücklaufsperren greifen.</span>'}<button class="btn" id="bSpof" style="margin-top:6px">${spof ? 'Erneut prüfen' : 'Einzelfehler prüfen'}</button></div>`;
   const badge = res.anyFail && !res.held ? '<span class="badge b-bad">Versagen</span>' : errs ? '<span class="badge b-bad">Fehler</span>' : (wr || (minSf && minSf.k !== 'ok')) ? '<span class="badge b-warn">Prüfen</span>' : sc.nodes.length ? '<span class="badge b-ok">Plausibel</span>' : '';
+  $('#infoTab').dataset.st = (res.anyFail && !res.held) || errs ? 'bad' : (wr || (minSf && minSf.k !== 'ok')) ? 'warn' : 'ok';
+  $('#infoTab').classList.toggle('sel', !!sel);
   const mass = sc.nodes.filter(n => isMass(n.type)).reduce((a, n) => a + (+n.mass || 0), 0);
   $('#resSec').innerHTML = `<h3>Ergebnis ${badge}<span class="muted" style="font-family:Barlow;font-weight:500;margin-left:auto">${PHASE[phaseOf()]}</span></h3><div class="kpis">
    <div class="kpi"><span>Gesamtlast</span><b>${kN(res.W)}</b><span>${nf(mass, 0)} kg × ${nf(+sc.settings.factor, 1)}</span></div>
@@ -1214,7 +1253,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1256,6 +1295,7 @@ function route() {
   const v = ['plan', 'rechner', 'szenarien', 'bericht'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v !== 'plan' && document.body.classList.contains('fs')) setFs(false);
   if (v === 'plan') requestAnimationFrame(() => { if (needFit) { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); needFit = false; } draw(); });
   if (v === 'rechner') requestAnimationFrame(calcAll);
   if (v === 'szenarien') renderScen();
