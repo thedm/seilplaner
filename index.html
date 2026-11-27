@@ -61,6 +61,15 @@ main{min-height:0;position:relative}
 .chip i{width:18px;height:4px;border-radius:2px;display:inline-block}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;z-index:3;pointer-events:none;display:none;max-width:80%;text-align:center}
 .phase{position:absolute;right:12px;top:42px;z-index:2;width:auto!important;min-height:40px!important;font-weight:600;box-shadow:0 1px 3px #0002}
+.legend{position:absolute;right:12px;top:92px;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px #0002;max-width:min(320px,calc(100% - 80px));font-size:14px}
+.legend summary{cursor:pointer;min-height:40px;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::after{content:'▾';margin-left:auto;color:var(--mute)}.legend[open] summary::after{content:'▴'}
+.legend ul{list-style:none;margin:0;padding:0 8px 8px;max-height:40vh;overflow-y:auto}
+.legend li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer}
+.legend li i{width:22px;height:5px;border-radius:3px;display:block}
+.legend li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend li small{grid-column:2/4;color:var(--mute);font-size:12.5px}
 .scale{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute);background:var(--bg);padding:2px 6px;border-radius:4px;z-index:1}
 /* Panel */
 #panel{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;display:flex;flex-direction:column}
@@ -137,6 +146,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .palette{left:10px}
  .scale{top:auto;bottom:86px}
  .phase{top:auto;bottom:118px;right:10px}
+ .legend{top:64px;right:10px;max-width:calc(100% - 20px)}
  #panel.open{max-height:58dvh;overflow-y:auto}
  .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:6px 14px;position:sticky;top:0;background:var(--panel);z-index:1;border:0;width:100%;text-align:left;font-weight:600}
  .sheetHead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -180,6 +190,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   </div>
   <div id="hint"></div>
   <div class="scale" id="scale"></div>
+  <details class="legend" id="legend"><summary>Legende Seile</summary><ul id="legendList"></ul></details>
   <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select>
   <div class="palette" id="palette" aria-label="Geräte und Elemente"></div>
  </div>
@@ -306,7 +317,7 @@ function load() {
 }
 function persist() { store.set('srht.current', sc); }
 function snap() { undo.push(JSON.stringify(sc)); if (undo.length > 100) undo.shift(); redo = []; }
-function changed(full = true) { res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } syncTools(); }
+function changed(full = true) { res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
@@ -788,6 +799,30 @@ function ropeRun(seg) {
   }
   return sc.segments.filter(x => run.has(x.id));
 }
+function ropeRuns() {
+  const seen = new Set(), runs = [];
+  for (const sg of sc.segments) {
+    if (sg.kind === 'sling' || seen.has(sg.id)) continue;
+    const run = ropeRun(sg); run.forEach(x => seen.add(x.id));
+    const names = run.map(x => (x.name || '').replace(/\s*\(.*\)\s*$/, '').trim()).filter(Boolean);
+    const name = names.sort((a, b) => names.filter(v => v === b).length - names.filter(v => v === a).length)[0] || COLNAME[sg.color || 'a'];
+    const len = run.reduce((a, x) => { const p = sc.nodes.find(n => n.id === x.a), q = sc.nodes.find(n => n.id === x.b); return a + (p && q ? Math.hypot(q.x - p.x, q.y - p.y) : 0); }, 0);
+    const dias = [...new Set(run.map(x => x.dia ?? 11))];
+    const maxT = Math.max(0, ...run.map(x => res && res.tension.get(x.id) || 0));
+    runs.push({first: run[0], name, color: sg.color || 'a', n: run.length, len, dias, maxT, slack: run.every(x => x.slack || (res && res.zero.has(x.id)))});
+  }
+  return runs;
+}
+function renderLegend() {
+  const runs = ropeRuns(), slings = sc.segments.filter(x => x.kind === 'sling');
+  $('#legend').querySelector('summary').textContent = `Legende · ${runs.length} Seil${runs.length === 1 ? '' : 'e'}`;
+  $('#legendList').innerHTML = runs.map(r => `<li data-ls="${esc(r.first.id)}"><i style="background:${COLORS[r.color]}${r.slack ? ';opacity:.45' : ''}"></i><span>${esc(r.name)}</span><b>Ø ${r.dias.map(d => nf(d, 1)).join(' / ')} mm</b><small>${r.n} Abschnitt${r.n === 1 ? '' : 'e'} · ${nf(r.len, 1)} m · ${r.slack ? 'unbelastet' : 'max. ' + kN(r.maxT)}${r.dias.length > 1 ? ' · uneinheitlicher Ø!' : ''}</small></li>`).join('')
+    + (slings.length ? `<li data-ls="${esc(slings[0].id)}"><i style="background:repeating-linear-gradient(90deg,var(--sling) 0 7px,transparent 7px 10px)"></i><span>Schlingen / Anschlagmittel</span><b>${slings.length}×</b><small>max. ${kN(Math.max(0, ...slings.map(x => res && res.tension.get(x.id) || 0)))}</small></li>` : '')
+    || '<li style="cursor:default"><span style="grid-column:1/4" class="muted">Noch keine Seile gezeichnet.</span></li>';
+}
+$('#legendList').addEventListener('click', e => { const li = e.target.closest('[data-ls]'); if (!li) return; sel = {s: li.dataset.ls}; renderProps(); draw(); syncTools(); });
+try { if (localStorage.getItem('srht.legend') === '1') $('#legend').open = true; } catch (e) {}
+$('#legend').addEventListener('toggle', () => { try { localStorage.setItem('srht.legend', $('#legend').open ? '1' : '0'); } catch (e) {} });
 function bindProps(o) {
   let snapped = false;
   const set = (k, v, full) => { if (!snapped) { snap(); snapped = true; } if (v === '' || v === null || (typeof v === 'number' && isNaN(v))) delete o[k]; else o[k] = v; changed(full); };
@@ -896,7 +931,7 @@ function saveCur(copy) {
   persist(); renderScen(); syncTools();
 }
 $('#bSave').onclick = () => saveCur(false); $('#bDup').onclick = () => saveCur(true);
-function openSc(s) { sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {}); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
+function openSc(s) { setTimeout(renderLegend); sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {}); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
 let needFit = true;
 $('#v-szenarien').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -923,7 +958,9 @@ function renderReport() {
    ${m.notes ? `<p style="white-space:pre-wrap">${esc(m.notes)}</p>` : ''}
    <div class="figure"><svg id="repSvg"></svg></div>
    ${W_.length ? `<h2 style="font-size:24px;margin-bottom:6px">Hinweise</h2><ul>${W_.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul>` : ''}
-   <h2 style="font-size:24px;margin:14px 0 6px">Seile und Schlingen</h2>
+   <h2 style="font-size:24px;margin:14px 0 6px">Seile</h2>
+   <table class="stack"><thead><tr><th>Seil</th><th>Ø</th><th>Abschnitte</th><th>Länge (Zeichnung)</th><th>Max. Kraft</th></tr></thead><tbody>${ropeRuns().map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.dias.map(d => nf(d, 1)).join(' / ')} mm</td><td class="n">${r.n}</td><td class="n">${nf(r.len, 1)} m</td><td class="n">${r.slack ? 'unbelastet' : kN(r.maxT)}</td></tr>`).join('')}</tbody></table>
+   <h2 style="font-size:24px;margin:14px 0 6px">Seilabschnitte und Schlingen</h2>
    <table class="stack"><thead><tr><th>Bezeichnung</th><th>Verlauf</th><th>Kraft</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${sc.segments.map(s => { const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); return `<tr><td>${esc(s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</td><td>${esc(a ? label(a) : '?')} → ${esc(b ? label(b) : '?')}</td><td class="n">${s.slack ? 'unbelastet' : kN(t)}${res.undetermined.has(s.id) ? '*' : ''}</td><td class="n">${s.mbs ? nf(s.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(s.note || '')}</td></tr>`; }).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Elemente</h2>
    <table class="stack"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Belastung</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${nodes.map(n => { const l = res.nodeLoad.get(n.id) || 0, st = statusOf(l, n.mbs); return `<tr><td>${esc(label(n))}</td><td>${esc(TYPES[n.type].name)}${devModel(n) ? ' – ' + esc(devModel(n).name) : ''}${n.type === 'device' ? ' (' + EFF[effModeOf(n, phaseOf())] + ')' : ''}${isFixed(n) ? ' (fest)' : ''}</td><td class="n">${isMass(n.type) ? nf(+n.mass || 0, 0) + ' kg' : kN(l)}</td><td class="n">${n.mbs ? nf(n.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(n.note || '')}</td></tr>`; }).join('')}</tbody></table>
@@ -953,7 +990,7 @@ function route() {
   if (v === 'bericht') requestAnimationFrame(renderReport);
 }
 window.addEventListener('hashchange', route);
-load(); res = solve(sc); renderRes(); renderProps(); syncTools(); setTool('select'); route();
+load(); res = solve(sc); renderRes(); renderProps(); renderLegend(); syncTools(); setTool('select'); route();
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 }
 </script>

@@ -31,6 +31,7 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Szenario-Modus Halten / Ablassen / Aufziehen: Geräte mit Betriebsart „automatisch“ folgen dem Modus
   (Halten = blockiert, Ablassen = Bremshand, Aufziehen = Rolle bzw. Rücklaufsperre); im Modus Halten ist die
   Zugmannschaft entlastet und Rollen mit Rücklaufsperre halten die Last. Entlastete Stränge werden gestrichelt.
+- Ausklappbare Legende der Seile (Farbe, Ø, Abschnitte, Länge, max. Kraft); Seiltabelle im Bericht.
 - Seil-Ø gilt für das ganze zusammenhängende Seil (Abschnitte gleicher Farbe über Rollen, Karabiner, Klemmen, Geräte).
 - Kraftbeschriftungen lassen sich verschieben (Hilfslinie zum Bezugspunkt, zurücksetzbar).
 - Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
