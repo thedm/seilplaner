@@ -1,7 +1,14 @@
 {
-  "version": "1.16.0",
+  "version": "1.16.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.16.1",
+      "date": "2026-11-27",
+      "items": [
+        "EDER-ASCENDER: Daten nach EDER-Gebrauchsanleitung korrigiert (Geschwindigkeiten je Last, Abstieg 0,3 m/s, Antrieb, Gewicht ohne Kraftstoff/Akku, zugelassene Seile Teufelberger Patron Plus / BEAL Industrie, Normen, Sicherheitshinweise); Link zur EDER-Herstellerseite und zur Gebrauchsanleitung"
+      ]
+    },
     {
       "version": "1.16.0",
       "date": "2026-11-27",

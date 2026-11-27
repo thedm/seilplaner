@@ -321,9 +321,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.16.0"></script>
-<script src="templates.js?v=1.16.0"></script>
-<script src="devices.js?v=1.16.0"></script>
+<script src="solver.js?v=1.16.1"></script>
+<script src="templates.js?v=1.16.1"></script>
+<script src="devices.js?v=1.16.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -966,12 +966,12 @@ function devProps(n) {
      <div class="ro"><span>Seil-Ø</span><b>${M.rope[0] === M.rope[1] ? mm(M.rope[0]) : mm(M.rope[0]) + '–' + mm(M.rope[1])} mm</b></div>
      <div class="ro"><span>Arbeitslast (WLL)</span><b>${M.wll} kg · max. ${M.persons} Person${M.persons > 1 ? 'en' : ''}</b></div>
      <div class="ro"><span>Antrieb</span><b>${esc(M.drive)}</b></div>
-     <div class="ro"><span>Geschwindigkeit</span><b>${M.up ? 'auf bis ' + M.up + ' m/min' + (M.up2 ? ' (' + M.up2 + ' m/min mit 2 Personen)' : '') : ''}${M.down ? ' · ab bis ' + M.down + ' m/min' : ''}</b></div>
+     <div class="ro"><span>Geschwindigkeit</span><b>${M.up ? 'auf bis ' + M.up + ' m/min' + (M.upFull ? ' (' + M.upFull + ' m/min bei ' + M.wll + ' kg)' : '') : ''}${M.down ? ' · ab bis ' + M.down + ' m/min' : ''}</b></div>
      ${M.remote ? `<div class="ro"><span>Fernbedienung</span><b>bis ${M.remote} m</b></div>` : ''}
      ${M.range ? `<div class="ro"><span>Reichweite</span><b>${esc(M.range)}</b></div>` : ''}
      ${M.weight ? `<div class="ro"><span>Gewicht</span><b>${wt(M.weight)}</b></div>` : ''}
      <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
-     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite / Datenblatt</a></div>` : M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)}</span>
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a>${M.doc ? ` · <a href="${esc(M.doc)}" target="_blank" rel="noopener" style="font-size:14px">Gebrauchsanleitung</a>` : ''}</div>` : M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)}</span>
      <div class="ro"><span>Seil-Ø</span><b>${mm(M.rope[0])}–${mm(M.rope[1])} mm</b></div>
      <div class="ro"><span>Max. Arbeitslast</span><b>${M.wll} kg${M.wll1 ? ` (1 Person ${M.wll1} kg)` : ''}</b></div>
      ${M.mbs ? `<div class="ro"><span>Bruchlast</span><b>${M.mbs} kN</b></div>` : ''}
@@ -1184,7 +1184,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.16.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
