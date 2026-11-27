@@ -361,10 +361,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.20.2"></script>
-<script src="sim.js?v=1.20.2"></script>
-<script src="templates.js?v=1.20.2"></script>
-<script src="devices.js?v=1.20.2"></script>
+<script src="solver.js?v=1.21.0"></script>
+<script src="sim.js?v=1.21.0"></script>
+<script src="templates.js?v=1.21.0"></script>
+<script src="devices.js?v=1.21.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -604,7 +604,7 @@ function renderSVG(v, w, h, opt = {}) {
     const isSel = SEL && SEL.s === s.id;
     if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
     o += `<g data-s="${esc(s.id)}">${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/></g>`;
-    if (showF && res && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo)) {
+    if (showF && res && s.fshow !== 'off' && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo || s.fshow === 'on')) {
       const t = res.tension.get(s.id) || 0;
       if (unl) continue;
       const st = statusOf(t, s.mbs), txt = nf(t / 1000) + ' kN' + (res.undetermined.has(s.id) ? '*' : '');
@@ -1014,6 +1014,7 @@ function renderProps() {
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
      ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
+     <div class="field"><label for="pFshow">Kraftanzeige an diesem Abschnitt</label><select id="pFshow"><option value="" ${!s.fshow ? 'selected' : ''}>automatisch (bei ausreichender Länge)</option><option value="on" ${s.fshow === 'on' ? 'selected' : ''}>immer anzeigen</option><option value="off" ${s.fshow === 'off' ? 'selected' : ''}>ausblenden</option></select></div>
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${s.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      <button class="btn animBtn" id="bAnim" type="button" title="Zeigt als kleine Animation, wie sich das Seilsystem verhält, wenn dieses Element versagt"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Ausfall animieren</button>
      <div class="ro"><span>Seilkraft</span><b>${s.slack ? '0 (unbelastet)' : kN(t) + ' ≈ ' + nf(t / 9.81, 0) + ' kg'}</b></div>
@@ -1223,6 +1224,7 @@ function bindProps(o) {
   on('pKind', 'change', e => set('kind', e.target.value, true));
   on('pCol', 'change', e => set('color', e.target.value, true));
   on('pSlack', 'change', e => set('slack', e.target.checked, true));
+  on('pFshow', 'change', e => set('fshow', e.target.value, false));
   on('pDel', 'click', delSel);
   on('pFail', 'change', e => set('failed', e.target.checked || '', true));
   on('bAnim', 'click', () => startAnim(sel));
@@ -1344,7 +1346,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.20.2';
+const APP_VERSION = '1.21.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

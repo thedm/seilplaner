@@ -1,7 +1,14 @@
 {
-  "version": "1.20.2",
+  "version": "1.21.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.21.0",
+      "date": "2026-11-27",
+      "items": [
+        "Kraftanzeige pro Seil-/Schlingenabschnitt einstellbar: automatisch, immer anzeigen (auch bei kurzen Abschnitten) oder ausblenden – in den Eigenschaften des Abschnitts"
+      ]
+    },
     {
       "version": "1.20.2",
       "date": "2026-11-27",
