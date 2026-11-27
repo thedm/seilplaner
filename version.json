@@ -1,7 +1,14 @@
 {
-  "version": "1.15.0",
+  "version": "1.15.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.15.1",
+      "date": "2026-11-27",
+      "items": [
+        "Symbol der Riggingplatte passt sich dem gewählten Modell an: Petzl PAW (Fächerform, Hauptöse + 3/5/7 Ösen, L mit Zusatzösen), Harken Origin 5/8 (Trapez), Origin TT (Rechteck mit 2 Gerätebolzen), AustriAlpin RIG-IT (Zentralöse, Ösenreihen 1/3, 3/5, 7/8)"
+      ]
+    },
     {
       "version": "1.15.0",
       "date": "2026-11-27",
