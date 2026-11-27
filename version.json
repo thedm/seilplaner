@@ -1,7 +1,14 @@
 {
-  "version": "1.13.0",
+  "version": "1.13.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.13.1",
+      "date": "2026-11-27",
+      "items": [
+        "Korrektur Ausfallprüfung: Reißt ein Seil hinter einer Umlenkrolle oder einem Umlenkkarabiner, rutscht der verbliebene Strang durch und trägt nicht mehr (vorher fälschlich als gehalten gewertet). Rollen mit Rücklaufsperre klemmen weiterhin."
+      ]
+    },
     {
       "version": "1.13.0",
       "date": "2026-11-27",

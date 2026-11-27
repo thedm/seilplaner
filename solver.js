@@ -124,6 +124,17 @@
       else devLinks.push([inn.id, out.id, mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
     }
     const live = segs.filter(s => !s.slack);
+    // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
+    // Ausnahme: Rolle mit Rücklaufsperre klemmt das Seil (im Modus Halten oder nach einem Ausfall).
+    const origRopes = id => (sc.segments || []).filter(x => x.kind !== 'sling' && (x.a === id || x.b === id)).length;
+    for (const n of nodes) {
+      if (!isRedirect(n.type) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
+      const cur = ropesAt(n.id);
+      if (cur.length === 1 && origRopes(n.id) >= 2) {
+        zero.add(cur[0].id);
+        warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Seil hat nur noch einen Strang – es rutscht über die Umlenkung durch und trägt nicht.` });
+      }
+    }
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
     const par = new Map(live.map(s => [s.id, [s.id, 1]]));
     const find = x => { const [p, w] = par.get(x); if (p === x) return [x, 1]; const [r, wr] = find(p); par.set(x, [r, w * wr]); return [r, w * wr]; };
