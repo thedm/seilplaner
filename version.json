@@ -1,7 +1,16 @@
 {
-  "version": "1.17.0",
+  "version": "1.17.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.17.1",
+      "date": "2026-11-27",
+      "items": [
+        "Ausfallprüfung: Laufrollen auf gespannten Seilen – fällt die Rückhaltung (Ablass-/Zugseil) aus, erkennt die App die ungebremste Fahrt der Last zum Tiefpunkt des Seils als Systemversagen (mit Fahrweg und Höhenverlust)",
+        "Nach einem Ausfall frei hängende Elemente werden entlastet; Druckkräfte nach Ausfall werden als Verlagerung gemeldet statt als Fehler",
+        "Vorlage AGBF 6a: zweites Ablassseil (CMC Clutch, läuft schlaff mit) – Einzelfehler-Prüfung ohne kritische Bestandteile; Farben angeglichen (Lastseil 2 grün, Ablassseil grau, zweites Ablassseil blau)"
+      ]
+    },
     {
       "version": "1.17.0",
       "date": "2026-11-27",

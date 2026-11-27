@@ -161,6 +161,17 @@
     // Die Bremshand hält nur über ein funktionierendes Gerät – sonst wäre sie ein falscher Festpunkt
     const okRoots = new Set([...devInfo.values()].filter(d => par.has(d.out)).map(d => find(d.out)[0]));
     for (const x of live) { const ends = [byId.get(x.a), byId.get(x.b)]; if (ends.some(e => e.type === 'brake') && !okRoots.has(find(x.id)[0])) zero.add(x.id); }
+    // Nach einem Ausfall: frei hängende Elemente (nur noch eine Verbindung, z. B. abgerutschte Laufrolle) tragen nichts
+    if (anyFail) for (let changed = true; changed;) {
+      changed = false;
+      const zr = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
+      const on = live.filter(s => !zero.has(s.id) && !(par.has(s.id) && zr.has(find(s.id)[0])));
+      for (const n of nodes) {
+        if (isFixed(n) || isMass(n.type) || NONMECH.has(n.type)) continue;
+        const inc = on.filter(s => s.a === n.id || s.b === n.id);
+        if (inc.length === 1) { zero.add(inc[0].id); changed = true; }
+      }
+    }
     // erzwungene Nullkräfte wirken auf das ganze durchlaufende Seil
     const zeroRoots = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
     const active = live.filter(s => !zeroRoots.has(find(s.id)[0]));
@@ -234,7 +245,7 @@
     for (const s of segs) tension.set(s.id, s.slack || zero.has(s.id) ? 0 : Tof(T, s.id));
     for (const s of active) {
       const t = tension.get(s.id);
-      if (t < -Math.max(1, W * 0.01)) warnings.push({ lvl: 'err', seg: s.id, msg: `${s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil')} müsste Druck aufnehmen – System so nicht möglich.` });
+      if (t < -Math.max(1, W * 0.01)) warnings.push(anyFail ? { lvl: 'warn', seg: s.id, msg: `${s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil')} wird nach dem Ausfall schlaff – das System verlagert sich.` } : { lvl: 'err', seg: s.id, msg: `${s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil')} müsste Druck aufnehmen – System so nicht möglich.` });
     }
     const undetN = undetermined.size;
     if (undetN) warnings.push({ lvl: 'info', msg: `Statisch unbestimmt: Kräfte in ${undetermined.size} Strängen hängen von Dehnung/Einstellung ab – gleichmäßige Verteilung angenommen.` });
@@ -278,7 +289,34 @@
       }
     }
     const massNodes = nodes.filter(n => isMass(n.type));
-    const held = W > 0 && massNodes.every(n => heldSet.has(n.id));
+    let held = W > 0 && massNodes.every(n => heldSet.has(n.id));
+    // Laufrolle (Seilbahn): Rolle läuft frei auf einem zwischen zwei Festpunkten gespannten Seil. Fehlt nach einem Ausfall die
+    // Rückhaltung (Ablass-/Zugseil), fährt sie mit der Last zum Tiefpunkt des Seils (Ellipse um die Festpunkte) – ungebremst.
+    if (anyFail && held) {
+      const near = id => { const out = new Set([id]); for (let k = 0; k < 3; k++) for (const x of [...out]) for (const s of incident(x)) { const o = other(s, x); if (!isFixed(o)) out.add(o.id); } return [...out]; };
+      for (const n of nodes) {
+        if (n.type !== 'pulley' || isFixed(n)) continue;
+        const rs = active.filter(x => x.kind !== 'sling' && (x.a === n.id || x.b === n.id));
+        if (rs.length !== 2 || find(rs[0].id)[0] !== find(rs[1].id)[0]) continue;
+        const [A, B] = rs.map(x => other(x, n.id));
+        if (!isFixed(A) || !isFixed(B)) continue;
+        const imb = Math.max(...near(n.id).map(id => imbalance.get(id) || 0));
+        if (imb < 0.15) continue;
+        const L = Math.hypot(n.x - A.x, n.y - A.y) + Math.hypot(n.x - B.x, n.y - B.y), c = Math.hypot(B.x - A.x, B.y - A.y) / 2;
+        if (L / 2 <= c + 1e-6) continue;
+        const a = L / 2, b = Math.sqrt(a * a - c * c), ux = (B.x - A.x) / (2 * c), uy = (B.y - A.y) / (2 * c), cx = (A.x + B.x) / 2, cy = (A.y + B.y) / 2;
+        let best = null;
+        for (let i = 0; i < 720; i++) { const t = i / 720 * 2 * Math.PI, px = cx + a * Math.cos(t) * ux - b * Math.sin(t) * uy, py = cy + a * Math.cos(t) * uy + b * Math.sin(t) * ux; if (py <= n.y + 1e-9 && (!best || py < best[1])) best = [px, py]; }
+        if (!best) continue;
+        const run = Math.hypot(best[0] - n.x, best[1] - n.y);
+        if (run < 1) continue;
+        held = false;
+        const toEnd = [A, B].sort((p, q) => Math.hypot(p.x - best[0], p.y - best[1]) - Math.hypot(q.x - best[0], q.y - best[1]))[0];
+        const dEnd = Math.hypot(toEnd.x - best[0], toEnd.y - best[1]);
+        for (let i = warnings.length - 1; i >= 0; i--) if (/Druck aufnehmen|nach dem Ausfall schlaff/.test(warnings[i].msg)) warnings.splice(i, 1);
+        warnings.push({ lvl: 'err', kind: 'run', node: n.id, msg: `${label(n)}: Rückhaltung ausgefallen – die Last fährt ungebremst ca. ${run.toFixed(1).replace('.', ',')} m am Seil ab${dEnd < 2 ? ` bis an ${label(toEnd)}` : ' bis zum Tiefpunkt'} (${(n.y - best[1]).toFixed(1).replace('.', ',')} m Höhenverlust). Systemversagen.` });
+      }
+    }
     if (anyFail) for (const w of warnings) if (w.kind === 'drop' && w.msg.includes('Gleichgewicht')) { w.lvl = 'warn'; w.msg = w.msg.replace('ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.', 'ist nach dem Ausfall nicht in Ruhelage – pendelt bzw. verlagert sich.'); }
     if (anyFail && !held) for (const n of massNodes) if (!heldSet.has(n.id)) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: kein tragender Lastpfad mehr zu einem Festpunkt – Absturz.` });
     return { anyFail, held, phase, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };

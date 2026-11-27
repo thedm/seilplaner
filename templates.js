@@ -225,22 +225,26 @@
       N('d', 'device', -0.6, 10.2, { name: 'Ablassgerät Petzl I’D S', model: 'ids', mode: 'auto', ratio: 20 }),
       N('k', 'karabiner', -1.1, 10.5, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
       N('b', 'brake', -1.9, 9.6, { name: 'Bremshand' }),
+      N('d2', 'device', -2.8, 9.2, { name: 'Zweites Ablassseil: CMC Clutch (am Anschlag)', model: 'clutch', hasPulley: true, mode: 'locked', fixed: true }),
+      N('b2', 'brake', -4.0, 8.6, { name: 'Bremshand zweites Ablassseil' }),
       N('r1', 'pulley', 10.01857, 4.21716, { name: 'Laufrolle 1' }),
       N('r2', 'pulley', 10.197, 4.57516, { name: 'Laufrolle 2' }),
       N('m', 'person', 9.65624, 3.4902, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
-      N('n1', 'note', 12, 9, { name: 'Lastseile mit Muskelkraft spannen (lose Rolle, 2 Einsatzkräfte) – keine Fahrzeuge!' })
+      N('n1', 'note', 12, 9, { name: 'Lastseile mit Muskelkraft spannen (lose Rolle, 2 Einsatzkräfte) – keine Fahrzeuge! Zweites Ablassseil (blau) läuft schlaff mit.' })
     ], [
       S('t1', 'A1', 'r1', { name: 'Lastseil 1' }),
       S('t2', 'r1', 'B1', { name: 'Lastseil 1' }),
-      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'b' }),
-      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'b' }),
+      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'c' }),
+      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'c' }),
       S('g1', 'r1', 'm', { kind: 'sling', name: 'Gehänge 1' }),
       S('g2', 'r2', 'm', { kind: 'sling', name: 'Gehänge 2' }),
       S('s0', 'A3', 'd', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
-      S('z1', 'd', 'm', { name: 'Ablassseil', color: 'c' }),
-      S('z2', 'd', 'k', { name: 'Ablassseil (auslaufend)', color: 'c' }),
-      S('z3', 'k', 'b', { name: 'Ablassseil (Bremsseil)', color: 'c' })
-    ], AG + 'Zwei gespannte Lastseile, Ablassen über ein Ablass-/Zugseil (zweites Ablass-/Zugseil als Sicherung möglich). Spannen über lose Rolle mit 2 Einsatzkräften, keine Fahrzeuge. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
+      S('z1', 'd', 'm', { name: 'Ablassseil', color: 'd' }),
+      S('z2', 'd', 'k', { name: 'Ablassseil (auslaufend)', color: 'd' }),
+      S('z3', 'k', 'b', { name: 'Ablassseil (Bremsseil)', color: 'd' }),
+      S('y1', 'd2', 'm', { name: 'Zweites Ablassseil (Sicherung)', color: 'b', slack: true }),
+      S('y2', 'd2', 'b2', { name: 'Zweites Ablassseil (auslaufend)', color: 'b', slack: true })
+    ], AG + 'Zwei gespannte Lastseile, Ablassen über ein Ablass-/Zugseil, ein zweites Ablass-/Zugseil läuft als Sicherung mit (fällt das erste aus, fährt die Last sonst ungebremst an den Lastseilen ab). Spannen über lose Rolle mit 2 Einsatzkräften, keine Fahrzeuge. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
     'AGBF 6b · Seilbahn horizontal verspannt': () => base('AGBF 6b – Seilbahn horizontal verspannt', [
       N('A1', 'anchor', 0, 0, { name: 'Anschlag A Lastseil 1' }),
       N('A2', 'anchor', 0, 0.4, { name: 'Anschlag A Lastseil 2' }),
