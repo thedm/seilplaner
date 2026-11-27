@@ -1,7 +1,16 @@
 {
-  "version": "1.23.0",
+  "version": "1.24.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.24.0",
+      "date": "2026-11-27",
+      "items": [
+        "Seile können ein Muster bekommen: durchgezogen, gestrichelt, Strich-Punkt, Doppellinie oder geringelt; zusätzliche Farben Gelb, Magenta, Schwarz/Weiß und Türkis",
+        "Dialog „Seil gestalten“ mit Farb- und Musterauswahl – direkt aus der Legende (Seil antippen) oder über die Eigenschaften; gilt für das ganze Seil über Rollen, Klemmen und Geräte hinweg",
+        "Legende und Seiltabelle im Bericht zeigen Farbe und Muster"
+      ]
+    },
     {
       "version": "1.23.0",
       "date": "2026-11-27",

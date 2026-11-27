@@ -71,9 +71,13 @@ main{min-height:0;position:relative}
 .legend summary::-webkit-details-marker{display:none}
 .legend summary::after{content:'▾';margin-left:auto;color:var(--mute)}.legend[open] summary::after{content:'▴'}
 .legend ul{list-style:none;margin:0;padding:0 8px 8px;max-height:40vh;overflow-y:auto}
-.legend li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer}
+.legend li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer}
 .legend li i{width:22px;height:5px;border-radius:3px;display:block}
 .legend li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.pats button{min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-weight:600;font-size:14px}.pats button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.pats svg{width:110px;height:14px}
+.ropePrev{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.ropePrev svg{width:120px;height:16px;flex:none}
+.legend li .lsw{display:flex;align-items:center;gap:6px;justify-content:flex-end}.legend li .lsw button{min-height:30px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;font-weight:600}
 .legend li small{grid-column:2/4;color:var(--mute);font-size:12.5px}
 .scale{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute);background:var(--bg);padding:2px 6px;border-radius:4px;z-index:1}
 /* Panel */
@@ -355,16 +359,26 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  </div>
  <div class="foot"><label class="check" style="min-height:44px"><input type="checkbox" id="legalSkip"> beim nächsten Start nicht mehr anzeigen</label><button class="btn pri" id="legalOk">Verstanden</button></div>
 </div></div>
+<div id="ropeDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="ropeDlgTitle"><div class="box" style="max-width:520px">
+ <div class="head"><h2 id="ropeDlgTitle">Seil gestalten</h2></div>
+ <div class="body">
+  <div class="ropePrev" id="ropePrev"></div>
+  <div class="lbl" style="margin:12px 0 6px">Farbe</div><div class="swatches" id="ropeCols"></div>
+  <div class="lbl" style="margin:14px 0 6px">Muster</div><div class="pats" id="ropePats"></div>
+  <p class="muted" id="ropeInfo" style="margin:12px 0 0"></p>
+ </div>
+ <div class="foot"><button class="btn" id="ropeSel">Seil im Plan auswählen</button><button class="btn pri" id="ropeOk">Fertig</button></div>
+</div></div>
 <div id="upd" class="modal" role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="box">
  <div class="head"><h2 id="updTitle">Neue Version verfügbar</h2></div>
  <div class="body cl" id="updBody"></div>
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.23.0"></script>
-<script src="sim.js?v=1.23.0"></script>
-<script src="templates.js?v=1.23.0"></script>
-<script src="devices.js?v=1.23.0"></script>
+<script src="solver.js?v=1.24.0"></script>
+<script src="sim.js?v=1.24.0"></script>
+<script src="templates.js?v=1.24.0"></script>
+<script src="devices.js?v=1.24.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -375,8 +389,22 @@ const nf = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', {minimumF
 const kN = v => nf(v / 1000) + ' kN';
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
-const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)'};
-const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil'};
+const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)', e: '#e0a800', f: '#d0368a', g: 'var(--ink)', h: '#00a3b4'};
+const COLTXT = {a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau', e: 'Gelb', f: 'Magenta', g: 'Schwarz / Weiß', h: 'Türkis'};
+const PATS = {'': 'durchgezogen', dash: 'gestrichelt', dashdot: 'Strich-Punkt', double: 'Doppellinie', ring: 'geringelt'};
+// Seil als SVG-Linie(n) mit Farbe und Muster zeichnen
+function ropeLine(x1, y1, x2, y2, col, pat, w, extra = '') {
+  const L = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
+  if (pat === 'double') return `<line ${L} stroke="${col}" stroke-width="${w + 3.5}" stroke-linecap="round" ${extra}/><line ${L} stroke="var(--bg)" stroke-width="${Math.max(1.6, w - 2.2)}" stroke-linecap="round" ${extra}/>`;
+  if (pat === 'ring') return `<line ${L} stroke="${col}" stroke-width="${w + 1}" stroke-linecap="round" ${extra}/><line ${L} stroke="var(--ink)" stroke-opacity=".6" stroke-width="${w + 1}" stroke-dasharray="2.5 6" ${extra}/>`;
+  const da = pat === 'dash' ? 'stroke-dasharray="16 7"' : pat === 'dashdot' ? 'stroke-dasharray="16 5 2.5 5"' : '';
+  return `<line ${L} stroke="${col}" stroke-width="${w}" stroke-linecap="${pat ? 'butt' : 'round'}" ${da} ${extra}/>`;
+}
+function ropeSwatch(color, pat, slack, sling) {
+  const col = sling ? 'var(--sling)' : COLORS[color || 'a'];
+  return `<svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true" style="display:block${slack ? ';opacity:.5' : ''}">${sling ? `<line x1="2" y1="6" x2="28" y2="6" stroke="${col}" stroke-width="3.5" stroke-dasharray="7 3"/>` : ropeLine(2, 6, 28, 6, col, pat || '', 4)}</svg>`;
+}
+const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
 const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'obstacle', 'hazard', 'note'];
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
@@ -641,10 +669,11 @@ function renderSVG(v, w, h, opt = {}) {
     const dim = RUN && !RUN.has(s.id), inRun = RUN && RUN.has(s.id) && SEL.s !== s.id;
     const col = s.kind === 'sling' ? 'var(--sling)' : COLORS[s.color || 'a'];
     const unl = s.slack || (res && res.zero && res.zero.has(s.id));
-    const dash = unl ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
+    const pat = s.kind === 'sling' ? '' : s.pat || '';
+    const dash = unl && !pat ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
     const isSel = SEL && SEL.s === s.id;
     if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
-    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/></g>`;
+    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${pat ? ropeLine(x1, y1, x2, y2, col, pat, 4.5, unl ? 'opacity=".45"' : '') : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/>`}</g>`;
     if (showF && res && s.fshow !== 'off' && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo || s.fshow === 'on')) {
       const t = res.tension.get(s.id) || 0;
       if (unl) continue;
@@ -954,6 +983,7 @@ svg.addEventListener('wheel', e => {
   const w2 = S2W(...p); view.cx += w[0] - w2[0]; view.cy += w[1] - w2[1]; draw();
 }, {passive: false});
 document.addEventListener('keydown', e => {
+  if ($('#ropeDlg').classList.contains('on')) { if (e.key === 'Escape') $('#ropeOk').click(); return; }
   if (anim) { if (e.key === 'Escape') stopAnim(); return; }
   if (e.target.matches('input,textarea,select')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); delSel(); }
@@ -1070,7 +1100,8 @@ function renderProps() {
      <p class="muted" style="margin:0 0 8px">${esc(label(a))} → ${esc(label(b))}</p>
      ${fld('pName', 'Bezeichnung', s.name)}
      <div class="row2"><div class="field"><label for="pKind">Art</label><select id="pKind"><option value="rope" ${s.kind !== 'sling' ? 'selected' : ''}>Seil (läuft über Rollen)</option><option value="sling" ${s.kind === 'sling' ? 'selected' : ''}>Schlinge / Anschlag</option></select></div>
-     <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries({a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau'}).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+     <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries(COLTXT).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+     ${s.kind !== 'sling' ? `<div class="row2"><div class="field"><label for="pPat">Muster</label><select id="pPat">${Object.entries(PATS).map(([k, v]) => `<option value="${k}" ${(s.pat || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field"><label>&nbsp;</label><button class="btn" id="bRopeStyle" type="button" style="display:flex;align-items:center;gap:8px;justify-content:center">${ropeSwatch(s.color, s.pat)} Farbe &amp; Muster…</button></div></div><p class="muted" style="margin:-4px 0 10px">Farbe und Muster gelten für das ganze Seil.</p>` : ''}
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
      ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
@@ -1219,11 +1250,36 @@ function ropeRuns() {
 function renderLegend() {
   const runs = ropeRuns(), slings = sc.segments.filter(x => x.kind === 'sling');
   $('#legend').querySelector('summary').textContent = `Legende · ${runs.length} Seil${runs.length === 1 ? '' : 'e'}`;
-  $('#legendList').innerHTML = runs.map(r => `<li data-ls="${esc(r.first.id)}"><i style="background:${COLORS[r.color]}${r.slack ? ';opacity:.45' : ''}"></i><span>${esc(r.name)}</span><b>Ø ${r.dias.map(d => nf(d, 1)).join(' / ')} mm</b><small>${r.n} Abschnitt${r.n === 1 ? '' : 'e'} · ${nf(r.len, 1)} m · ${r.slack ? 'unbelastet' : 'max. ' + kN(r.maxT)}${r.dias.length > 1 ? ' · uneinheitlicher Ø!' : ''}</small></li>`).join('')
+  $('#legendList').innerHTML = runs.map(r => `<li data-ls="${esc(r.first.id)}" data-lr="1" title="Antippen: Farbe und Muster ändern">${ropeSwatch(r.color, r.first.pat, r.slack)}<span>${esc(r.name)}</span><b>Ø ${r.dias.map(d => nf(d, 1)).join(' / ')} mm</b><small>${r.n} Abschnitt${r.n === 1 ? '' : 'e'} · ${nf(r.len, 1)} m · ${r.slack ? 'unbelastet' : 'max. ' + kN(r.maxT)}${r.dias.length > 1 ? ' · uneinheitlicher Ø!' : ''}</small></li>`).join('')
     + (slings.length ? `<li data-ls="${esc(slings[0].id)}"><i style="background:repeating-linear-gradient(90deg,var(--sling) 0 7px,transparent 7px 10px)"></i><span>Schlingen / Anschlagmittel</span><b>${slings.length}×</b><small>max. ${kN(Math.max(0, ...slings.map(x => res && res.tension.get(x.id) || 0)))}</small></li>` : '')
     || '<li style="cursor:default"><span style="grid-column:1/4" class="muted">Noch keine Seile gezeichnet.</span></li>';
 }
-$('#legendList').addEventListener('click', e => { const li = e.target.closest('[data-ls]'); if (!li) return; sel = {s: li.dataset.ls}; renderProps(); draw(); syncTools(); });
+$('#legendList').addEventListener('click', e => { const li = e.target.closest('[data-ls]'); if (!li) return; if (li.dataset.lr) { openRopeDlg(li.dataset.ls); return; } sel = {s: li.dataset.ls}; renderProps(); draw(); syncTools(); });
+/* ---------- Farbe & Muster eines Seils ---------- */
+function setRopeStyle(segId, patch) {
+  const seg = sc.segments.find(x => x.id === segId); if (!seg) return;
+  const run = seg.kind === 'sling' ? [seg] : ropeRun(seg);
+  snap();
+  for (const x of run) { if ('color' in patch) x.color = patch.color; if ('pat' in patch) { if (patch.pat) x.pat = patch.pat; else delete x.pat; } }
+  changed();
+  if ($('#ropeDlg').classList.contains('on')) fillRopeDlg(segId);
+}
+let ropeDlgSeg = null;
+function fillRopeDlg(segId) {
+  const seg = sc.segments.find(x => x.id === segId); if (!seg) return;
+  const run = ropeRun(seg), r = ropeRuns().find(q => run.some(x => x.id === q.first.id)) || {name: seg.name || 'Seil', dias: [seg.dia ?? 11], n: run.length};
+  const big = c => `<svg viewBox="0 0 120 16">${ropeLine(4, 8, 116, 8, COLORS[c.color || 'a'], c.pat || '', 5)}</svg>`;
+  $('#ropePrev').innerHTML = `${big(seg)}<div><b>${esc(r.name)}</b><div class="muted">${run.length} Abschnitt${run.length === 1 ? '' : 'e'} · Ø ${(r.dias || [seg.dia ?? 11]).map(d => nf(d, 1)).join(' / ')} mm</div></div>`;
+  $('#ropeCols').innerHTML = Object.entries(COLTXT).map(([k, v]) => `<button type="button" data-c="${k}" title="${esc(v)}" aria-label="${esc(v)}" aria-pressed="${(seg.color || 'a') === k}" style="background:${COLORS[k]}"></button>`).join('');
+  $('#ropePats').innerHTML = Object.entries(PATS).map(([k, v]) => `<button type="button" data-p="${k}" aria-pressed="${(seg.pat || '') === k}"><svg viewBox="0 0 110 14">${ropeLine(4, 7, 106, 7, COLORS[seg.color || 'a'], k, 4.5)}</svg>${v}</button>`).join('');
+  $('#ropeInfo').textContent = 'Änderungen gelten sofort für das ganze Seil über alle Rollen, Klemmen und Geräte hinweg. Ein unbelastetes Seil wird blass dargestellt.';
+}
+function openRopeDlg(segId) { if (anim) return; ropeDlgSeg = segId; fillRopeDlg(segId); $('#ropeDlg').classList.add('on'); setTimeout(() => $('#ropeOk').focus(), 30); }
+$('#ropeCols').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setRopeStyle(ropeDlgSeg, {color: b.dataset.c}); });
+$('#ropePats').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) setRopeStyle(ropeDlgSeg, {pat: b.dataset.p}); });
+$('#ropeOk').onclick = () => { $('#ropeDlg').classList.remove('on'); renderProps(); };
+$('#ropeSel').onclick = () => { $('#ropeDlg').classList.remove('on'); sel = {s: ropeDlgSeg}; renderProps(); draw(); syncTools(); };
+$('#ropeDlg').addEventListener('click', e => { if (e.target.id === 'ropeDlg') $('#ropeOk').click(); });
 try { if (localStorage.getItem('srht.legend') === '1') $('#legend').open = true; } catch (e) {}
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_ICON = {auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>', light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>', dark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'};
@@ -1282,7 +1338,9 @@ function bindProps(o) {
   on('pX', 'change', e => set('x', parseFloat(e.target.value), true));
   on('pY', 'change', e => set('y', parseFloat(e.target.value), true));
   on('pKind', 'change', e => set('kind', e.target.value, true));
-  on('pCol', 'change', e => set('color', e.target.value, true));
+  on('pCol', 'change', e => setRopeStyle(s.id, {color: e.target.value}));
+  on('pPat', 'change', e => setRopeStyle(s.id, {pat: e.target.value}));
+  on('bRopeStyle', 'click', () => openRopeDlg(s.id));
   on('pSlack', 'change', e => set('slack', e.target.checked, true));
   on('pFshow', 'change', e => set('fshow', e.target.value, false));
   on('pDel', 'click', delSel);
@@ -1385,7 +1443,7 @@ function renderReport() {
    ${W_.length ? `<h2 style="font-size:24px;margin-bottom:6px">Hinweise</h2><ul>${W_.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul>` : ''}
    ${(() => { if (!sc.nodes.some(n => isMass(n.type))) return ''; runSpofQuiet(); const fl = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || 'Seil')]; return `<h2 style="font-size:24px;margin:14px 0 6px">Ausfallprüfung</h2>${fl.length ? `<p><b>Simuliert ausgefallen:</b> ${esc(fl.join(', '))} – <b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'}">${res.held ? 'Redundanz hält' : 'Systemversagen'}</b></p>` : ''}<p><b>Einzelfehler:</b> ${spof.crit.length ? `${spof.crit.length} von ${spof.total} Bestandteilen kritisch (Ausfall führt zum Absturz): ${esc(spof.crit.map(c => c.name).join(', '))}` : `alle ${spof.total} Bestandteile redundant abgesichert`}. <span class="muted">Statische Betrachtung ohne Fangstoß.</span></p>`; })()}
    <h2 style="font-size:24px;margin:14px 0 6px">Seile</h2>
-   <table class="stack"><thead><tr><th>Seil</th><th>Ø</th><th>Abschnitte</th><th>Länge (Zeichnung)</th><th>Max. Kraft</th></tr></thead><tbody>${ropeRuns().map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.dias.map(d => nf(d, 1)).join(' / ')} mm</td><td class="n">${r.n}</td><td class="n">${nf(r.len, 1)} m</td><td class="n">${r.slack ? 'unbelastet' : kN(r.maxT)}</td></tr>`).join('')}</tbody></table>
+   <table class="stack"><thead><tr><th>Seil</th><th>Ø</th><th>Abschnitte</th><th>Länge (Zeichnung)</th><th>Max. Kraft</th></tr></thead><tbody>${ropeRuns().map(r => `<tr><td><span style="display:inline-flex;gap:8px;align-items:center">${ropeSwatch(r.color, r.first.pat, r.slack)}${esc(r.name)}</span></td><td class="n">${r.dias.map(d => nf(d, 1)).join(' / ')} mm</td><td class="n">${r.n}</td><td class="n">${nf(r.len, 1)} m</td><td class="n">${r.slack ? 'unbelastet' : kN(r.maxT)}</td></tr>`).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Seilabschnitte und Schlingen</h2>
    <table class="stack"><thead><tr><th>Bezeichnung</th><th>Verlauf</th><th>Kraft</th><th>MBS</th><th>SF</th><th>Anmerkung</th></tr></thead><tbody>${sc.segments.map(s => { const t = res.tension.get(s.id) || 0, st = statusOf(t, s.mbs), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); return `<tr><td>${esc(s.name || (s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</td><td>${esc(a ? label(a) : '?')} → ${esc(b ? label(b) : '?')}</td><td class="n">${s.slack ? 'unbelastet' : kN(t)}${res.undetermined.has(s.id) ? '*' : ''}</td><td class="n">${s.mbs ? nf(s.mbs, 0) + ' kN' : '–'}</td><td class="n" style="color:${st.c}">${st.sf ? nf(st.sf, 1) + ':1' : '–'}</td><td>${esc(s.note || '')}</td></tr>`; }).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Elemente</h2>
@@ -1406,7 +1464,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
