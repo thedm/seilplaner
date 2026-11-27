@@ -1,7 +1,14 @@
 {
-  "version": "1.19.1",
+  "version": "1.19.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.19.2",
+      "date": "2026-11-27",
+      "items": [
+        "Hinweistexte der Werkzeuge (z. B. Ausfallsimulation, Verbinden) erscheinen in einer eigenen Zeile über der Zeichenfläche und verdecken keine Werkzeuge mehr – auch am Handy und im Vollbild"
+      ]
+    },
     {
       "version": "1.19.1",
       "date": "2026-11-27",
