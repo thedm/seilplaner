@@ -421,13 +421,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.28.1"></script>
-<script src="solver.js?v=1.28.1"></script>
-<script src="sim.js?v=1.28.1"></script>
-<script src="templates.js?v=1.28.1"></script>
-<script src="devices.js?v=1.28.1"></script>
-<script src="qr.js?v=1.28.1"></script>
-<script src="share.js?v=1.28.1"></script>
+<script src="pod.js?v=1.28.2"></script>
+<script src="solver.js?v=1.28.2"></script>
+<script src="sim.js?v=1.28.2"></script>
+<script src="templates.js?v=1.28.2"></script>
+<script src="devices.js?v=1.28.2"></script>
+<script src="qr.js?v=1.28.2"></script>
+<script src="share.js?v=1.28.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -916,22 +916,23 @@ function startAnim(which) {
   const sim = window.SRHT_SIM.simulate(base, {phase: phaseOf(), bridge: window.SRHT.bridgeFailed});
   const animSc = JSON.parse(JSON.stringify(window.SRHT.bridgeFailed(base)));
   anim = {orig: sc, origRes: res, origF: showF, origView: Object.assign({}, view), animSc, post, sim, raf: 0, sel};
-  sc = animSc; res = post; showF = false;
+  sc = animSc; res = anim.origRes; showF = false;
   document.body.classList.add('animating'); setInfo(false); $('#panel').classList.remove('open'); $('#panel').inert = true;
   $('#animBlock').hidden = false; $('#animBar').hidden = false;
   const names = [...failedN.map(n => label(n)), ...failedS.map(x => x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'))];
   const drop = Math.max(0, ...sim.drop.values()), moved = Math.max(0, ...sim.moved.values());
-  $('#animTxt').innerHTML = `<b>Ausfall: ${esc(names.join(', '))}</b><br><b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}<br><span class="muted">Qualitative Animation: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
-  // Ansicht so wählen, dass der ganze Bewegungsablauf sichtbar ist
-  const pts = sc.nodes.slice(); for (const f of sim.frames) for (const id in f) pts.push({x: f[id][0], y: f[id][1]});
-  if (sim.hitGround) pts.push({x: pts[0].x, y: sim.ground});
-  const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, pts);
+  anim.head = `<b>Ausfall: ${esc(names.join(', '))}</b>`;
+  anim.result = `<b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}<br><span class="muted">Qualitative Animation: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
+  // Sichtbereich bleibt wie vorher gewählt
   playAnim();
 }
 function playAnim() {
   if (!anim) return; cancelAnimationFrame(anim.raf);
   const t0 = performance.now(), n = anim.sim.frames.length;
-  const step = t => { if (!anim) return; const k = Math.max(0, Math.min(n - 1, Math.floor((t - t0) / 1000 * anim.sim.fps))); animFrame(k); if (k < n - 1) anim.raf = requestAnimationFrame(step); };
+  // Ergebnis erst nach dem Ablauf zeigen
+  res = anim.origRes; $('#animTxt').innerHTML = `${anim.head}<br><span class="muted">Animation läuft …</span>`; $('#animRe').disabled = true;
+  const done = () => { res = anim.post; animFrame(n - 1); $('#animTxt').innerHTML = `${anim.head}<br>${anim.result}`; $('#animRe').disabled = false; };
+  const step = t => { if (!anim) return; const k = Math.max(0, Math.min(n - 1, Math.floor((t - t0) / 1000 * anim.sim.fps))); animFrame(k); if (k < n - 1) anim.raf = requestAnimationFrame(step); else done(); };
   anim.raf = requestAnimationFrame(step);
 }
 function animFrame(k) {
@@ -1641,7 +1642,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.28.2';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1701,7 +1702,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.28.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.28.2): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
