@@ -1,7 +1,15 @@
 {
-  "version": "1.21.0",
+  "version": "1.22.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.22.0",
+      "date": "2026-11-27",
+      "items": [
+        "Fast deckungsgleiche Seilabschnitte (z. B. Stränge eines Flaschenzugs zwischen zwei Umlenkungen) werden in der Darstellung automatisch parallel versetzt – Lage und Berechnung bleiben unverändert",
+        "Beim Antippen eines Seils wird der ganze Seilverlauf über Rollen, Klemmen und Geräte hervorgehoben, alle anderen Seile und Elemente werden blass"
+      ]
+    },
     {
       "version": "1.21.0",
       "date": "2026-11-27",

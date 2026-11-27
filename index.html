@@ -361,10 +361,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.21.0"></script>
-<script src="sim.js?v=1.21.0"></script>
-<script src="templates.js?v=1.21.0"></script>
-<script src="devices.js?v=1.21.0"></script>
+<script src="solver.js?v=1.22.0"></script>
+<script src="sim.js?v=1.22.0"></script>
+<script src="templates.js?v=1.22.0"></script>
+<script src="devices.js?v=1.22.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -573,6 +573,30 @@ function geoWarnings() {
 const allWarn = () => res.warnings.concat(geoWarnings());
 
 /* ---------- Zeichnen ---------- */
+// Nahezu deckungsgleiche Seilabschnitte (z. B. Stränge zwischen zwei Umlenkungen) nur in der Darstellung parallel versetzen
+function parallelOffsets(segs, byId, P) {
+  const L = segs.map(s => { const a = byId.get(s.a), b = byId.get(s.b); if (!a || !b) return null; const [x1, y1] = P(a.x, a.y), [x2, y2] = P(b.x, b.y), l = Math.hypot(x2 - x1, y2 - y1); return l < 20 ? null : {s, x1, y1, x2, y2, l, ux: (x2 - x1) / l, uy: (y2 - y1) / l}; });
+  const par = L.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  const near = (A, B) => {
+    if (Math.abs(A.ux * B.uy - A.uy * B.ux) > 0.12) return false;
+    const pd = (x, y) => Math.abs((x - A.x1) * A.uy - (y - A.y1) * A.ux), pt = (x, y) => (x - A.x1) * A.ux + (y - A.y1) * A.uy;
+    if (pd(B.x1, B.y1) > 9 || pd(B.x2, B.y2) > 9) return false;
+    const t1 = pt(B.x1, B.y1), t2 = pt(B.x2, B.y2);
+    return Math.min(A.l, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)) > 24;
+  };
+  for (let i = 0; i < L.length; i++) if (L[i]) for (let j = i + 1; j < L.length; j++) if (L[j] && near(L[i], L[j])) par[find(i)] = find(j);
+  const groups = new Map();
+  L.forEach((e, i) => { if (e) { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(e); } });
+  const out = new Map();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((p, q) => (p.s.kind === 'sling') - (q.s.kind === 'sling') || (p.s.color || 'a').localeCompare(q.s.color || 'a') || String(p.s.id).localeCompare(String(q.s.id)));
+    let ux = g[0].ux, uy = g[0].uy; if (ux < 0 || (ux === 0 && uy < 0)) { ux = -ux; uy = -uy; }
+    const nx = -uy, ny = ux, gap = 7;
+    g.forEach((e, i) => { const k = (i - (g.length - 1) / 2) * gap; out.set(e.s.id, [nx * k, ny * k]); });
+  }
+  return out;
+}
 function renderSVG(v, w, h, opt = {}) {
   const P = (x, y) => [(x - v.cx) * v.s + w / 2, -(y - v.cy) * v.s + h / 2];
   const byId = new Map(sc.nodes.map(n => [n.id, n])), SEL = opt.live ? sel : null;
@@ -595,15 +619,21 @@ function renderSVG(v, w, h, opt = {}) {
   }
   // Seile
   let labels = '';
+  const OFF = parallelOffsets(sc.segments, byId, P);
+  const selSeg = SEL && SEL.s ? sc.segments.find(x => x.id === SEL.s) : null;
+  const RUN = selSeg ? new Set(selSeg.kind === 'sling' ? [selSeg.id] : ropeRun(selSeg).map(x => x.id)) : null;
+  const RUNN = RUN ? new Set(sc.segments.filter(x => RUN.has(x.id)).flatMap(x => [x.a, x.b])) : null;
   for (const s of sc.segments) {
     const a = byId.get(s.a), b = byId.get(s.b); if (!a || !b) continue;
-    const [x1, y1] = P(a.x, a.y), [x2, y2] = P(b.x, b.y);
+    const [dx, dy] = OFF.get(s.id) || [0, 0];
+    let [x1, y1] = P(a.x, a.y), [x2, y2] = P(b.x, b.y); x1 += dx; y1 += dy; x2 += dx; y2 += dy;
+    const dim = RUN && !RUN.has(s.id), inRun = RUN && RUN.has(s.id) && SEL.s !== s.id;
     const col = s.kind === 'sling' ? 'var(--sling)' : COLORS[s.color || 'a'];
     const unl = s.slack || (res && res.zero && res.zero.has(s.id));
     const dash = unl ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
     const isSel = SEL && SEL.s === s.id;
     if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
-    o += `<g data-s="${esc(s.id)}">${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/></g>`;
+    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/></g>`;
     if (showF && res && s.fshow !== 'off' && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo || s.fshow === 'on')) {
       const t = res.tension.get(s.id) || 0;
       if (unl) continue;
@@ -611,7 +641,7 @@ function renderSVG(v, w, h, opt = {}) {
       const fr = 0.5 + ((sc.segments.indexOf(s) % 3) - 1) * 0.14, mx = x1 + (x2 - x1) * fr, my = y1 + (y2 - y1) * fr, wd = txt.length * 6.6 + 12;
       const lo = s.lo || [0, 0], lx = mx + lo[0], ly = my + lo[1];
       if (Math.hypot(lo[0], lo[1]) > 14) labels += `<line x1="${mx}" y1="${my}" x2="${lx}" y2="${ly}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/><circle cx="${mx}" cy="${my}" r="2.5" fill="var(--mute)" pointer-events="none"/>`;
-      labels += `<g data-s="${esc(s.id)}" data-lbl="s:${esc(s.id)}" style="cursor:move" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
+      labels += `<g data-s="${esc(s.id)}" data-lbl="s:${esc(s.id)}"${dim ? ' opacity=".3"' : ''} style="cursor:move" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
     }
   }
   // Ein-/Auslauf an Geräten
@@ -653,7 +683,7 @@ function renderSVG(v, w, h, opt = {}) {
       continue;
     }
     const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
-    o += `<g data-n="${esc(n.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
+    o += `<g data-n="${esc(n.id)}"${RUNN && !RUNN.has(n.id) ? ' opacity=".4"' : ''} transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
     if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
     if (opt.names !== false && n.name) { const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28; o += `<text y="${ly}" text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name)}</text>`; }
     o += '</g>';
@@ -1346,7 +1376,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
