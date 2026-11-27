@@ -148,6 +148,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #dlg .box{background:var(--bg);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px}
 .modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
 .modal.on{display:grid}
+.marks{margin:6px 0 2px;padding-left:18px}.marks li{margin:3px 0}
 .qrBox{display:flex;justify-content:center}.qrBox svg{width:min(100%,300px);height:auto;border-radius:8px;background:#fff;padding:0;display:block}
 .qrBox .warn{padding:14px;border-radius:10px;background:var(--line,#8883);text-align:center}
 .modal .box{background:var(--bg);border-radius:14px;max-width:640px;width:100%;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px #0006}
@@ -354,9 +355,30 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   </ul>
   <h3>Marken und Urheberrechte der Hersteller</h3>
   <ul>
-   <li>Die genannten Firmen- und Produktnamen – u. a. Petzl (I’D, Maestro, Rescucender, Croll, Ascension, Basic), Edelrid (Megawatt, Hand Cruiser), CMC Rescue und Harken (Clutch, Capto), Climbing Technology (Sparrow, Cric, Quick’Up), Skylotec (Sirius) und Mittelmann – sind Marken oder eingetragene Marken ihrer jeweiligen Inhaber.</li>
+   <li>Die genannten Firmen- und Produktnamen sind Marken oder eingetragene Marken ihrer jeweiligen Inhaber, insbesondere:
+    <ul class="marks">
+     <li><b>Petzl</b> – I’D, Maestro, JAG SYSTEM, TWIN RELEASE, Basic, Croll, Rescucender, Ascension, ASAP, ASAP Lock, ASAP’SORBER, Am’D, William, OK, Vulcan, Oxan, Omni, PAW</li>
+     <li><b>Edelrid</b> – Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
+     <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
+     <li><b>Rock Exotica</b> – AZTEK</li>
+     <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
+     <li><b>Skylotec</b> – Sirius, ActSafe (ACX, RCX, ICX, PMX, TCX)</li>
+     <li><b>EDER Maschinenbau</b> – EDER-ASCENDER (EPC 240-11, EPC 130-11)</li>
+     <li><b>AustriAlpin</b> – RIG-IT</li>
+     <li><b>Mittelmann</b> – Rettungsklemme uni (UniClamp)</li>
+    </ul></li>
    <li>Die Namen werden ausschließlich verwendet, um die Geräte zu bezeichnen. Es besteht keine Verbindung zu den Herstellern; sie haben diese App weder erstellt, geprüft noch unterstützt.</li>
-   <li>Technische Kennwerte sind sinngemäß aus Produktseiten, Datenblättern und Gebrauchsanleitungen übernommen. Die Urheberrechte an diesen Texten, Abbildungen und Anleitungen liegen bei den Herstellern. Die App enthält keine Bilder oder Logos der Hersteller; die Links in den Gerätekarten führen zu den Originalquellen.</li>
+   <li>Technische Kennwerte sind sinngemäß aus Produktseiten, Datenblättern und Gebrauchsanleitungen übernommen. Die Urheberrechte an diesen Texten, Abbildungen und Anleitungen liegen bei den Herstellern. Die App enthält keine Bilder oder Logos der Hersteller; Gerätesymbole (z. B. Riggingplatten) sind eigene, schematische Zeichnungen. Die Links in den Gerätekarten führen zu den Originalquellen.</li>
+  </ul>
+  <h3>AGBF-Empfehlung</h3>
+  <ul>
+   <li>Die Vorlagen „AGBF 1–6b (2019)“ sind eigene, schematische Umsetzungen der taktischen Grundvarianten aus Anhang 2 der Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Auflage 2019) der Arbeitsgemeinschaft der Leiter der Berufsfeuerwehren (AGBF bund). Es werden keine Abbildungen oder Texte daraus wiedergegeben; die Urheberrechte am Dokument liegen bei der AGBF.</li>
+   <li>Die Vorlagen sind nicht von der AGBF erstellt oder geprüft. Maßgeblich ist die jeweils gültige Fassung der Empfehlung und der örtlichen Vorschriften.</li>
+  </ul>
+  <h3>Sonstiges</h3>
+  <ul>
+   <li>„QR Code“ ist eine eingetragene Marke der DENSO WAVE INCORPORATED. Der QR-Code-Generator der App ist eine eigene Umsetzung nach ISO/IEC 18004 (Vorgehen angelehnt an die MIT-lizenzierte Bibliothek von Project Nayuki) und arbeitet vollständig offline.</li>
+   <li>Schriften: Barlow und Barlow Condensed (Jeremy Tribby), lizenziert unter der SIL Open Font License 1.1, ausgeliefert über Google Fonts.</li>
    <li>Hinweise auf fehlerhafte Angaben bitte über das Projekt auf GitHub (thedm/srht_seilplaner) melden.</li>
   </ul>
  </div>
@@ -391,12 +413,12 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.27.1"></script>
-<script src="sim.js?v=1.27.1"></script>
-<script src="templates.js?v=1.27.1"></script>
-<script src="devices.js?v=1.27.1"></script>
-<script src="qr.js?v=1.27.1"></script>
-<script src="share.js?v=1.27.1"></script>
+<script src="solver.js?v=1.27.2"></script>
+<script src="sim.js?v=1.27.2"></script>
+<script src="templates.js?v=1.27.2"></script>
+<script src="devices.js?v=1.27.2"></script>
+<script src="qr.js?v=1.27.2"></script>
+<script src="share.js?v=1.27.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1535,7 +1557,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.27.1';
+const APP_VERSION = '1.27.2';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1565,7 +1587,7 @@ $('#updNow').onclick = async () => {
 setTimeout(() => { if (navigator.onLine !== false) checkUpdate(true); }, 1500);
 
 /* ---------- Rechtliche Hinweise ---------- */
-const LEGAL_V = 'v1';
+const LEGAL_V = 'v2';
 function showLegal() { $('#legal').classList.add('on'); try { $('#legalSkip').checked = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {} setTimeout(() => $('#legalOk').focus(), 50); }
 $('#legalOk').onclick = () => { try { localStorage.setItem('srht.legal', $('#legalSkip').checked ? LEGAL_V : ''); } catch (e) {} $('#legal').classList.remove('on'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) { e.preventDefault(); showLegal(); } });
@@ -1595,7 +1617,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.27.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.27.2): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

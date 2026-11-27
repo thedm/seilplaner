@@ -1,7 +1,15 @@
 {
-  "version": "1.27.1",
+  "version": "1.27.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.27.2",
+      "date": "2026-11-27",
+      "items": [
+        "Hinweise aktualisiert: vollständige Markenübersicht nach Herstellern (inkl. Harken, Rock Exotica, Skylotec ActSafe, EDER, AustriAlpin), Abschnitt zur AGBF-Empfehlung 2019, QR-Code-Marke und Schriftlizenz",
+        "Hinweisfenster wird nach der Änderung einmalig erneut angezeigt"
+      ]
+    },
     {
       "version": "1.27.1",
       "date": "2026-11-27",
