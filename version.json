@@ -1,7 +1,14 @@
 {
-  "version": "1.27.0",
+  "version": "1.27.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.27.1",
+      "date": "2026-11-27",
+      "items": [
+        "AGBF-Vorlagen tragen im Titel den Stand „(2019)“"
+      ]
+    },
     {
       "version": "1.27.0",
       "date": "2026-11-27",

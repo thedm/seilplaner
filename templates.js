@@ -118,13 +118,13 @@
       S('s3', 'a2', 'p', { name: 'Sicherungsseil', color: 'b', slack: true })
     ], 'Beispiel: vorkonfektionierter 4:1-Flaschenzug zwischen Anschlag und Gurt der Person. Modus Aufziehen zeigt die reale Zugkraft mit Rollenreibung, Halten die Rücklaufsperre. Werte sind Beispiele.', { phase: 'raise' }),
     /* ---- Taktische Grundvarianten nach AGBF-Empfehlung SRHT, Anhang 2 (schematisch) ---- */
-    'AGBF 1 · Ablassen im Einfachseil mit Sicherungsseil': () => {
+    'AGBF 1 · Ablassen im Einfachseil mit Sicherungsseil (2019)': () => {
       const sc = T['Ablassen über Kante mit Sicherung']();
-      sc.meta.title = 'AGBF 1 – Ablassen im Einfachseil und Sicherungsseil';
+      sc.meta.title = 'AGBF 1 – Ablassen im Einfachseil und Sicherungsseil (2019)';
       sc.meta.notes = AG + 'Retter (ggf. mit Patient) wird von oben abgelassen. Hauptseil und Sicherungsseil an getrennten Anschlagpunkten (mind. 2). Umbau zum Aufziehen vorbereiten. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.';
       return sc;
     },
-    'AGBF 2 · Aktives Abseilen im Einfachseil mit Sicherungsseil': () => base('AGBF 2 – Aktives Abseilen im Einfachseil und Sicherungsseil', [
+    'AGBF 2 · Aktives Abseilen im Einfachseil mit Sicherungsseil (2019)': () => base('AGBF 2 – Aktives Abseilen im Einfachseil und Sicherungsseil (2019)', [
       N('a1', 'anchor', -7, 1.0, { name: 'Anschlag Arbeitsseil' }),
       N('a2', 'anchor', -7, 2.6, { name: 'Anschlag Sicherungsseil' }),
       N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
@@ -147,7 +147,7 @@
       S('s6', 'e2', 'p', { name: 'Sicherungsseil', color: 'b', slack: true }),
       S('s7', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', color: 'b', slack: true })
     ], AG + 'Retter seilt sich am Einfachseil selbst ab, Sicherungsseil wird vorrangig von oben bedient. Kräfte: mind. 2 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
-    'AGBF 3 · Retten aus der Tiefe mit Flaschenzug': () => base('AGBF 3 – Retten aus der Tiefe mit Flaschenzug im Einfachseil', [
+    'AGBF 3 · Retten aus der Tiefe mit Flaschenzug (2019)': () => base('AGBF 3 – Retten aus der Tiefe mit Flaschenzug im Einfachseil (2019)', [
       N('e', 'pulley', 0, 0, { name: 'Kantenrolle Hauptseil', fixed: true }),
       N('e2', 'pulley', 0.4, 0.9, { name: 'Kantenrolle Sicherungsseil', fixed: true }),
       N('l', 'person', 0, -6, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
@@ -174,7 +174,7 @@
       S('s10', 'e2', 'l', { name: 'Sicherungsseil', color: 'b', slack: true }),
       S('s11', 'd2', 'b2', { name: 'Sicherungsseil (eingeholt)', color: 'b', slack: true })
     ], AG + 'Wie Variante 1, ergänzt um einen Flaschenzug (hier 3:1) zum Aufziehen. Rücklaufsperre immer einsetzen, Rollen an der Kante. Kräfte: mind. 3 Retter, bei Retter + Patient mind. 4.', { phase: 'raise' }),
-    'AGBF 4 · Vertikaler Vorstieg': () => base('AGBF 4 – Vertikaler und horizontaler Vorstieg', [
+    'AGBF 4 · Vertikaler Vorstieg (2019)': () => base('AGBF 4 – Vertikaler und horizontaler Vorstieg (2019)', [
       N('a', 'anchor', 1.624, 0.476, { name: 'Standplatz (Sicherungspunkt)' }),
       N('d', 'device', 1.2, 0.9, { name: 'HMS-Sicherung (Halbmastwurf)', mode: 'locked' }),
       N('b', 'brake', 2.4, 0.6, { name: 'Bremshand Sichernder' }),
@@ -192,7 +192,7 @@
       S('s4', 'k3', 'p', { name: 'Dynamikseil', dia: 10 }),
       S('s5', 'd', 'b', { name: 'Dynamikseil (Bremsseite)', dia: 10 })
     ], AG + 'Vorsteiger klettert im Einfach-Dynamikseil (EN 892) mit Zwischensicherungen, Sicherung über HMS am Standplatz. Dargestellt: Vorsteiger hängt nach einem Sturz in der letzten Zwischensicherung (statisch, ohne Fangstoß). Einfachseil ohne Redundanz – jedes Glied ist kritisch. Kräfte: mind. 2 Personen.', { phase: 'hold' }),
-    'AGBF 5 · Rettung einer Person aus dem Seil': () => base('AGBF 5 – Rettung einer Person aus dem Seil', [
+    'AGBF 5 · Rettung einer Person aus dem Seil (2019)': () => base('AGBF 5 – Rettung einer Person aus dem Seil (2019)', [
       N('a1', 'anchor', -7, 1.0, { name: 'Anschlag Arbeitsseil Retter' }),
       N('a2', 'anchor', -7, 2.6, { name: 'Anschlag Sicherungsseil Retter' }),
       N('a3', 'anchor', 1.6, 0.3, { name: 'Anschlag Seil der Person' }),
@@ -218,7 +218,7 @@
       S('s8', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', color: 'b', slack: true }),
       S('s9', 'a3', 'c', { name: 'Seil der Person (entlastet)', color: 'c', slack: true })
     ], AG + 'Retter seilt zur Person ab, übernimmt sie (z. B. mit Hilfsflaschenzug) an sein System und lässt sich mit ihr ab. Das Seil der Person wird erst nach der Übernahme entlastet bzw. gekappt. Kräfte: 2–3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
-    'AGBF 6a · Seilbahn als Schrägseil': () => base('AGBF 6a – Seilbahn als Schrägseil', [
+    'AGBF 6a · Seilbahn als Schrägseil (2019)': () => base('AGBF 6a – Seilbahn als Schrägseil (2019)', [
       N('A1', 'anchor', 0, 10, { name: 'Anschlag oben Lastseil 1' }),
       N('A2', 'anchor', 0.17843, 10.358, { name: 'Anschlag oben Lastseil 2' }),
       N('A3', 'anchor', -1.35231, 10.69399, { name: 'Anschlag Ablassseil' }),
@@ -247,7 +247,7 @@
       S('y1', 'd2', 'm', { name: 'Zweites Ablassseil (Sicherung)', color: 'b', slack: true }),
       S('y2', 'd2', 'b2', { name: 'Zweites Ablassseil (auslaufend)', color: 'b', slack: true })
     ], AG + 'Zwei gespannte Lastseile, Ablassen über ein Ablass-/Zugseil, ein zweites Ablass-/Zugseil läuft als Sicherung mit (fällt das erste aus, fährt die Last sonst ungebremst an den Lastseilen ab). Spannen über lose Rolle mit 2 Einsatzkräften, keine Fahrzeuge. Kräfte: mind. 3 Einsatzkräfte + Sicherheitstrupp.', { phase: 'lower' }),
-    'AGBF 6b · Seilbahn horizontal verspannt': () => base('AGBF 6b – Seilbahn horizontal verspannt', [
+    'AGBF 6b · Seilbahn horizontal verspannt (2019)': () => base('AGBF 6b – Seilbahn horizontal verspannt (2019)', [
       N('A1', 'anchor', 0, 0, { name: 'Anschlag A Lastseil 1' }),
       N('A2', 'anchor', 0, 0.4, { name: 'Anschlag A Lastseil 2' }),
       N('B1', 'anchor', 24, 0, { name: 'Anschlag B Lastseil 1' }),
