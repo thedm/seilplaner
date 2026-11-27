@@ -84,7 +84,7 @@
   }
 
   // Wirksame Betriebsart eines Geräts: 'auto' folgt dem Szenario-Modus
-  const effModeOf = (n, phase) => n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
+  const effModeOf = (n, phase) => n.motor ? 'locked' : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
   function solve(sc) {
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;

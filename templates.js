@@ -88,6 +88,20 @@
       S('s5', 'r', 'p', { kind: 'sling', name: 'Falldämpfer' })
     ], 'Seilzugangstechnik: Abseilgerät am Gurt, mitlaufendes Auffanggerät am zweiten Seil.', { phase: 'lower' }),
 
+    'Maschinelle Zugeinrichtung über Kante (ActSafe RCX)': () => {
+      const sc = T['Ablassen über Kante mit Sicherung']();
+      sc.meta.title = 'Heben mit maschineller Zugeinrichtung';
+      sc.settings.phase = 'raise';
+      sc.nodes = sc.nodes.filter(n => n.id !== 'k1' && n.id !== 'n1');
+      const d = sc.nodes.find(n => n.id === 'd1');
+      Object.assign(d, { name: 'Seilwinde Skylotec ActSafe RCX Rescue', model: 'actsafeRCX', motor: true, mode: undefined, ratio: undefined });
+      Object.assign(sc.nodes.find(n => n.id === 'b1'), { name: 'Seilsack / Seilreserve', x: -6.2, y: 0.1 });
+      sc.segments = sc.segments.filter(x => x.id !== 's1b' && x.id !== 's1c');
+      sc.segments.push(S('s1b', 'd1', 'b1', { name: 'Hauptseil (loses Ende)', mbs: 30 }));
+      sc.nodes.push(N('n1', 'note', -3.5, 4.2, { name: 'Winde hebt, senkt und hält; Sicherungsseil (Clutch) läuft schlaff mit.' }));
+      sc.meta.notes = 'Beispiel: akkubetriebene Seilwinde am Anschlag, Hauptseil über Kantenrolle zur Last, unabhängiges Sicherungsseil. Modus Halten / Ablassen / Aufziehen – die Winde arbeitet in allen Modi motorisch. Werte sind Beispiele.';
+      return sc;
+    },
     /* ---- Taktische Grundvarianten nach AGBF-Empfehlung SRHT, Anhang 2 (schematisch) ---- */
     'AGBF 1 · Ablassen im Einfachseil mit Sicherungsseil': () => {
       const sc = T['Ablassen über Kante mit Sicherung']();
