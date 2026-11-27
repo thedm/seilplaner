@@ -10,14 +10,16 @@
   });
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
-      N('a1', 'anchor', -6.2, 0.2, { name: 'Anschlag Hauptseil' }),
-      N('a2', 'anchor', -6.2, 1.0, { name: 'Anschlag Sicherung' }),
-      N('d1', 'device', -5.2, 0.2, { name: 'Abseilgerät', fixed: false }),
-      N('d2', 'device', -5.2, 1.0, { name: 'Sicherungsgerät', fixed: false }),
+      N('a1', 'anchor', -8, 0.2, { name: 'Anschlag Hauptseil' }),
+      N('a2', 'anchor', -8, 1.6, { name: 'Anschlag Sicherung' }),
+      N('d1', 'device', -6.2, 0.2, { name: 'Abseilgerät', fixed: false }),
+      N('d2', 'device', -6.2, 1.6, { name: 'Sicherungsgerät', fixed: false }),
       N('e1', 'pulley', 0, 0.2, { name: 'Kantenrolle', fixed: true, mbs: 30 }),
-      N('e2', 'karabiner', 0.3, 1.0, { name: 'Kantenschutz Sicherung', fixed: true }),
-      N('l1', 'load', 0, -9, { name: 'Retter + Patient', mass: 200 }),
-      N('n1', 'note', -3, 3, { name: 'Sicherungsseil läuft schlaff mit (Zweiseiltechnik).' })
+      N('e2', 'karabiner', 0.3, 1.6, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('l1', 'person', 0, -9, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -10, 0, { name: 'Gebäude', art: 'Gebäude', w: 10, h: 11 }),
+      N('h1', 'hazard', 0.8, -0.6, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Kantenrolle und Kantenschutz, Sicherung der Retter an der Kante' }),
+      N('n1', 'note', -4, 3.4, { name: 'Sicherungsseil läuft schlaff mit (Zweiseiltechnik).' })
     ], [
       S('s0', 'a1', 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
       S('s1', 'd1', 'e1', { name: 'Hauptseil', mbs: 30 }),

@@ -12,9 +12,14 @@
     device:    { name: 'Abseil-/Sicherungsgerät', fixed: true, mbs: null },
     ring:      { name: 'Lastverteiler', fixed: false, mbs: 36 },
     load:      { name: 'Last',          fixed: false, mbs: null, mass: 200 },
+    person:    { name: 'Person',        fixed: false, mbs: null, mass: 100 },
     haul:      { name: 'Zugmannschaft', fixed: true,  mbs: null },
-    note:      { name: 'Notiz',         fixed: false, mbs: null }
+    note:      { name: 'Notiz',         fixed: false, mbs: null },
+    hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
+    obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
   };
+  const NONMECH = new Set(['note', 'hazard', 'obstacle']);
+  const isMass = t => t === 'load' || t === 'person';
   const isRedirect = t => t === 'pulley' || t === 'karabiner';
   const isFixed = n => n.type === 'anchor' || n.type === 'haul' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
@@ -79,7 +84,7 @@
   function solve(sc) {
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
-    const nodes = (sc.nodes || []).filter(n => n.type !== 'note');
+    const nodes = (sc.nodes || []).filter(n => !NONMECH.has(n.type));
     const byId = new Map(nodes.map(n => [n.id, n]));
     const segs = (sc.segments || []).filter(s => byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
     const active = segs.filter(s => !s.slack);
@@ -103,7 +108,7 @@
     const gIdx = new Map(groups.map((g, i) => [g, i]));
     const idx = new Map(active.map(s => [s.id, gIdx.get(find(s.id))]));
     const m = groups.length;
-    const ext = n => n.type === 'load' ? [0, -(+n.mass || 0) * g * fac] : [0, 0];
+    const ext = n => isMass(n.type) ? [0, -(+n.mass || 0) * g * fac] : [0, 0];
     const dirFrom = (s, from) => {
       const a = byId.get(from), o = byId.get(s.a === from ? s.b : s.a);
       const dx = o.x - a.x, dy = o.y - a.y, L = Math.hypot(dx, dy);
@@ -111,7 +116,7 @@
     };
     const incident = id => active.filter(s => s.a === id || s.b === id);
     let W = 0;
-    for (const n of nodes) if (n.type === 'load') W += (+n.mass || 0) * g * fac;
+    for (const n of nodes) if (isMass(n.type)) W += (+n.mass || 0) * g * fac;
 
     const rows = [], rhs = [], rowNode = [];
     for (const n of nodes) {
@@ -214,6 +219,6 @@
     tyrolean: (Wn, L, f) => { const phi = Math.atan2(2 * f, L); return { T: Wn / (2 * Math.sin(phi)), angle: phi * 180 / Math.PI }; }
   };
 
-  const api = { TYPES, solve, calc, label, isFixed, isRedirect };
+  const api = { TYPES, NONMECH, isMass, solve, calc, label, isFixed, isRedirect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT = api;
 })(this);

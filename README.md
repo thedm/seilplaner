@@ -15,6 +15,15 @@ Ordner auf einen beliebigen HTTPS-Webserver legen (z. B. GitHub Pages, Intranet,
 Dann im Browser öffnen und „Zum Startbildschirm hinzufügen“ / „App installieren“ wählen.
 Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öffnen.
 
+## Funktionen
+- Zeichenfläche: Anschlagpunkte, Rollen, Karabiner, Seilklemmen, Geräte, Lastverteiler, Lasten,
+  Personen (Retter, Patient in Trage, Retter mit Patient, gehfähiger Patient), Zugmannschaft, Notizen
+- Hindernisse (Gebäude, Mauer, Fels, Baum, Mast …) als Rechtecke mit Breite/Höhe
+- Gefahren (Absturzkante, scharfe Kante, Steinschlag, Stromleitung …) mit optionalem Gefahrenbereich;
+  Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.
+  Eine eingetragene Maßnahme stuft die Warnung zum Hinweis herab.
+- Schnellrechner, Szenarien mit Export/Import, druckbarer Bericht
+
 ## Rechenmodell
 Ebene Seitenansicht, statisch. Seile/Schlingen sind reine Zugglieder. Ein Seil, das über
 Umlenkrolle oder Karabiner läuft, hat beidseitig dieselbe Kraft (ideal, ohne Reibung).
