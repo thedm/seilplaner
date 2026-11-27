@@ -189,8 +189,7 @@ body.fs .sheetHead{display:none!important}
 body.fs .fsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
 body.fs .fsHead .btn{min-height:40px;min-width:44px;padding:4px 10px}
 body.fs.info .fsShade{display:block;position:fixed;inset:0;z-index:24;background:#0003}
-body.fs .palette{right:56px}
-body.fs .scale,body.fs .phase,body.fs .legend{right:56px}
+body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));border-radius:0}
 @media(prefers-reduced-motion:reduce){body.fs #panel{transition:none}}
 @media print{:root{color-scheme:light!important}header,nav,.btns,.noprint{display:none!important}body{overflow:visible;display:block;height:auto}.view{position:static}.view:not(#v-bericht){display:none!important}#v-bericht{display:block!important}.scrollv{overflow:visible}}
 </style>
@@ -349,9 +348,9 @@ body.fs .scale,body.fs .phase,body.fs .legend{right:56px}
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.19.2"></script>
-<script src="templates.js?v=1.19.2"></script>
-<script src="devices.js?v=1.19.2"></script>
+<script src="solver.js?v=1.19.3"></script>
+<script src="templates.js?v=1.19.3"></script>
+<script src="devices.js?v=1.19.3"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1255,7 +1254,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.19.2';
+const APP_VERSION = '1.19.3';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
