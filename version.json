@@ -1,7 +1,14 @@
 {
-  "version": "1.25.0",
+  "version": "1.25.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.25.1",
+      "date": "2026-11-27",
+      "items": [
+        "Fangraster für Anschlagpunkte und Geräte auf 20 × 20 cm verkleinert (bestehende Szenarien mit dem alten Standard 50 cm werden umgestellt); beim Hineinzoomen wird das feine Raster angezeigt"
+      ]
+    },
     {
       "version": "1.25.0",
       "date": "2026-11-27",

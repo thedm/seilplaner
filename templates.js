@@ -5,7 +5,7 @@
   const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, (o.kind || 'rope') === 'rope' ? { dia: 11 } : {}, o);
   const base = (title, nodes, segments, notes = '', o = {}) => ({
     meta: { title, kind: 'Übung', date: '', place: '', lead: '', notes },
-    settings: { g: 9.81, factor: 1, sf: 10, grid: 0.5, phase: o.phase || 'lower' },
+    settings: { g: 9.81, factor: 1, sf: 10, grid: 0.2, gridV: 2, phase: o.phase || 'lower' },
     nodes, segments
   });
   const AG = 'Taktische Grundvariante nach AGBF-Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Aufl. 2019), Anhang 2 – schematische Darstellung, Werte sind Beispiele. ';

@@ -318,7 +318,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <div class="field"><label for="mNotes">Anmerkungen / Lage / Ablauf</label><textarea id="mNotes" rows="5"></textarea></div>
    <div class="row2"><div class="field"><label for="sFac">Lastfaktor (Zuschlag)</label><input id="sFac" type="number" step="0.1" min="0.1" inputmode="decimal"></div>
    <div class="field"><label for="sSf">Ziel-Sicherheitsfaktor</label><input id="sSf" type="number" step="1" min="1" inputmode="decimal"></div></div>
-   <div class="row2"><div class="field"><label for="sGrid">Raster (m, 0 = aus)</label><input id="sGrid" type="number" step="0.1" min="0" inputmode="decimal"></div>
+   <div class="row2"><div class="field"><label for="sGrid">Fangraster (m, 0 = aus)</label><input id="sGrid" type="number" step="0.05" min="0" inputmode="decimal"></div>
    <div class="field"><label for="sG">Erdbeschleunigung g</label><input id="sG" type="number" step="0.01" inputmode="decimal"></div></div>
    <div class="btns"><button class="btn pri" id="bSave">Speichern</button><button class="btn" id="bDup">Als Kopie speichern</button></div>
   </div>
@@ -376,10 +376,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.25.0"></script>
-<script src="sim.js?v=1.25.0"></script>
-<script src="templates.js?v=1.25.0"></script>
-<script src="devices.js?v=1.25.0"></script>
+<script src="solver.js?v=1.25.1"></script>
+<script src="sim.js?v=1.25.1"></script>
+<script src="templates.js?v=1.25.1"></script>
+<script src="devices.js?v=1.25.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -431,8 +431,10 @@ function freshFrom(name) { const s = TPL[name](); s.id = uid('sc'); s.meta.date 
 function load() {
   sc = store.get('srht.current', null);
   if (!sc || !sc.nodes) sc = freshFrom('Flaschenzug 3:1 (Z-System) über Kante');
-  sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {});
+  sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.2}, sc.settings || {}); normGrid(sc);
 }
+// Fangraster 20 cm (früherer Standard 50 cm wird einmalig umgestellt)
+function normGrid(s) { const st = s.settings || (s.settings = {}); if (!st.gridV) { if (st.grid == null || +st.grid === 0.5) st.grid = 0.2; st.gridV = 2; } }
 function persist() { store.set('srht.current', sc); }
 function snap() { undo.push(JSON.stringify(sc)); if (undo.length > 100) undo.shift(); redo = []; }
 function changed(full = true) { if (anim) return; if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
@@ -644,6 +646,13 @@ function renderSVG(v, w, h, opt = {}) {
     let g1 = '', g2 = '';
     for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) { const [px] = P(x, 0); (x % 5 === 0 ? (g2 += `M${px.toFixed(1)} 0V${h}`) : (g1 += `M${px.toFixed(1)} 0V${h}`)); }
     for (let y = Math.ceil(wy0 / step) * step; y <= wy1; y += step) { const [, py] = P(0, y); (y % 5 === 0 ? (g2 += `M0 ${py.toFixed(1)}H${w}`) : (g1 += `M0 ${py.toFixed(1)}H${w}`)); }
+    const fg = +sc.settings.grid || 0;
+    if (fg > 0 && fg < step && fg * v.s >= 9) { // feines Fangraster (z. B. 20 cm) beim Hineinzoomen
+      let g0 = '';
+      for (let x = Math.ceil(wx0 / fg) * fg; x <= wx1; x += fg) { if (Math.abs(x / step - Math.round(x / step)) < 1e-6) continue; const [px] = P(x, 0); g0 += `M${px.toFixed(1)} 0V${h}`; }
+      for (let y = Math.ceil(wy0 / fg) * fg; y <= wy1; y += fg) { if (Math.abs(y / step - Math.round(y / step)) < 1e-6) continue; const [, py] = P(0, y); g0 += `M0 ${py.toFixed(1)}H${w}`; }
+      o += `<path d="${g0}" stroke="var(--grid)" stroke-width="1" opacity=".55"/>`;
+    }
     o += `<path d="${g1}" stroke="var(--grid)" stroke-width="1"/><path d="${g2}" stroke="var(--grid2)" stroke-width="1"/>`;
   }
   const HID = opt.live ? 'hatchP' : 'hatchR'; o = DEFS(HID) + o;
@@ -1459,7 +1468,7 @@ function saveCur(copy) {
   persist(); renderScen(); syncTools();
 }
 $('#bSave').onclick = () => saveCur(false); $('#bDup').onclick = () => saveCur(true);
-function openSc(s) { if (anim) stopAnim(); setTimeout(renderLegend); sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.5}, sc.settings || {}); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
+function openSc(s) { if (anim) stopAnim(); setTimeout(renderLegend); sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.2}, sc.settings || {}); normGrid(sc); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
 let needFit = true;
 $('#v-szenarien').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -1509,7 +1518,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
