@@ -1,7 +1,16 @@
 {
-  "version": "1.16.1",
+  "version": "1.17.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.17.0",
+      "date": "2026-11-27",
+      "items": [
+        "Vorkonfektionierte Flaschenzüge im Element „Gerät“: Petzl JAG SYSTEM (1/2/5 m) und TWIN RELEASE SYSTEM, Harken Wingman (4:1/5:1) und Industrial 4:1 Purchase System, Edelrid KAA (4:1/5:1), Rock Exotica AZTEK Kit (4:1/5:1)",
+        "Rechnung: Halten über Rücklaufsperre, Ablassen mit idealer Übersetzung, Aufziehen mit Rollenreibung (reale Übersetzung, z. B. JAG ≈ 3,5:1); Prüfung Arbeitslast und Seil-Ø; eigenes Symbol mit Übersetzung",
+        "Neue Vorlage „Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben“"
+      ]
+    },
     {
       "version": "1.16.1",
       "date": "2026-11-27",

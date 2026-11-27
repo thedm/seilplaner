@@ -84,7 +84,7 @@
   }
 
   // Wirksame Betriebsart eines Geräts: 'auto' folgt dem Szenario-Modus
-  const effModeOf = (n, phase) => n.motor ? 'locked' : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
+  const effModeOf = (n, phase) => n.motor ? 'locked' : n.tackle ? (phase === 'hold' ? 'locked' : '') : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
   function solve(sc) {
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
@@ -121,7 +121,7 @@
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (mode === 'pcd') continue;
       if (mode === 'locked') zero.add(out.id);
-      else devLinks.push([inn.id, out.id, mode === 'haul' ? 1 : Math.max(1, +n.ratio || 20)]);
+      else devLinks.push([inn.id, out.id, mode === 'haul' ? 1 : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : Math.max(1, +n.ratio || 20)]);
     }
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.

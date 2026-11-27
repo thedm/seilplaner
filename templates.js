@@ -102,6 +102,19 @@
       sc.meta.notes = 'Beispiel: akkubetriebene Seilwinde am Anschlag, Hauptseil über Kantenrolle zur Last, unabhängiges Sicherungsseil. Modus Halten / Ablassen / Aufziehen – die Winde arbeitet in allen Modi motorisch. Werte sind Beispiele.';
       return sc;
     },
+    'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben': () => base('Flaschenzug-Set JAG SYSTEM', [
+      N('a', 'anchor', -0.024, 0, { name: 'Anschlagpunkt' }),
+      N('t', 'device', 0, -0.6, { name: 'Petzl JAG SYSTEM 2 m', model: 'jag2', tackle: true, ma: 4, maReal: 3.49 }),
+      N('p', 'person', 0, -2.6, { name: 'Person im Gurt', role: 'rescuer', mass: 100 }),
+      N('h', 'haul', 0.6, -2.2, { name: 'Zugende (Retter zieht)' }),
+      N('a2', 'anchor', 1.4, 0, { name: 'Anschlag Sicherung' }),
+      N('n1', 'note', 1.6, -1.0, { name: 'Lösen einer Person, z. B. aus dem Auffangsystem; Sicherung bleibt eingehängt.' })
+    ], [
+      S('s0', 'a', 't', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
+      S('s1', 't', 'p', { name: 'Flaschenzug (bewegliche Rolle)', dia: 8 }),
+      S('s2', 't', 'h', { name: 'Zugende', dia: 8 }),
+      S('s3', 'a2', 'p', { name: 'Sicherungsseil', color: 'b', slack: true })
+    ], 'Beispiel: vorkonfektionierter 4:1-Flaschenzug zwischen Anschlag und Gurt der Person. Modus Aufziehen zeigt die reale Zugkraft mit Rollenreibung, Halten die Rücklaufsperre. Werte sind Beispiele.', { phase: 'raise' }),
     /* ---- Taktische Grundvarianten nach AGBF-Empfehlung SRHT, Anhang 2 (schematisch) ---- */
     'AGBF 1 · Ablassen im Einfachseil mit Sicherungsseil': () => {
       const sc = T['Ablassen über Kante mit Sicherung']();
