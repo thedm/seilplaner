@@ -1,7 +1,16 @@
 {
-  "version": "1.24.3",
+  "version": "1.25.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.25.0",
+      "date": "2026-11-27",
+      "items": [
+        "Neues Element „Seilende (frei)“: Seile können im Freien enden, z. B. das Sicherungsseil unterhalb eines mitlaufenden Auffanggeräts; das freie Ende trägt keine Kraft und hängt in der Ausfall-Animation lose",
+        "Auffanggeräte (sowie Seilklemmen, Rollen, Karabiner, Geräte und Lastverteiler) lassen sich direkt auf ein vorhandenes Seil setzen: beim Platzieren auf das Seil tippen – der Abschnitt wird an der Stelle geteilt, Name, Farbe, Muster und Ø bleiben erhalten",
+        "Vorlage „Seilzugang mit Auffanggerät“: Sicherungsseil läuft unter dem Auffanggerät bis zu einem freien Seilende weiter"
+      ]
+    },
     {
       "version": "1.24.3",
       "date": "2026-11-27",

@@ -16,6 +16,7 @@
     person:    { name: 'Person',        fixed: false, mbs: null, mass: 100 },
     haul:      { name: 'Zugmannschaft', fixed: true,  mbs: null },
     brake:     { name: 'Bremshand / Seilreserve', fixed: true, mbs: null },
+    end:       { name: 'Seilende (frei)', fixed: false, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }

@@ -19,7 +19,7 @@
     const isFixed = n => n.type === 'anchor' || (n.type === 'haul' && phase !== 'hold') || (!!n.fixed && n.type !== 'brake');
     const P = new Map();
     for (const n of nodes) {
-      const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' ? 0.5 : 2;
+      const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;
       P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) ? 0 : 1 / m, mass: MASSY.has(n.type) });
     }
     // Seilzüge bilden: Seilabschnitte über Umlenkungen zu einem durchlaufenden Seil verbinden

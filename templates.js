@@ -79,13 +79,15 @@
       N('b', 'brake', -0.25, -9.4, { name: 'Bremshand' }),
       N('r', 'arrester', 1.2, -7.6, { name: 'Auffanggerät Petzl ASAP Lock', model: 'asaplock', absorber: 'asapsorber40' }),
       N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
+      N('e', 'end', 1.2, -10.4, { name: 'Seilende Sicherungsseil' }),
       N('n1', 'note', 2.2, -3, { name: 'Arbeitsseil trägt, Sicherungsseil mit Auffanggerät läuft schlaff mit.' })
     ], [
       S('s1', 'a1', 'd', { name: 'Arbeitsseil' }),
       S('s2', 'd', 'b', { name: 'Arbeitsseil (Bremsseite)' }),
       S('s3', 'd', 'p', { kind: 'sling', name: 'Verbindung Gerät–Gurt' }),
       S('s4', 'a2', 'r', { name: 'Sicherungsseil', color: 'b', slack: true }),
-      S('s5', 'r', 'p', { kind: 'sling', name: 'Falldämpfer' })
+      S('s5', 'r', 'p', { kind: 'sling', name: 'Falldämpfer' }),
+      S('s6', 'r', 'e', { name: 'Sicherungsseil', color: 'b', slack: true })
     ], 'Seilzugangstechnik: Abseilgerät am Gurt, mitlaufendes Auffanggerät am zweiten Seil.', { phase: 'lower' }),
 
     'Maschinelle Zugeinrichtung über Kante (ActSafe RCX)': () => {
