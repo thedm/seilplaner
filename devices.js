@@ -169,7 +169,11 @@
     { id: 'bruce', name: 'Edelrid HMS Bruce Steel Screw FG', maker: 'Edelrid', material: 'Stahl', shape: 'HMS', major: 28, minor: 8, open: 10, gate: '22', weight: null,
       norms: 'EN 12275, EN 362', notes: 'Stahl-HMS mit Federbügel gegen Verdrehen, für hohen Verschleiß.', src: 'https://edelrid.com/ch-en/sport/carabiners-and-quickdraws/hms-bruce-steel-screw-fg' },
     { id: 'steeloval', name: 'Edelrid Steel Oval Screw', maker: 'Edelrid', material: 'Stahl', shape: 'Oval symmetrisch', major: 30, minor: 15, open: 10, gate: '23', weight: null,
-      norms: 'EN 362', notes: 'Stahl-Ovalkarabiner, z. B. für Rollen und Anschläge. Werte laut Händlerangabe.', src: 'https://edelrid.com/eu-en/professional/connectors' }
+      norms: 'EN 362', notes: 'Stahl-Ovalkarabiner, z. B. für Rollen und Anschläge. Werte laut Händlerangabe.', src: 'https://edelrid.com/eu-en/professional/connectors' },
+    { id: 'omni', name: 'Petzl Omni', maker: 'Petzl', special: true, material: 'Aluminium', shape: 'Halbrund, mehrachsig', major: 20, minor: 15, open: 7, multi: 25, gate: '21', weight: '75–80',
+      norms: 'EN 362 B und M, EN 12275 B', notes: 'Halbrund-Karabiner für die Belastung in drei Richtungen, z. B. zum Schließen von Gurten mit zwei Anschlagpunkten oder zum Einhängen einer Brustklemme. Mehrachsige Festigkeit 25 kN. Verschlüsse: Screw-Lock, Triact-Lock.', src: 'https://www.petzl.com/INT/en/Professional/Connectors/OMNI' },
+    { id: 'cupid', name: 'Edelrid Cupid Steel', maker: 'Edelrid', special: true, material: 'Stahl', shape: 'Ring, öffenbar', major: 23, minor: 23, open: null, multi: 23, gate: '12', weight: '≈ 160',
+      norms: 'EN 362-M', notes: 'Öffenbarer Stahlring (Innendurchmesser 44 mm) zum dauerhaften Verbinden von Ausrüstungsteilen, voll belastbar in jeder Richtung. Schraubenloser Verschluss mit Sicherungsstift, keine losen Teile.', src: 'https://edelrid.com/gb-en/professional/connectors/cupid-steel' }
   ].map(k => Object.assign(k, { mbs: k.major }));
   if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K });
   else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; }

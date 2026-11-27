@@ -1,7 +1,15 @@
 {
-  "version": "1.11.0",
+  "version": "1.12.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.12.0",
+      "date": "2026-11-27",
+      "items": [
+        "Sonderkarabiner: Petzl Omni (Halbrund, mehrachsig 25 kN) und Edelrid Cupid Steel (öffenbarer Stahlring, 23 kN in jede Richtung)",
+        "Belastungsart „mehrachsig“ für Sonderkarabiner"
+      ]
+    },
     {
       "version": "1.11.0",
       "date": "2026-11-27",

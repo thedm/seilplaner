@@ -436,7 +436,7 @@ function geoWarnings() {
     if (!isMass(n.type) && n.type !== 'haul') continue;
     for (const h of haz) { const rad = +h.r || 0; if (rad && Math.hypot(n.x - h.x, n.y - h.y) <= rad) out.push({lvl: h.note ? 'info' : 'warn', node: n.id, msg: `${label(n)} befindet sich im Gefahrenbereich „${label(h)}“${h.note ? ' – Maßnahme: ' + h.note : '.'}`}); }
   }
-  for (const n of sc.nodes) { const M = n.type === 'karabiner' && devModel(n); if (M && n.kAxis && n.kAxis !== 'major') out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: Belastung ${n.kAxis === 'minor' ? 'quer zur Längsachse' : 'mit offenem Schnapper'} – Bruchlast nur ${M[n.kAxis]} kN statt ${M.major} kN. Karabiner ausrichten bzw. verschließen.`}); }
+  for (const n of sc.nodes) { const M = n.type === 'karabiner' && devModel(n); if (M && n.kAxis && n.kAxis !== 'major' && n.kAxis !== 'multi' && M[n.kAxis] != null && M[n.kAxis] < M.major) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: Belastung ${n.kAxis === 'minor' ? 'quer zur Längsachse' : 'mit offenem Schnapper'} – Bruchlast nur ${M[n.kAxis]} kN statt ${M.major} kN. Karabiner ausrichten bzw. verschließen.`}); }
   // Auffanggeräte und Falldämpfer
   for (const n of sc.nodes) {
     if (n.type !== 'arrester') continue;
@@ -813,19 +813,19 @@ function renderProps() {
     bindProps(s);
   }
 }
-const AXIS = {major: 'Längsachse (geschlossen)', minor: 'Querachse', open: 'offener Schnapper'};
+const AXIS = {major: 'Längsachse (geschlossen)', minor: 'Querachse', open: 'offener Schnapper', multi: 'mehrachsig (3 Richtungen)'};
 function karaProps(n) {
   const M = devModel(n), nl = res.nodeLoad.get(n.id) || 0, ax = n.kAxis || 'major';
   const sfRow = (k) => { const v = M[k], sf = nl > 1 ? v * 1000 / nl : null, tgt = +sc.settings.sf || 10; return `<div class="ro"><span>${AXIS[k]}</span><b>${v} kN${sf ? ` · SF <span style="color:${sf >= tgt ? 'var(--ok)' : sf >= tgt / 2 ? 'var(--warn)' : 'var(--bad)'}">${nf(sf, 1)}</span>` : ''}</b></div>`; };
-  const groups = [...new Set(KARA.map(k => k.material))];
+  const groups = ['Sonderkarabiner', ...new Set(KARA.filter(k => !k.special).map(k => k.material))], inGroup = (k, g) => g === 'Sonderkarabiner' ? k.special : !k.special && k.material === g;
   const info = M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · ${esc(M.material)} · ${esc(M.shape)}</span>
-     ${sfRow('major')}${sfRow('minor')}${sfRow('open')}
+     ${Object.keys(AXIS).filter(k => M[k] != null).map(sfRow).join('')}
      <div class="ro"><span>Schnapperöffnung</span><b>${esc(M.gate)} mm</b></div>
      ${M.weight ? `<div class="ro"><span>Gewicht</span><b>${esc(M.weight)} g</b></div>` : ''}
      <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
      <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
-  return `<div class="field"><label for="pModel">Karabiner / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${groups.map(g => `<optgroup label="${esc(g)}">${KARA.filter(k => k.material === g).map(k => `<option value="${k.id}" ${n.model === k.id ? 'selected' : ''}>${esc(k.name)} – ${esc(k.shape)}, ${k.major} kN</option>`).join('')}</optgroup>`).join('')}</select></div>${info}
-   ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
+  return `<div class="field"><label for="pModel">Karabiner / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${groups.map(g => `<optgroup label="${esc(g)}">${KARA.filter(k => inGroup(k, g)).map(k => `<option value="${k.id}" ${n.model === k.id ? 'selected' : ''}>${esc(k.name)} – ${esc(k.shape)}, ${k.major} kN</option>`).join('')}</optgroup>`).join('')}</select></div>${info}
+   ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).filter(([k]) => M[k] != null).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
 }
 function arrMass(n) { // Masse der Personen/Lasten, die per Schlinge (Falldämpfer) am Auffanggerät hängen
   let kg = 0, rescue = false;
@@ -934,7 +934,7 @@ function bindProps(o) {
     o.model = e.target.value || undefined;
     if (old && o.name && o.name.includes(old.name)) o.name = o.name.replace(old.name, M ? M.name : '').replace(/\s+/g, ' ').trim() || TYPES[o.type].name;
     else if (M && wasDefault) o.name = M.name;
-    if (M) { if (o.type === 'karabiner') o.mbs = M[o.kAxis || 'major']; else if (M.mbs) o.mbs = M.mbs; else delete o.mbs; if (o.mode === 'haul' && !M.pulley) o.mode = ''; }
+    if (M) { if (o.type === 'karabiner') { if (M[o.kAxis || 'major'] == null) delete o.kAxis; if (M.special && !o.kAxis) o.kAxis = 'multi'; o.mbs = M[o.kAxis || 'major']; } else if (M.mbs) o.mbs = M.mbs; else delete o.mbs; if (o.mode === 'haul' && !M.pulley) o.mode = ''; }
     if (o.type === 'device') { if (M && M.pulley) o.hasPulley = true; else delete o.hasPulley; }
     if (o.type === 'arrester' && M && o.absorber && !M.absorbers.includes(o.absorber)) delete o.absorber;
     changed(true);
@@ -1078,7 +1078,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
