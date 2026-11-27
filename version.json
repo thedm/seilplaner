@@ -1,7 +1,16 @@
 {
-  "version": "1.14.3",
+  "version": "1.15.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.15.0",
+      "date": "2026-11-27",
+      "items": [
+        "Katalog Riggingplatten (Element „Lastverteiler“): Petzl PAW S/M/L, Harken Origin 5, Origin 8, Origin TT, AustriAlpin RIG-IT one2three/three2five/seven2eight – Bruchlast, Gewicht, Ösen, Maße, Normen",
+        "Prüfung: mehr Verbindungen als Anschlagpunkte der Platte, Arbeitslast (Origin TT 11 kN)",
+        "Vorlage AGBF 6b nutzt Harken Origin 8"
+      ]
+    },
     {
       "version": "1.14.3",
       "date": "2026-11-27",

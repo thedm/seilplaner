@@ -321,13 +321,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.14.3"></script>
-<script src="templates.js?v=1.14.3"></script>
-<script src="devices.js?v=1.14.3"></script>
+<script src="solver.js?v=1.15.0"></script>
+<script src="templates.js?v=1.15.0"></script>
+<script src="devices.js?v=1.15.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
-const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], CLAMPS = window.SRHT_CLAMPS || [], ARR = window.SRHT_ARRESTERS || [], ABS = window.SRHT_ABSORBERS || [], KARA = window.SRHT_KARABINERS || [], CAT = {device: DEV, grab: CLAMPS, arrester: ARR, karabiner: KARA}, devModel = n => (CAT[n.type] || []).find(d => d.id === n.model);
+const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], CLAMPS = window.SRHT_CLAMPS || [], ARR = window.SRHT_ARRESTERS || [], ABS = window.SRHT_ABSORBERS || [], KARA = window.SRHT_KARABINERS || [], PLATES = window.SRHT_PLATES || [], CAT = {device: DEV, grab: CLAMPS, arrester: ARR, karabiner: KARA, ring: PLATES}, devModel = n => (CAT[n.type] || []).find(d => d.id === n.model);
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -448,6 +448,12 @@ function geoWarnings() {
     for (const h of haz) { const rad = +h.r || 0; if (rad && Math.hypot(n.x - h.x, n.y - h.y) <= rad) out.push({lvl: h.note ? 'info' : 'warn', node: n.id, msg: `${label(n)} befindet sich im Gefahrenbereich „${label(h)}“${h.note ? ' – Maßnahme: ' + h.note : '.'}`}); }
   }
   for (const n of sc.nodes) { const M = n.type === 'karabiner' && devModel(n); if (M && n.kAxis && n.kAxis !== 'major' && n.kAxis !== 'multi' && M[n.kAxis] != null && M[n.kAxis] < M.major) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: Belastung ${n.kAxis === 'minor' ? 'quer zur Längsachse' : 'mit offenem Schnapper'} – Bruchlast nur ${M[n.kAxis]} kN statt ${M.major} kN. Karabiner ausrichten bzw. verschließen.`}); }
+  for (const n of sc.nodes) {
+    const M = n.type === 'ring' && devModel(n); if (!M) continue;
+    const conn = sc.segments.filter(s => s.a === n.id || s.b === n.id).length, nl = res ? res.nodeLoad.get(n.id) || 0 : 0;
+    if (M.points && conn > M.points) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: ${conn} Verbindungen, die Platte hat nur ${M.points} Anschlagpunkte – mehrere Karabiner je Öse nur nach Herstellerangabe.`});
+    if (M.wll && nl > M.wll * 1000) out.push({lvl: 'err', node: n.id, msg: `${label(n)}: Belastung ${kN(nl)} über der Arbeitslast von ${M.wll} kN.`});
+  }
   // Auffanggeräte und Falldämpfer
   for (const n of sc.nodes) {
     if (n.type !== 'arrester') continue;
@@ -824,7 +830,7 @@ function renderProps() {
      <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t)).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>` : ''}
-     ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : ''}
+     ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : n.type === 'ring' ? plateProps(n) : ''}
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${n.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      ${n.type === 'pulley' ? `<label class="check"><input type="checkbox" id="pPcd" ${n.pcd ? 'checked' : ''}> mit Rücklaufsperre (hält im Modus „Halten“ die Last)</label>` : ''}
      ${canFix ? `<label class="check"><input type="checkbox" id="pFix" ${n.fixed ? 'checked' : ''}> fest verankert (Kraft wird hier aufgenommen)</label>` : ''}
@@ -870,6 +876,21 @@ function karaProps(n) {
      <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
   return `<div class="field"><label for="pModel">Karabiner / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${groups.map(g => `<optgroup label="${esc(g)}">${KARA.filter(k => inGroup(k, g)).map(k => `<option value="${k.id}" ${n.model === k.id ? 'selected' : ''}>${esc(k.name)} – ${esc(k.shape)}, ${k.major} kN</option>`).join('')}</optgroup>`).join('')}</select></div>${info}
    ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).filter(([k]) => M[k] != null).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
+}
+function plateProps(n) {
+  const M = devModel(n), nl = res.nodeLoad.get(n.id) || 0, tgt = +sc.settings.sf || 10, sf = M && nl > 1 ? M.mbs * 1000 / nl : null;
+  const conn = sc.segments.filter(s => s.a === n.id || s.b === n.id).length;
+  const info = M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · Riggingplatte</span>
+     <div class="ro"><span>Bruchlast</span><b>${M.mbs} kN${sf ? ` · SF <span style="color:${sf >= tgt ? 'var(--ok)' : sf >= tgt / 2 ? 'var(--warn)' : 'var(--bad)'}">${nf(sf, 1)}</span>` : ''}</b></div>
+     ${M.wll ? `<div class="ro"><span>Arbeitslast (WLL)</span><b>${M.wll} kN</b></div>` : ''}
+     <div class="ro"><span>Ösen</span><b>${esc(M.holes)}</b></div>
+     <div class="ro"><span>Belegt im Plan</span><b>${conn}${M.points ? ' von ' + M.points : ''}</b></div>
+     ${M.dims ? `<div class="ro"><span>Maße</span><b>${esc(M.dims)}</b></div>` : ''}
+     <div class="ro"><span>Gewicht</span><b>${M.weight} g</b></div>
+     <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
+  const makers = [...new Set(PLATES.map(p => p.maker))];
+  return `<div class="field"><label for="pModel">Riggingplatte / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${makers.map(g => `<optgroup label="${esc(g)}">${PLATES.filter(p => p.maker === g).map(p => `<option value="${p.id}" ${n.model === p.id ? 'selected' : ''}>${esc(p.name)} – ${p.mbs} kN, ${p.weight} g</option>`).join('')}</optgroup>`).join('')}</select></div>${info}`;
 }
 function arrMass(n) { // Masse der Personen/Lasten, die per Schlinge (Falldämpfer) am Auffanggerät hängen
   let kg = 0, rescue = false;
@@ -1124,7 +1145,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.14.3';
+const APP_VERSION = '1.15.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

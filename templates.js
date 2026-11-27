@@ -230,7 +230,7 @@
       N('C', 'anchor', 25.2, -1.8, { name: 'Anschlag B Hubseil (Festpunkt)' }),
       N('r1', 'pulley', 12, -1.2, { name: 'Laufrolle 1' }),
       N('r2', 'pulley', 12, -0.8, { name: 'Laufrolle 2' }),
-      N('q', 'ring', 12, -1.9, { name: 'Riggingplatte' }),
+      N('q', 'ring', 12, -1.9, { name: 'Riggingplatte Harken Origin 8', model: 'origin8', mbs: 50 }),
       N('u1', 'pulley', 11.6247, -2.3092, { name: 'Umlenkrolle Hubseil A' }),
       N('u2', 'pulley', 12.3957, -2.3307, { name: 'Umlenkrolle Hubseil B' }),
       N('lr', 'pulley', 12.0116, -5.3583, { name: 'Lose Rolle (Last)' }),

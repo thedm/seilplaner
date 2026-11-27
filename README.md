@@ -7,7 +7,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 ## Dateien
 - index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
 - solver.js – Statik-Löser und Schnellrechner
-- devices.js – Gerätekatalog (Herstellerangaben)
+- devices.js – Gerätekatalog (Abseil-/Sicherungsgeräte, Seilklemmen, Auffanggeräte, Karabiner, Riggingplatten) (Herstellerangaben)
 - templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn, Seilzugang) sowie die taktischen Grundvarianten 1–6b nach AGBF-Empfehlung SRHT (Anhang 2), schematisch
 - version.json – aktuelle Version und Changelog
 - manifest.json, sw.js, icon-*.png – PWA (Installation, Offline-Betrieb)

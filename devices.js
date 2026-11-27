@@ -175,6 +175,28 @@
     { id: 'cupid', name: 'Edelrid Cupid Steel', maker: 'Edelrid', special: true, material: 'Stahl', shape: 'Ring, öffenbar', major: 23, minor: 23, open: null, multi: 23, gate: '12', weight: '≈ 160',
       norms: 'EN 362-M', notes: 'Öffenbarer Stahlring (Innendurchmesser 44 mm) zum dauerhaften Verbinden von Ausrüstungsteilen, voll belastbar in jeder Richtung. Schraubenloser Verschluss mit Sicherungsstift, keine losen Teile.', src: 'https://edelrid.com/gb-en/professional/connectors/cupid-steel' }
   ].map(k => Object.assign(k, { mbs: k.major }));
-  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K });
-  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; }
+
+  /* Riggingplatten (Lastverteiler) – Herstellerangaben */
+  const P = [
+    { id: 'pawS', name: 'Petzl PAW S', maker: 'Petzl', mbs: 36, weight: 60, points: 4, holes: '1 Hauptöse + 3 Anschlagösen, Ø 19 mm', dims: null,
+      norms: 'CE, NFPA 2500 General Use, UKCA', notes: 'Geschmiedetes Aluminium. Ösen Ø 19 mm – Verschlusshülsen der meisten Karabiner passen durch, Karabiner drehbar. Seile/Schlingen können direkt eingefädelt werden.', src: 'https://www.petzl.com/INT/en/Professional/Anchors/PAW' },
+    { id: 'pawM', name: 'Petzl PAW M', maker: 'Petzl', mbs: 45, weight: 180, points: null, holes: 'Ungerade Anzahl Anschlagösen, Ø 19 mm', dims: null,
+      norms: 'CE, NFPA 2500 General Use, UKCA', notes: 'Geschmiedetes Aluminium. Hauptöse nimmt bis zu drei Karabiner auf; ungerade Ösenzahl zum Zentrieren des Systems.', src: 'https://www.petzl.com/INT/en/Professional/Anchors/PAW' },
+    { id: 'pawL', name: 'Petzl PAW L', maker: 'Petzl', mbs: 50, weight: 350, points: null, holes: 'Ungerade Anzahl Anschlagösen, Ø 19 mm, + 2 breite Zusatzösen', dims: null,
+      norms: 'CE, NFPA 2500 General Use, UKCA', notes: 'Geschmiedetes Aluminium. Zwei breite Zusatzösen, passend für Anschlagbänder CONNEXION FIXE / VARIO.', src: 'https://www.petzl.com/INT/en/Professional/Anchors/PAW' },
+    { id: 'origin5', name: 'Harken Origin 5', maker: 'Harken', mbs: 36, weight: 113, points: 5, holes: '5 Anschlagpunkte', dims: '104 × 86 × 10 mm',
+      norms: 'NFPA 2500 General Use, CE, UKCA', notes: 'Bruchlast (3-Sigma) 36 kN in jeder Richtung. Textilfreundliche, gerundete Kanten; große Ösen zum Drehen von Verschlusskarabinern. Ideal als Zentralpunkt für Tragen-Gehänge.', src: 'https://www.cmcpro.com/?p=138157' },
+    { id: 'origin8', name: 'Harken Origin 8', maker: 'Harken', mbs: 50, weight: 264, points: 8, holes: '8 Anschlagpunkte', dims: '169 × 99 × 13 mm',
+      norms: 'NFPA 2500 General Use, CE, UKCA', notes: 'Bruchlast (3-Sigma) 50 kN in jeder Richtung. Große Riggingplatte für komplexe Aufbauten, textilfreundliche Kanten.', src: 'https://www.cmcpro.com/?p=138164' },
+    { id: 'originTT', name: 'Harken Origin TT', maker: 'Harken', mbs: 45, wll: 11, weight: 521, points: 7, holes: '5 Anschlagpunkte + 2 Schnellverschluss-Bolzen für Geräte', dims: '190 × 114 × 22 mm',
+      norms: 'NFPA 2500 (1983) 2022 „G“, CE', notes: 'Für Twin-Tension-Systeme (TTRS): zwei Geräte (z. B. Clutch) direkt nebeneinander über Schnellverschluss-Bolzen, ohne Karabiner. Arbeitslast 11 kN. Aluminium/Stahl.', src: 'https://www.cmcpro.com/?p=138149' },
+    { id: 'rig123', name: 'AustriAlpin RIG-IT one2three', maker: 'AustriAlpin', mbs: 60, weight: 242, points: null, holes: 'Große Zentralöse + Anschlagösen, Ø 22 mm', dims: '140 × 126 × 10 mm',
+      norms: 'PSA-VO (EU) 2016/425, UIAA 130', notes: 'Kleine Größe. Eloxiertes Aluminium, textilfreundliche Radien, große Zentralöse für dicke Schlingen; Karabiner mit großen Verschlusshülsen in allen Ösen um 360° drehbar. Jede Platte mit ID-Nummer.', src: 'https://austrialpin.at/en/products/anchors-drilling-material-ice-screws/detail/ar03b-m-l-rig-it-one2three-rigging-plate' },
+    { id: 'rig235', name: 'AustriAlpin RIG-IT three2five', maker: 'AustriAlpin', mbs: 60, weight: 358, points: null, holes: 'Große Zentralöse + Anschlagösen, Ø 22 mm', dims: '188 × 126 mm',
+      norms: 'PSA-VO (EU) 2016/425, UIAA 130', notes: 'Mittlere Größe. Eloxiertes Aluminium, textilfreundliche Radien, große Zentralöse für dicke Schlingen. Jede Platte mit ID-Nummer.', src: 'https://www.austrialpin.at/en/products/carabiners/detail/ar05b-d-l-rig-it-three2five-rigging-plate/' },
+    { id: 'rig278', name: 'AustriAlpin RIG-IT seven2eight', maker: 'AustriAlpin', mbs: 60, weight: 644, points: null, holes: 'Große Zentralöse + Anschlagösen, Ø 22 mm', dims: '328 × 126 × 10 mm',
+      norms: 'PSA-VO (EU) 2016/425, UIAA 130', notes: 'Große Größe. Eloxiertes Aluminium, textilfreundliche Radien, sehr große Zentralöse für dicke Schlingen. Jede Platte mit ID-Nummer.', src: 'https://www.austrialpin.at/en/products/carabiners/detail/ar08b-m-l-rig-it-seven2eight-rigging-plate' }
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P });
+  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; }
 })(this);
