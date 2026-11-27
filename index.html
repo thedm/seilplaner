@@ -361,10 +361,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.22.0"></script>
-<script src="sim.js?v=1.22.0"></script>
-<script src="templates.js?v=1.22.0"></script>
-<script src="devices.js?v=1.22.0"></script>
+<script src="solver.js?v=1.23.0"></script>
+<script src="sim.js?v=1.23.0"></script>
+<script src="templates.js?v=1.23.0"></script>
+<script src="devices.js?v=1.23.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -620,6 +620,17 @@ function renderSVG(v, w, h, opt = {}) {
   // Seile
   let labels = '';
   const OFF = parallelOffsets(sc.segments, byId, P);
+  // Belegte Flächen für die Beschriftung (Symbole, Notizen, bereits gesetzte Beschriftungen) – Beschriftungen weichen einander aus
+  const occ = [];
+  const box = (x0, y0, w_, h_) => ({x0, y0, x1: x0 + w_, y1: y0 + h_});
+  const ovl = r => occ.reduce((a, q) => a + Math.max(0, Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0)) * Math.max(0, Math.min(r.y1, q.y1) - Math.max(r.y0, q.y0)), 0);
+  const pick = (cands, rectOf) => { let best = null, bo = Infinity; for (const c of cands) { const o2 = ovl(rectOf(c)); if (o2 < 1) return c; if (o2 < bo) { bo = o2; best = c; } } return best; };
+  for (const n of sc.nodes) {
+    if (n.type === 'obstacle' || n.type === 'hazard' && false) continue;
+    const [px, py] = P(n.x, n.y);
+    if (n.type === 'note') { const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = ''; for (const wd of words) { if ((cur + ' ' + wd).trim().length > 26) { lines.push(cur); cur = wd; } else cur = (cur + ' ' + wd).trim(); } if (cur) lines.push(cur); occ.push(box(px, py, Math.max(60, Math.max(...lines.map(l => l.length)) * 7 + 16), lines.length * 17 + 12)); continue; }
+    occ.push(n.type === 'person' ? box(px - 20, py - 24, 40, 52) : n.type === 'load' ? box(px - 18, py - 16, 36, 34) : box(px - 16, py - 16, 32, 32));
+  }
   const selSeg = SEL && SEL.s ? sc.segments.find(x => x.id === SEL.s) : null;
   const RUN = selSeg ? new Set(selSeg.kind === 'sling' ? [selSeg.id] : ropeRun(selSeg).map(x => x.id)) : null;
   const RUNN = RUN ? new Set(sc.segments.filter(x => RUN.has(x.id)).flatMap(x => [x.a, x.b])) : null;
@@ -639,9 +650,17 @@ function renderSVG(v, w, h, opt = {}) {
       if (unl) continue;
       const st = statusOf(t, s.mbs), txt = nf(t / 1000) + ' kN' + (res.undetermined.has(s.id) ? '*' : '');
       const fr = 0.5 + ((sc.segments.indexOf(s) % 3) - 1) * 0.14, mx = x1 + (x2 - x1) * fr, my = y1 + (y2 - y1) * fr, wd = txt.length * 6.6 + 12;
-      const lo = s.lo || [0, 0], lx = mx + lo[0], ly = my + lo[1];
-      if (Math.hypot(lo[0], lo[1]) > 14) labels += `<line x1="${mx}" y1="${my}" x2="${lx}" y2="${ly}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/><circle cx="${mx}" cy="${my}" r="2.5" fill="var(--mute)" pointer-events="none"/>`;
-      labels += `<g data-s="${esc(s.id)}" data-lbl="s:${esc(s.id)}"${dim ? ' opacity=".3"' : ''} style="cursor:move" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
+      let lo = s.lo, auto = '';
+      if (!lo) {
+        const Ls = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / Ls, ny = (x2 - x1) / Ls, cands = [];
+        for (const d of [0, 20, -20, 36, -36]) for (const f of [fr, 0.5, 0.36, 0.64, 0.24, 0.76, 0.14, 0.86]) cands.push([x1 + (x2 - x1) * f + nx * d, y1 + (y2 - y1) * f + ny * d]);
+        const c = pick(cands, ([cx, cy]) => box(cx - wd / 2 - 2, cy - 13, wd + 4, 26));
+        lo = [c[0] - mx, c[1] - my]; auto = ` data-auto="${lo[0].toFixed(1)},${lo[1].toFixed(1)}"`;
+      }
+      const lx = mx + lo[0], ly = my + lo[1];
+      occ.push(box(lx - wd / 2 - 2, ly - 13, wd + 4, 26));
+      if (Math.hypot(lo[0], lo[1]) > (auto ? 26 : 14)) labels += `<line x1="${mx}" y1="${my}" x2="${lx}" y2="${ly}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/><circle cx="${mx}" cy="${my}" r="2.5" fill="var(--mute)" pointer-events="none"/>`;
+      labels += `<g data-s="${esc(s.id)}" data-lbl="s:${esc(s.id)}"${auto}${dim ? ' opacity=".3"' : ''} style="cursor:move" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})"><rect x="${-wd / 2}" y="-11" width="${wd}" height="22" rx="11" fill="var(--bg)" stroke="${t < -1 ? 'var(--bad)' : st.c}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${txt}</text></g>`;
     }
   }
   // Ein-/Auslauf an Geräten
@@ -663,9 +682,12 @@ function renderSVG(v, w, h, opt = {}) {
     const col = n.type === 'haul' ? 'var(--acc)' : n.type === 'brake' ? 'var(--belay)' : st.k === 'n' ? 'var(--ink)' : st.c;
     o += `<g pointer-events="none"><line x1="${px + ux * 16}" y1="${py + uy * 16}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="3"/><path d="M${ex} ${ey} l${-ux * 10 - uy * 6} ${-uy * 10 + ux * 6} l${uy * 12} ${-ux * 12} z" fill="${col}"/></g>`;
     const tx = ex + ux * 8 + (Math.abs(ux) < .3 ? 8 : 0), anchor = ux < -0.3 ? 'end' : 'start';
-    const lo = n.lo || [0, 0];
+    const tw = (nf(mag / 1000) + ' kN').length * 7.6, ty = ey + uy * 10 + 5, rr = ([dx, dy]) => box((anchor === 'end' ? tx - tw : tx) + dx - 2, ty - 13 + dy, tw + 4, 18);
+    let lo = n.lo, auto = '';
+    if (!lo) { lo = pick([[0, 0], [0, -16], [0, 16], [ux * 14, uy * 14], [0, -30], [0, 30], [ux * 28, uy * 28], [-uy * 22, ux * 22], [uy * 22, -ux * 22]], rr); auto = ` data-auto="${lo[0].toFixed(1)},${lo[1].toFixed(1)}"`; }
+    occ.push(rr(lo));
     if (Math.hypot(lo[0], lo[1]) > 14) labels += `<line x1="${ex}" y1="${ey}" x2="${tx + lo[0]}" y2="${ey + uy * 10 + lo[1]}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/>`;
-    labels += `<g data-lbl="n:${esc(n.id)}" style="cursor:move" transform="translate(${lo[0]} ${lo[1]})"><text x="${tx}" y="${ey + uy * 10 + 5}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${nf(mag / 1000)} kN</text></g>`;
+    labels += `<g data-lbl="n:${esc(n.id)}"${auto} style="cursor:move" transform="translate(${lo[0]} ${lo[1]})"><text x="${tx}" y="${ey + uy * 10 + 5}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${nf(mag / 1000)} kN</text></g>`;
   }
   // Verbindungsvorschau
   if (opt.live && pending && opt.cursor) { const a = byId.get(pending); if (a) { const [x1, y1] = P(a.x, a.y); o += `<line x1="${x1}" y1="${y1}" x2="${opt.cursor[0]}" y2="${opt.cursor[1]}" stroke="${conKind === 'sling' ? 'var(--sling)' : COLORS[conCol]}" stroke-width="3" stroke-dasharray="6 5" pointer-events="none"/>`; } }
@@ -685,7 +707,15 @@ function renderSVG(v, w, h, opt = {}) {
     const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
     o += `<g data-n="${esc(n.id)}"${RUNN && !RUNN.has(n.id) ? ' opacity=".4"' : ''} transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
     if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
-    if (opt.names !== false && n.name) { const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28; o += `<text y="${ly}" text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name)}</text>`; }
+    if (opt.names !== false && n.name) {
+      const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28;
+      const top = n.type === 'person' ? -34 : n.type === 'load' ? -24 : -22, side = n.type === 'person' ? 26 : 22;
+      const nm = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name, tw = nm.length * 6.5;
+      const rr = ([dx, dy, an]) => box(px + dx - (an === 'middle' ? tw / 2 : an === 'end' ? tw : 0) - 2, py + dy - 12, tw + 4, 16);
+      const c = pick([[0, ly, 'middle'], [0, top, 'middle'], [side, 4, 'start'], [-side, 4, 'end'], [0, ly + 15, 'middle'], [0, top - 15, 'middle'], [side, 19, 'start'], [-side, 19, 'end'], [side, -11, 'start'], [-side, -11, 'end']], rr);
+      occ.push(rr(c));
+      o += `<text x="${c[0]}" y="${c[1]}" text-anchor="${c[2]}" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(nm)}</text>`;
+    }
     o += '</g>';
   }
   return o + labels;
@@ -851,7 +881,7 @@ svg.addEventListener('pointerdown', e => {
   const gl = e.target.closest('[data-lbl]');
   if (gl && tool === 'select') {
     const [k, id] = gl.dataset.lbl.split(':'), obj = k === 's' ? sc.segments.find(x => x.id === id) : sc.nodes.find(x => x.id === id);
-    if (obj) { drag = {kind: 'lbl', obj, k, id, start: p, base: obj.lo ? obj.lo.slice() : [0, 0], moved: false}; return; }
+    if (obj) { drag = {kind: 'lbl', obj, k, id, start: p, base: obj.lo ? obj.lo.slice() : gl.dataset.auto ? gl.dataset.auto.split(',').map(Number) : [0, 0], moved: false}; return; }
   }
   const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
   if (tool === 'anim' && (gn || gs)) {
@@ -1376,7 +1406,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

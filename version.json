@@ -1,7 +1,14 @@
 {
-  "version": "1.22.0",
+  "version": "1.23.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.23.0",
+      "date": "2026-11-27",
+      "items": [
+        "Beschriftungen weichen einander aus: Kraftwerte an Seilen und Anschlägen sowie Elementnamen suchen automatisch eine freie Position (entlang des Seils, daneben, über/unter oder seitlich am Symbol); von Hand verschobene Beschriftungen bleiben, wo sie sind"
+      ]
+    },
     {
       "version": "1.22.0",
       "date": "2026-11-27",
