@@ -7,7 +7,7 @@
   'use strict';
   const NONMECH = new Set(['note', 'hazard', 'obstacle']);
   const MASSY = new Set(['load', 'person']);
-  const REDIR = new Set(['pulley', 'karabiner']);
+  const REDIR = new Set(['pulley', 'karabiner', 'pod']);
 
   function simulate(sc, opt = {}) {
     if (opt.bridge) sc = opt.bridge(sc);
@@ -16,7 +16,7 @@
     const nodes = sc.nodes.filter(n => !NONMECH.has(n.type) && !n.failed);
     const byId = new Map(nodes.map(n => [n.id, n]));
     const segs = sc.segments.filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
-    const isFixed = n => n.type === 'anchor' || (n.type === 'haul' && phase !== 'hold') || (!!n.fixed && n.type !== 'brake');
+    const isFixed = n => n.type === 'anchor' || n.type === 'pod' || (n.type === 'haul' && phase !== 'hold') || (!!n.fixed && n.type !== 'brake');
     const P = new Map();
     for (const n of nodes) {
       const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;

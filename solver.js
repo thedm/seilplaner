@@ -17,14 +17,15 @@
     haul:      { name: 'Zugmannschaft', fixed: true,  mbs: null },
     brake:     { name: 'Bremshand / Seilreserve', fixed: true, mbs: null },
     end:       { name: 'Seilende (frei)', fixed: false, mbs: null },
+    pod:       { name: 'Hochpunkt (Multipod)', fixed: true, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
   };
   const NONMECH = new Set(['note', 'hazard', 'obstacle']);
   const isMass = t => t === 'load' || t === 'person';
-  const isRedirect = t => t === 'pulley' || t === 'karabiner';
-  const isFixed = n => n.type === 'anchor' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
+  const isRedirect = t => t === 'pulley' || t === 'karabiner' || t === 'pod';
+  const isFixed = n => n.type === 'anchor' || n.type === 'pod' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
 
   function rref(M, tol) {
@@ -88,7 +89,7 @@
   const effModeOf = (n, phase) => n.motor ? 'locked' : n.tackle ? (phase === 'hold' ? 'locked' : '') : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
   // Ausgefallene Umlenkung (Rolle/Karabiner): das Seil bleibt erhalten und läuft direkt zwischen den Nachbarpunkten weiter
   function bridgeFailed(sc) {
-    const fr = (sc.nodes || []).filter(n => n.failed && (n.type === 'pulley' || n.type === 'karabiner'));
+    const fr = (sc.nodes || []).filter(n => n.failed && (n.type === 'pulley' || n.type === 'karabiner' || n.type === 'pod'));
     if (!fr.length) return sc;
     const pos = new Map((sc.nodes || []).map(n => [n.id, n]));
     const d = (a, b) => { const p = pos.get(a), q = pos.get(b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; };
@@ -111,7 +112,9 @@
     const anyFail = (sc.nodes || []).some(n => n.failed && !NONMECH.has(n.type)) || (sc.segments || []).some(s => s.failed);
     const nodes = (sc.nodes || []).filter(n => !NONMECH.has(n.type) && !n.failed);
     const byId = new Map(nodes.map(n => [n.id, n]));
-    const segs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b).map(s => anyFail && s.slack ? Object.assign({}, s, { slack: false }) : s);
+    const isGuy = s => s.guy && [s.a, s.b].some(id => byId.has(id) && byId.get(id).type === 'pod');
+    const guySegs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b && isGuy(s));
+    const segs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b && !isGuy(s)).map(s => anyFail && s.slack ? Object.assign({}, s, { slack: false }) : s);
     const warnings = [];
     const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
     const other = (s, id) => byId.get(s.a === id ? s.b : s.a);
@@ -286,6 +289,26 @@
       }
       else nodeLoad.set(n.id, (sum + Math.abs(ext(n)[1])) / 2);
     }
+    // Hochpunkte (Multipods): Beine als Druckstäbe, Abspannungen als Zugglieder
+    const POD = root.SRHT_POD || (typeof require === 'function' ? (() => { try { return require('./pod.js'); } catch (e) { return null; } })() : null);
+    const pods = new Map();
+    for (const s of guySegs) tension.set(s.id, 0);
+    if (POD) for (const n of nodes) {
+      if (n.type !== 'pod') continue;
+      const R = reaction.get(n.id) || [0, 0], gs = guySegs.filter(s => s.a === n.id || s.b === n.id);
+      const guys = gs.map(s => { const o = other(s, n.id); return { id: s.id, d: [o.x - n.x, o.y - n.y] }; });
+      const st = POD.statics(n, R, guys), rt = POD.rating(n);
+      st.rating = rt; pods.set(n.id, st);
+      for (const [id, t] of st.guys) {
+        tension.set(id, t);
+        const s = gs.find(x => x.id === id), o = other(s, n.id);
+        if (!isFixed(o)) warnings.push({ lvl: 'warn', seg: id, msg: `Abspannung von ${label(n)} endet nicht an einem Festpunkt.` });
+        else if (t > 0) { const l = Math.hypot(n.x - o.x, n.y - o.y) || 1, r0 = reaction.get(o.id) || [0, 0]; const r1 = [r0[0] + (n.x - o.x) / l * t, r0[1] + (n.y - o.y) / l * t]; reaction.set(o.id, r1); nodeLoad.set(o.id, Math.hypot(r1[0], r1[1])); }
+      }
+      for (const m of st.msgs) warnings.push(Object.assign({ lvl: m.lvl, node: m.guy ? undefined : n.id, seg: m.guy, msg: `${label(n)}: ${m.msg}` }, m.kind ? { kind: m.kind === 'tip' ? 'tip' : m.kind } : {}));
+      if (rt.err) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ${rt.err} – keine Bruchlast hinterlegt.` });
+      else if (rt.mbs && (nodeLoad.get(n.id) || 0) > rt.mbs * 250) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: Kraft am Kopf ${(nodeLoad.get(n.id) / 1000).toFixed(1).replace('.', ',')} kN über der Arbeitslast WLL ${(rt.mbs / 4).toFixed(1).replace('.', ',')} kN (MBS ${rt.mbs} kN / 4).` });
+    }
     let brake = 0;
     for (const n of nodes) if (n.type === 'brake') brake += nodeLoad.get(n.id) || 0;
     let haul = 0;
@@ -309,6 +332,7 @@
     }
     const massNodes = nodes.filter(n => isMass(n.type));
     let held = W > 0 && massNodes.every(n => heldSet.has(n.id));
+    if ([...pods.values()].some(p => !p.ok) && W > 0) held = false;
     // Laufrolle (Seilbahn): Rolle läuft frei auf einem zwischen zwei Festpunkten gespannten Seil. Fehlt nach einem Ausfall die
     // Rückhaltung (Ablass-/Zugseil), fährt sie mit der Last zum Tiefpunkt des Seils (Ellipse um die Festpunkte) – ungebremst.
     if (anyFail && held) {
@@ -338,7 +362,7 @@
     }
     if (anyFail) for (const w of warnings) if (w.kind === 'drop' && w.msg.includes('Gleichgewicht')) { w.lvl = 'warn'; w.msg = w.msg.replace('ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.', 'ist nach dem Ausfall nicht in Ruhelage – pendelt bzw. verlagert sich.'); }
     if (anyFail && !held) for (const n of massNodes) if (!heldSet.has(n.id)) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: kein tragender Lastpfad mehr zu einem Festpunkt – Absturz.` });
-    return { anyFail, held, phase, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+    return { anyFail, held, phase, pods, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
   }
 
   /* ---------- Schnellrechner ---------- */

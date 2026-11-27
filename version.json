@@ -1,7 +1,19 @@
 {
-  "version": "1.27.2",
+  "version": "1.28.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.0",
+      "date": "2026-11-27",
+      "items": [
+        "Neues Element „Hochpunkt“: Arizona Vortex aus Einzelteilen – A-Frame- und Gin-Pole-Kopf, Innen- und Außenbeine (Lochraster 15 cm), Füße flach oder Raptor, Hobble-Gurte",
+        "Aufbauten vom Gin Pole (Einbein) über A-Frame, seitliches A-Frame und Easel bis zum gleichschenkligen Dreibein; Kopfhöhe ergibt sich aus Beinteilen, Spreizung und Neigung",
+        "Statik am Kopf: Druckkräfte je Bein, Kräfte in Abspannungen (Verbinden vom Hochpunkt zum Anschlagpunkt), Kipp- und Rutschprüfung, Abspannwinkel",
+        "Bruchlast/Arbeitslast nach Herstellerangabe je Aufbau und Beinlänge, Stückliste mit Abgleich zum Kit, Abschnitt im Bericht",
+        "Ausfallprüfung und Animation: fällt eine Abspannung aus und der Hochpunkt kippt, wird das als Systemversagen gezeigt",
+        "Fünf Vorlagen: Dreibein über Schacht, Easel an der Kante, A-Frame mit Rückabspannung, seitliches A-Frame, Gin Pole"
+      ]
+    },
     {
       "version": "1.27.2",
       "date": "2026-11-27",

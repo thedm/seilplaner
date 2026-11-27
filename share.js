@@ -4,7 +4,7 @@
    Die Tabellen unten sind eingefroren: nur am Ende ergänzen, nie umsortieren, sonst brechen alte Links. */
 (function (root) {
   'use strict';
-  const TYPES = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'end', 'note', 'hazard', 'obstacle'];
+  const TYPES = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'end', 'note', 'hazard', 'obstacle', 'pod'];
   const KINDS = ['rope', 'sling'];
   const KEYS = { name: 'N', model: 'M', fixed: 'F', ratio: 'R', mode: 'O', mbs: 'B', role: 'L', mass: 'G', art: 'A', note: 'Z', pcd: 'P', absorber: 'S', motor: 'W', tackle: 'T', ma: 'X', maReal: 'Y', hasPulley: 'H', w: 'J', h: 'K', r: 'Q', dia: 'D', slack: 'U', color: 'C', color2: 'V', pat: 'E', kAxis: 'I' };
   const ENUM = { // Wertelisten für bestimmte Schlüssel
@@ -15,7 +15,7 @@
   const PM = '\u0002', ptx = t => typeof t !== 'string' ? t : PHRASES.reduce((a, p, i) => a.split(p).join(PM + String.fromCharCode(65 + i)), t.split(PM).join('')), untx = t => typeof t !== 'string' ? t : t.replace(/\u0002([A-Z])/g, (_, c) => PHRASES[c.charCodeAt(0) - 65] || '');
   const SET_DEF = { g: 9.81, factor: 1, sf: 10, grid: 0.2, gridV: 2 };
   const META = { title: 't', kind: 'k', date: 'd', place: 'p', lead: 'l', notes: 'n' };
-  const BOOL = ['fixed', 'pcd', 'absorber', 'motor', 'tackle', 'hasPulley', 'slack', 'failed'];
+  const BOOL = ['fixed', 'pcd', 'absorber', 'motor', 'tackle', 'hasPulley', 'slack', 'failed', 'guy', 'hobble', 'sideGuys'];
   const ROPE_DIA = 11, MARK = '\u0001';
   const inv = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
   const KEYS_INV = inv(KEYS), META_INV = inv(META);

@@ -9,6 +9,10 @@
     nodes, segments
   });
   const AG = 'Taktische Grundvariante nach AGBF-Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Aufl. 2019), Anhang 2 – schematische Darstellung, Werte sind Beispiele. ';
+  const POD = (typeof self !== 'undefined' && self.SRHT_POD) || (typeof window !== 'undefined' && window.SRHT_POD) || (typeof require === 'function' ? require('./pod.js') : null);
+  // Hochpunkt (Arizona Vortex): Kopf so setzen, dass die Füße auf Höhe ground stehen
+  const V = (id, x, ground, o) => { const n = Object.assign({ id, type: 'pod', x, y: 0, model: 'azv', foot: 'flat', hobble: true, dir: 1 }, POD ? POD.CFG[o.cfg || 'tripod'].def : {}, o); n.name = n.name || 'Arizona Vortex – ' + (POD ? POD.CFG[n.cfg].name : ''); if (POD) { n.y = Math.round((ground + POD.geom(n).h) * 100) / 100; const r = POD.rating(n); if (r.mbs) n.mbs = r.mbs; } return n; };
+  const VZ = 'Arizona Vortex aus Einzelteilen (Beine, Köpfe, Füße in den Eigenschaften des Hochpunkts). Beinlängen sind Modellwerte, maßgeblich ist die Gebrauchsanleitung. ';
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
       N('a1', 'anchor', -8, 1.25, { name: 'Anschlag Hauptseil' }),
@@ -297,6 +301,86 @@
       S('z1', 'q', 'hA', { name: 'Zugseil zurück', color: 'd', slack: true }),
       S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'd', slack: true })
     ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Zum Heben und Senken läuft das Hubseil vom Gerät auf Seite A über Umlenkrollen an der Riggingplatte durch eine lose Rolle an der Last und weiter zum Festpunkt auf Seite B. So bleibt die Lasthöhe beim Verfahren konstant (kein ungewolltes Heben/Senken), die Last hängt 2:1 (Hubseil ≈ halbe Last). Gerät hier Maestro S mit Rolle und Rücklaufsperre: Ablassen und Aufziehen ohne Lastübergabe. Parallel dazu läuft ein schlaff mitgeführtes Sicherungsseil (Clutch an Seite A, eigene Umlenkrollen und lose Rolle, Festpunkt Seite B), das beim Versagen des Hubstrangs die Last übernimmt. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
+    'Arizona Vortex · Dreibein über Schacht': () => base('Arizona Vortex – Dreibein über Schacht', [
+      V('p', 0, 0, { cfg: 'tripod', dir: -1, name: 'Vortex Dreibein' }),
+      N('u1', 'pulley', -1.75, 0.2, { name: 'Umlenkrolle am Fuß', fixed: true, mbs: 30 }),
+      N('u2', 'pulley', -1.75, 0.55, { name: 'Umlenkrolle Sicherung', fixed: true, mbs: 30 }),
+      N('d1', 'device', -4.6, 0.4, { name: 'Abseilgerät Petzl Maestro S', model: 'maestroS', fixed: true, mode: 'auto', hasPulley: true }),
+      N('d2', 'device', -4.6, 1.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: true, mode: 'locked' }),
+      N('b1', 'brake', -5.6, 0.1, { name: 'Bremshand' }),
+      N('b2', 'brake', -5.6, 1.1, { name: 'Bremshand Sicherung' }),
+      N('k1', 'karabiner', -0.15, 2.18, { name: 'Umlenkkarabiner Sicherung' }),
+      N('l1', 'person', 0, -7, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -7, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 6.4, h: 10 }),
+      N('o2', 'obstacle', 0.6, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 4, h: 10 }),
+      N('h1', 'hazard', 0, -0.3, { name: 'Schachtöffnung', art: 'Absturzkante', r: 0, note: 'Retter an der Öffnung sichern' })
+    ], [
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
+      S('sk', 'p', 'k1', { kind: 'sling', name: 'Schlinge am Kopf', mbs: 22, slack: true }),
+      S('s4', 'd2', 'u2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s4u', 'u2', 'k1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s5', 'k1', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+    ], VZ + 'Gleichschenkliges Dreibein (je 2 Außen- + 1 Innenbein) über einer Schachtöffnung. Haupt- und Sicherungsseil laufen über den Kopf (Kopfrolle bzw. Karabiner am Kopf) und werden am Fuß des Einzelbeins umgelenkt – so bleibt die Resultierende sicher im Fußdreieck. Füße mit Hobble-Gurten sichern.', { phase: 'lower' }),
+    'Arizona Vortex · Easel-Dreibein an der Kante': () => base('Arizona Vortex – Easel-Dreibein an der Kante', [
+      V('p', 0.25, 0, { cfg: 'easel', dir: 1, tilt: 12, name: 'Vortex Easel' }),
+      N('d1', 'device', -5.4, 0.5, { name: 'Abseilgerät Petzl Maestro S', model: 'maestroS', fixed: true, mode: 'auto', hasPulley: true }),
+      N('b1', 'brake', -4.6, 0.1, { name: 'Bremshand' }),
+      N('l1', 'person', 0.25, -9, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -9, 0, { name: 'Gebäude', art: 'Gebäude', w: 9, h: 11 }),
+      N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Hochpunkt hält das Seil von der Kante fern' })
+    ], [
+      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 30 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+    ], VZ + 'A-Frame-Teil (2 + 1) steht an der Kante und ist leicht über die Kante geneigt, das Easel-Bein (3 + 1) stützt nach hinten ab. Der Kopf liegt über der Kante – das Seil läuft frei, ohne Kantenkontakt. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
+    'Arizona Vortex · A-Frame mit Rückabspannung': () => base('Arizona Vortex – A-Frame über die Kante', [
+      V('p', 0.3, 0, { cfg: 'aframe', dir: 1, tilt: 15, name: 'Vortex A-Frame' }),
+      N('u1', 'pulley', -0.9, 0.15, { name: 'Umlenkrolle am Fuß', fixed: true, mbs: 30 }),
+      N('g1', 'anchor', -6, 0.3, { name: 'Anschlag Abspannung' }),
+      N('d1', 'device', -5.2, 1.0, { name: 'Abseilgerät Petzl Maestro S', model: 'maestroS', fixed: true, mode: 'auto', hasPulley: true }),
+      N('b1', 'brake', -4.4, 0.6, { name: 'Bremshand' }),
+      N('l1', 'person', 0.3, -9, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -9, 0, { name: 'Gebäude', art: 'Gebäude', w: 9, h: 11 }),
+      N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'A-Frame neigt sich über die Kante' })
+    ], [
+      S('g', 'p', 'g1', { kind: 'sling', name: 'Rückabspannung', mbs: 22, guy: true }),
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+    ], VZ + 'Zweibein (je 2 + 1) quer zur Zeichenebene, 15° über die Kante geneigt. Das Hauptseil wird am Fuß umgelenkt, damit die Resultierende vor der Beinachse liegt – die Rückabspannung hält den Kopf. Die Seilkraft muss in der Ebene des Rahmens bleiben. Ggf. seitlich zusätzlich abspannen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
+    'Arizona Vortex · Seitliches A-Frame über Öffnung': () => base('Arizona Vortex – Seitliches A-Frame', [
+      V('p', 0, 0, { cfg: 'sidea', spread: 3, name: 'Vortex seitliches A-Frame' }),
+      N('d1', 'device', -3, 0.3, { name: 'Abseilgerät Petzl Maestro S', model: 'maestroS', fixed: true, mode: 'auto', hasPulley: true }),
+      N('b1', 'brake', -2.3, 0, { name: 'Bremshand' }),
+      N('l1', 'person', 0, -6, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -6, 0, { name: 'Boden', art: 'Sonstiges', w: 5.3, h: 8 }),
+      N('o2', 'obstacle', 0.7, 0, { name: 'Boden', art: 'Sonstiges', w: 5.3, h: 8 })
+    ], [
+      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 30 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+    ], VZ + 'Zweibein in der Zeichenebene über einer Bodenöffnung, beide Seiten quer zur Ebene abgespannt. Die Resultierende muss zwischen den Beinen liegen – das Gerät deshalb nicht zu flach anordnen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
+    'Arizona Vortex · Gin Pole (Einbein) an der Kante': () => base('Arizona Vortex – Gin Pole', [
+      V('p', 0.15, 0, { cfg: 'gin', dir: 1, tilt: 15, name: 'Vortex Gin Pole' }),
+      N('u1', 'pulley', -0.75, 0.15, { name: 'Umlenkrolle am Mastfuß', fixed: true, mbs: 30 }),
+      N('g1', 'anchor', -5, 0.3, { name: 'Anschlag Abspannung' }),
+      N('d1', 'device', -4.8, 1.0, { name: 'Abseilgerät Petzl Maestro S', model: 'maestroS', fixed: true, mode: 'auto', hasPulley: true }),
+      N('b1', 'brake', -4, 0.6, { name: 'Bremshand' }),
+      N('l1', 'person', 0.15, -9, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -9, 0, { name: 'Gebäude', art: 'Gebäude', w: 9, h: 11 }),
+      N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Mastfuß gegen Wegrutschen sichern' })
+    ], [
+      S('g', 'p', 'g1', { kind: 'sling', name: 'Rückabspannung', mbs: 22, guy: true }),
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+    ], VZ + 'Einbein (1 Außen- + 1 Innenbein, Gin-Pole-Kopf), 15° über die Kante geneigt. Hauptseil am Mastfuß umgelenkt, Rückabspannung in der Zeichenebene, zwei weitere Abspannungen seitlich (mind. drei, ideal 120° versetzt). Die Seilkraft soll möglichst in Mastrichtung wirken. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;
