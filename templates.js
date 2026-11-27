@@ -220,7 +220,13 @@
       N('B1', 'anchor', 24, 0, { name: 'Anschlag B Lastseil 1' }),
       N('B2', 'anchor', 24, 0.4, { name: 'Anschlag B Lastseil 2' }),
       N('d', 'device', -1.2, -1.8, { name: 'Hub-/Ablassgerät Petzl Maestro S (am Anschlag A)', model: 'maestroS', hasPulley: true, mode: 'auto', ratio: 20, fixed: true }),
-      N('b', 'brake', -2.2, -2.9, { name: 'Bremshand / Zug (Seite A)' }),
+      N('b', 'brake', -2.6, -1.4, { name: 'Bremshand / Zug (Seite A)' }),
+      N('d2', 'device', -1.2, -3.8, { name: 'Sicherungsgerät CMC Clutch (am Anschlag A)', model: 'clutch', hasPulley: true, mode: 'locked', fixed: true }),
+      N('b2', 'brake', -2.4, -4.9, { name: 'Bremshand Sicherung (Seite A)' }),
+      N('C2', 'anchor', 25.2, -3.8, { name: 'Anschlag B Sicherungsseil (Festpunkt)' }),
+      N('u3', 'pulley', 11.4, -2.75, { name: 'Umlenkrolle Sicherung A' }),
+      N('u4', 'pulley', 12.6, -2.75, { name: 'Umlenkrolle Sicherung B' }),
+      N('lr2', 'pulley', 12.4, -5.6, { name: 'Lose Rolle Sicherung (Last)' }),
       N('C', 'anchor', 25.2, -1.8, { name: 'Anschlag B Hubseil (Festpunkt)' }),
       N('r1', 'pulley', 12, -1.2, { name: 'Laufrolle 1' }),
       N('r2', 'pulley', 12, -0.8, { name: 'Laufrolle 2' }),
@@ -231,12 +237,12 @@
       N('m', 'person', 12.0116, -6.0775, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
       N('hA', 'haul', 2.5, 1.2, { name: 'Zugseil zurück (Seite A)' }),
       N('hB', 'haul', 21.5, 1.2, { name: 'Zugseil vor (Seite B)' }),
-      N('n1', 'note', 6, 3.2, { name: 'Hubseil von A über Riggingplatte und lose Rolle bis B gespannt: beim Verfahren bleibt die Höhe der Last gleich.' })
+      N('n1', 'note', 6, 5, { name: 'Hubseil von A über Riggingplatte und lose Rolle bis B gespannt: beim Verfahren bleibt die Höhe der Last gleich. Sicherungsseil (blau) parallel, schlaff.' })
     ], [
       S('t1', 'A1', 'r1', { name: 'Lastseil 1' }),
       S('t2', 'r1', 'B1', { name: 'Lastseil 1' }),
-      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'b' }),
-      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'b' }),
+      S('t3', 'A2', 'r2', { name: 'Lastseil 2', color: 'c' }),
+      S('t4', 'r2', 'B2', { name: 'Lastseil 2', color: 'c' }),
       S('g1', 'r1', 'q', { kind: 'sling', name: 'Verbindung Rolle 1' }),
       S('g2', 'r2', 'q', { kind: 'sling', name: 'Verbindung Rolle 2' }),
       S('g3', 'q', 'u1', { kind: 'sling', name: 'Verbindung Umlenkrolle A' }),
@@ -247,9 +253,17 @@
       S('h3', 'lr', 'u2', { name: 'Hubseil', color: 'd' }),
       S('h4', 'u2', 'C', { name: 'Hubseil', color: 'd' }),
       S('h5', 'd', 'b', { name: 'Hubseil (Bremsseite)', color: 'd' }),
-      S('z1', 'q', 'hA', { name: 'Zugseil zurück', color: 'c', slack: true }),
-      S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'c', slack: true })
-    ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Zum Heben und Senken läuft das Hubseil vom Gerät auf Seite A über Umlenkrollen an der Riggingplatte durch eine lose Rolle an der Last und weiter zum Festpunkt auf Seite B. So bleibt die Lasthöhe beim Verfahren konstant (kein ungewolltes Heben/Senken), die Last hängt 2:1 (Hubseil ≈ halbe Last). Gerät hier Maestro S mit Rolle und Rücklaufsperre: Ablassen und Aufziehen ohne Lastübergabe. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
+      S('g6', 'q', 'u3', { kind: 'sling', name: 'Verbindung Umlenkrolle Sicherung A' }),
+      S('g7', 'q', 'u4', { kind: 'sling', name: 'Verbindung Umlenkrolle Sicherung B' }),
+      S('g8', 'lr2', 'm', { kind: 'sling', name: 'Gehänge Sicherung' }),
+      S('k1', 'd2', 'u3', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('k2', 'u3', 'lr2', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('k3', 'lr2', 'u4', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('k4', 'u4', 'C2', { name: 'Sicherungsseil', color: 'b', slack: true }),
+      S('k5', 'd2', 'b2', { name: 'Sicherungsseil (eingeholt)', color: 'b', slack: true }),
+      S('z1', 'q', 'hA', { name: 'Zugseil zurück', color: 'd', slack: true }),
+      S('z2', 'q', 'hB', { name: 'Zugseil vor', color: 'd', slack: true })
+    ], AG + 'Zwei horizontal verspannte Lastseile, Zugseile vor und zurück zur Bewegung in beide Richtungen. Zum Heben und Senken läuft das Hubseil vom Gerät auf Seite A über Umlenkrollen an der Riggingplatte durch eine lose Rolle an der Last und weiter zum Festpunkt auf Seite B. So bleibt die Lasthöhe beim Verfahren konstant (kein ungewolltes Heben/Senken), die Last hängt 2:1 (Hubseil ≈ halbe Last). Gerät hier Maestro S mit Rolle und Rücklaufsperre: Ablassen und Aufziehen ohne Lastübergabe. Parallel dazu läuft ein schlaff mitgeführtes Sicherungsseil (Clutch an Seite A, eigene Umlenkrollen und lose Rolle, Festpunkt Seite B), das beim Versagen des Hubstrangs die Last übernimmt. Kräfte: mind. 4 Einsatzkräfte. Hinweis: Bei geringem Durchhang entstehen sehr hohe Seilkräfte.', { phase: 'hold' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;

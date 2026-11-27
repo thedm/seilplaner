@@ -1,7 +1,15 @@
 {
-  "version": "1.14.2",
+  "version": "1.14.3",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.14.3",
+      "date": "2026-11-27",
+      "items": [
+        "Vorlage AGBF 6b: Sicherungsseil ergänzt – CMC Clutch an Seite A, eigene Umlenkrollen an der Riggingplatte und lose Rolle an der Last, Festpunkt Seite B; läuft schlaff mit, Einzelfehler-Prüfung ohne kritische Bestandteile",
+        "Lastseil 2 grün, Zugseile grau, damit Blau eindeutig das Sicherungsseil kennzeichnet"
+      ]
+    },
     {
       "version": "1.14.2",
       "date": "2026-11-27",
