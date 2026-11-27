@@ -376,10 +376,10 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.24.1"></script>
-<script src="sim.js?v=1.24.1"></script>
-<script src="templates.js?v=1.24.1"></script>
-<script src="devices.js?v=1.24.1"></script>
+<script src="solver.js?v=1.24.2"></script>
+<script src="sim.js?v=1.24.2"></script>
+<script src="templates.js?v=1.24.2"></script>
+<script src="devices.js?v=1.24.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -392,11 +392,17 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
 const COLORS = {a: 'var(--rope)', b: 'var(--belay)', c: 'var(--c3)', d: 'var(--c4)', e: '#e0a800', f: '#d0368a', g: 'var(--ink)', h: '#00a3b4'};
 const COLTXT = {a: 'Orange – Hauptseil', b: 'Blau – Sicherung', c: 'Grün', d: 'Grau', e: 'Gelb', f: 'Magenta', g: 'Schwarz / Weiß', h: 'Türkis'};
-const PATS = {'': 'durchgezogen', dash: 'gestrichelt', dashdot: 'Strich-Punkt', double: 'Doppellinie', ring: 'geringelt'};
+const PATS = {'': 'durchgezogen', dash: 'gestrichelt', dashdot: 'Strich-Punkt', double: 'Doppellinie', ring: 'geringelt', twist: 'diagonal gestreift'};
 // Seil als SVG-Linie(n) mit Farbe und Muster zeichnen
 function ropeLine(x1, y1, x2, y2, col, pat, w, extra = '', col2 = null) {
   const L = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
   if (pat === 'double') return `<line ${L} stroke="${col}" stroke-width="${w + 3.5}" stroke-linecap="round" ${extra}/><line ${L} stroke="${col2 || 'var(--bg)'}" stroke-width="${Math.max(1.6, w - 2.2)}" stroke-linecap="round" ${extra}/>`;
+  if (pat === 'twist') { // schräge Streifen entlang des Seils (wie ein geflochtener Mantel)
+    const len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) return '';
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy, ny = ux, hw = (w + 1) / 2, step = Math.max(5, w + 1.5);
+    let d = ''; for (let t = step / 2; t < len; t += step) { const cx = x1 + ux * t, cy = y1 + uy * t; d += `M${(cx - nx * hw - ux * hw).toFixed(1)} ${(cy - ny * hw - uy * hw).toFixed(1)}L${(cx + nx * hw + ux * hw).toFixed(1)} ${(cy + ny * hw + uy * hw).toFixed(1)}`; }
+    return `<line ${L} stroke="${col}" stroke-width="${w + 1}" stroke-linecap="round" ${extra}/><path d="${d}" stroke="${col2 || 'var(--ink)'}" stroke-opacity="${col2 ? 1 : .55}" stroke-width="${Math.max(1.6, w * 0.42)}" ${extra}/>`;
+  }
   if (pat === 'ring') return `<line ${L} stroke="${col}" stroke-width="${w + 1}" stroke-linecap="round" ${extra}/><line ${L} stroke="${col2 || 'var(--ink)'}" stroke-opacity="${col2 ? 1 : .6}" stroke-width="${w + 1}" stroke-dasharray="${col2 ? '4 5' : '2.5 6'}" ${extra}/>`;
   const da = pat === 'dash' ? 'stroke-dasharray="16 7"' : pat === 'dashdot' ? 'stroke-dasharray="16 5 2.5 5"' : '';
   return `${col2 && pat ? `<line ${L} stroke="${col2}" stroke-width="${w}" stroke-linecap="butt" ${extra}/>` : ''}<line ${L} stroke="${col}" stroke-width="${w}" stroke-linecap="${pat ? 'butt' : 'round'}" ${da} ${extra}/>`;
@@ -1469,7 +1475,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.24.1';
+const APP_VERSION = '1.24.2';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

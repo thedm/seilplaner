@@ -1,7 +1,14 @@
 {
-  "version": "1.24.1",
+  "version": "1.24.2",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.24.2",
+      "date": "2026-11-27",
+      "items": [
+        "Neues Seilmuster „diagonal gestreift“ (schräge Streifen wie ein geflochtener Mantel), auch mit Zweitfarbe"
+      ]
+    },
     {
       "version": "1.24.1",
       "date": "2026-11-27",
