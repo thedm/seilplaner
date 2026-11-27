@@ -1,7 +1,14 @@
 {
-  "version": "1.24.0",
+  "version": "1.24.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.24.1",
+      "date": "2026-11-27",
+      "items": [
+        "Seilmuster zweifarbig: im Dialog „Seil gestalten“ eine Zweitfarbe wählen – sie füllt die Lücken bei gestrichelt/Strich-Punkt, bildet die Ringel bzw. die Innenlinie der Doppellinie; „keine“ lässt die Lücken frei. Wird eine Zweitfarbe ohne Muster gewählt, wird automatisch „gestrichelt“ gesetzt"
+      ]
+    },
     {
       "version": "1.24.0",
       "date": "2026-11-27",
