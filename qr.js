@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – eigener QR-Code-Generator (ISO/IEC 18004, Byte-Modus, Fehlerkorrektur L/M/Q/H, Version 1–40).
+/* SRHT Seilplaner – eigener QR-Code-Generator (ISO/IEC 18004, Byte- und Alphanumerik-Modus, Fehlerkorrektur L/M/Q/H, Version 1–40).
    Ohne fremde Bibliotheken oder Online-Dienste; angelehnt an das bekannte Verfahren von Project Nayuki (MIT). */
 (function (root) {
   'use strict';
@@ -22,16 +22,33 @@
   const rsDivisor = deg => { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1; for (let i = 0; i < deg; i++) { for (let j = 0; j < r.length; j++) { r[j] = gfMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = gfMul(root, 0x02); } return r; };
   const rsRemainder = (data, div) => { const r = div.map(() => 0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= gfMul(c, f); }); } return r; };
 
+  const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+  // Text in Segmente teilen: Byte-Modus für den Anfang, Alphanumerik-Modus (5,5 Bit/Zeichen) für ein langes Ende
+  function segments(text) {
+    let k = text.length; while (k > 0 && ALNUM.includes(text[k - 1])) k--;
+    const segs = [];
+    if (text.length - k >= 12) { if (k) segs.push({ mode: 'byte', data: Array.from(new TextEncoder().encode(text.slice(0, k))) }); segs.push({ mode: 'alnum', data: text.slice(k) }); }
+    else segs.push({ mode: 'byte', data: Array.from(new TextEncoder().encode(text)) });
+    return segs;
+  }
+  const countBits = (mode, v) => mode === 'byte' ? (v < 10 ? 8 : 16) : (v < 10 ? 9 : v < 27 ? 11 : 13);
+  const segBits = (sg, v) => 4 + countBits(sg.mode, v) + (sg.mode === 'byte' ? sg.data.length * 8 : Math.floor(sg.data.length / 2) * 11 + (sg.data.length % 2) * 6);
+  const totalBits = (segs, v) => segs.reduce((a, sg) => a + segBits(sg, v), 0);
+
   function encode(text, opt = {}) {
-    const bytes = Array.from(new TextEncoder().encode(text));
+    const segs = opt.byteOnly ? [{ mode: 'byte', data: Array.from(new TextEncoder().encode(text)) }] : segments(text);
     const minE = ECC[opt.ecc || 'M'];
     let ver = 0, e = minE;
-    for (let v = 1; v <= 40; v++) { const cap = dataCodewords(v, minE) * 8, need = 4 + (v < 10 ? 8 : 16) + bytes.length * 8; if (need <= cap) { ver = v; break; } }
+    for (let v = 1; v <= 40; v++) { if (totalBits(segs, v) <= dataCodewords(v, minE) * 8) { ver = v; break; } }
     if (!ver) return null; // zu viele Daten
-    for (let k = minE + 1; k <= 3 && opt.boost !== false; k++) { const need = 4 + (ver < 10 ? 8 : 16) + bytes.length * 8; if (need <= dataCodewords(ver, k) * 8) e = k; }
+    for (let k = minE + 1; k <= 3 && opt.boost !== false; k++) if (totalBits(segs, ver) <= dataCodewords(ver, k) * 8) e = k;
     // Bitstrom
     const bits = []; const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
-    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); for (const b of bytes) put(b, 8);
+    for (const sg of segs) {
+      put(sg.mode === 'byte' ? 4 : 2, 4); put(sg.data.length, countBits(sg.mode, ver));
+      if (sg.mode === 'byte') for (const b of sg.data) put(b, 8);
+      else { const d = sg.data; for (let i = 0; i + 1 < d.length; i += 2) put(ALNUM.indexOf(d[i]) * 45 + ALNUM.indexOf(d[i + 1]), 11); if (d.length % 2) put(ALNUM.indexOf(d[d.length - 1]), 6); }
+    }
     const cap = dataCodewords(ver, e) * 8;
     put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
     for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);

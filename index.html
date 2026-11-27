@@ -391,11 +391,12 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="solver.js?v=1.26.0"></script>
-<script src="sim.js?v=1.26.0"></script>
-<script src="templates.js?v=1.26.0"></script>
-<script src="devices.js?v=1.26.0"></script>
-<script src="qr.js?v=1.26.0"></script>
+<script src="solver.js?v=1.27.0"></script>
+<script src="sim.js?v=1.27.0"></script>
+<script src="templates.js?v=1.27.0"></script>
+<script src="devices.js?v=1.27.0"></script>
+<script src="qr.js?v=1.27.0"></script>
+<script src="share.js?v=1.27.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1534,7 +1535,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1577,15 +1578,26 @@ const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s +
 const unb64u = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 async function pipeBytes(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
 function shareData() { const c = JSON.parse(JSON.stringify(sc)); delete c.id; if (!$('#shareNotes').checked && c.meta) c.meta.notes = ''; return c; }
+const catName = o => { const m = devModel(o); return m && m.name; };
 async function packSc() {
-  const raw = new TextEncoder().encode(JSON.stringify(shareData()));
-  if (typeof CompressionStream === 'function') { try { return 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch (e) {} }
-  return 'j' + b64u(raw);
+  const SH = window.SRHT_SHARE, data = shareData();
+  if (SH) {
+    const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
+    if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
+    return 'B' + SH.enc41(raw) + '0';
+  }
+  return 'j' + b64u(new TextEncoder().encode(JSON.stringify(data)));
 }
 async function unpackSc(t) {
-  let u = unb64u(t.slice(1));
-  if (t[0] === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
-  else if (t[0] !== 'j') throw new Error('Unbekanntes Link-Format');
+  const SH = window.SRHT_SHARE, f = t[0];
+  if (f === 'C' || f === 'B') { // kompaktes Format (Basis 41, letztes Zeichen = Abschluss)
+    let u = SH.dec41(t.slice(1, -1));
+    if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
+    return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
+  }
+  let u = unb64u(t.slice(1)); // älteres Format (v1.27.0): Base64url
+  if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
+  else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
 }
 const shareBase = () => location.origin + location.pathname;
@@ -1617,7 +1629,7 @@ $('#sharePng').onclick = () => {
   cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname().replace(/\.srht\.json$/, '') + '_qr.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
 };
 async function importFromHash() {
-  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)$/); if (!m) return false;
+  const m = location.hash.match(/^#s=([A-Za-z0-9_*+.:-]+)$/); if (!m) return false;
   history.replaceState(null, '', location.pathname + location.search + '#plan');
   try {
     const s = await unpackSc(m[1]); if (!Array.isArray(s.nodes) || !Array.isArray(s.segments)) throw new Error('Kein gültiges System');

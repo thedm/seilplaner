@@ -1,7 +1,16 @@
 {
-  "version": "1.26.0",
+  "version": "1.27.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.27.0",
+      "date": "2026-11-27",
+      "items": [
+        "Teilen-Links deutlich stärker komprimiert: kompaktes Format mit Kurzschlüsseln, Indizes statt IDs, Wörterbuch für häufige Bezeichnungen und Gerätenamen aus dem Katalog",
+        "QR-Code nutzt für die Daten den Alphanumerik-Modus (5,5 statt 8 Bit je Zeichen) – Codes sind etwa halb so groß und leichter zu scannen",
+        "Links aus Version 1.26.0 bleiben lesbar"
+      ]
+    },
     {
       "version": "1.26.0",
       "date": "2026-11-27",

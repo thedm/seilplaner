@@ -1,6 +1,6 @@
 /* SRHT Seilplaner – Offline-Cache */
-const CACHE = 'srht-1.26.0';
-const CORE = ['./', './index.html', './solver.js', './sim.js', './templates.js', './devices.js', './qr.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
+const CACHE = 'srht-1.27.0';
+const CORE = ['./', './index.html', './solver.js', './sim.js', './templates.js', './devices.js', './qr.js', './share.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
