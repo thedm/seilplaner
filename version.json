@@ -1,7 +1,14 @@
 {
-  "version": "1.17.1",
+  "version": "1.18.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.18.0",
+      "date": "2026-11-27",
+      "items": [
+        "Darkmode: Schalter in der Kopfzeile (Automatisch nach Systemeinstellung / Hell / Dunkel), Auswahl wird gespeichert; Druck/PDF des Berichts immer hell"
+      ]
+    },
     {
       "version": "1.17.1",
       "date": "2026-11-27",
