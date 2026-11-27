@@ -33,6 +33,9 @@ h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:70
 header{background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:8px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:22px;letter-spacing:.2px;white-space:nowrap}
 .brand svg{flex:none}
+.ver{position:relative;background:#2a3036;color:#c9ced3;border:0;border-radius:12px;padding:4px 10px;font-size:13px;font-weight:600;min-height:32px;white-space:nowrap}
+.ver:hover{color:#fff}.ver.new::after{content:'';position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--top)}
+.cl h3{font-size:19px!important;display:flex;gap:8px;align-items:baseline}.cl h3 small{font-family:Barlow;font-weight:500;color:var(--mute);font-size:13px}
 #scTitle{background:transparent;border:1px solid transparent;color:#fff;border-radius:6px;padding:6px 8px;font-size:16px;flex:1 1 140px;max-width:340px}
 #scTitle:hover,#scTitle:focus{border-color:#3a4148}
 nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
@@ -136,16 +139,16 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #dlg{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:20;padding:16px}
 #dlg.on{display:grid}
 #dlg .box{background:var(--bg);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px}
-#legal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
-#legal.on{display:grid}
-#legal .box{background:var(--bg);border-radius:14px;max-width:640px;width:100%;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px #0006}
-#legal .head{background:var(--top);color:#fff;padding:16px 20px;display:flex;gap:12px;align-items:center}
-#legal .head h2{font-size:26px}
-#legal .body{overflow-y:auto;padding:16px 20px;font-size:15px}
-#legal .body h3{font-size:20px;margin:14px 0 6px}
-#legal .body ul{padding-left:20px;margin:6px 0}
-#legal .body li{margin:4px 0}
-#legal .foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
+.modal.on{display:grid}
+.modal .box{background:var(--bg);border-radius:14px;max-width:640px;width:100%;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px #0006}
+.modal .head{background:var(--top);color:#fff;padding:16px 20px;display:flex;gap:12px;align-items:center}
+.modal .head h2{font-size:26px}
+.modal .body{overflow-y:auto;padding:16px 20px;font-size:15px}
+.modal .body h3{font-size:20px;margin:14px 0 6px}
+.modal .body ul{padding-left:20px;margin:6px 0}
+.modal .body li{margin:4px 0}
+.modal .foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;display:none;z-index:30}
 @media(max-width:900px){
  #v-plan.on{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
@@ -173,6 +176,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <body>
 <header>
  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><circle cx="15" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="11" r="1.8" fill="#fff"/><path d="M9 11v14M21 11v8" stroke="#fff" stroke-width="2.6"/><rect x="17.5" y="19" width="7" height="6" rx="1.5" fill="#fff"/></svg><span>SRHT Seilplaner</span></div>
+ <button class="ver" id="verBtn" title="Auf neue Version prüfen"></button>
  <input id="scTitle" type="text" aria-label="Titel des Szenarios">
  <nav aria-label="Bereiche">
   <a href="#plan" data-v="plan">Plan</a><a href="#rechner" data-v="rechner">Rechner</a><a href="#szenarien" data-v="szenarien">Szenarien</a><a href="#bericht" data-v="bericht">Bericht</a>
@@ -290,7 +294,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <section id="v-bericht" class="view scrollv"><div class="report" id="report"></div></section>
 </main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><p id="dlgTxt" style="margin:0"></p><div class="btns"><button class="btn pri" id="dlgOk">OK</button><button class="btn" id="dlgNo">Abbrechen</button></div></div></div>
-<div id="legal" role="dialog" aria-modal="true" aria-labelledby="legalTitle"><div class="box">
+<div id="legal" class="modal" role="dialog" aria-modal="true" aria-labelledby="legalTitle"><div class="box">
  <div class="head"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><path d="M15 7v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="22" r="2" fill="#fff"/></svg><h2 id="legalTitle">Wichtige Hinweise</h2></div>
  <div class="body">
   <h3>Haftungsausschluss</h3>
@@ -309,6 +313,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   </ul>
  </div>
  <div class="foot"><label class="check" style="min-height:44px"><input type="checkbox" id="legalSkip"> beim nächsten Start nicht mehr anzeigen</label><button class="btn pri" id="legalOk">Verstanden</button></div>
+</div></div>
+<div id="upd" class="modal" role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="box">
+ <div class="head"><h2 id="updTitle">Neue Version verfügbar</h2></div>
+ <div class="body cl" id="updBody"></div>
+ <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
 <script src="solver.js"></script>
@@ -1009,6 +1018,36 @@ function renderReport() {
 /* ---------- Hilfen ---------- */
 let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => el.style.display = 'none', 2600); }
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
+
+/* ---------- Version und Aktualisierung ---------- */
+const APP_VERSION = '1.9.0';
+const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+$('#verBtn').textContent = 'v' + APP_VERSION;
+async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function checkUpdate(silent) {
+  if (!silent) { $('#verBtn').textContent = 'prüfe …'; }
+  try {
+    const v = await fetchVersion();
+    const newer = vcmp(v.version, APP_VERSION) > 0;
+    $('#verBtn').classList.toggle('new', newer);
+    if (silent) return;
+    if (!newer) { toast(`Version ${APP_VERSION} ist aktuell`); return; }
+    const items = (v.changelog || []).filter(c => vcmp(c.version, APP_VERSION) > 0);
+    $('#updTitle').textContent = `Neue Version ${v.version} verfügbar`;
+    $('#updBody').innerHTML = `<p style="margin:0 0 6px">Installiert ist Version ${esc(APP_VERSION)}. Änderungen seitdem:</p>` + items.map(c => `<h3>${esc(c.version)}<small>${esc(c.date ? new Date(c.date).toLocaleDateString('de-DE') : '')}</small></h3><ul>${(c.items || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('') + '<p class="muted" style="margin-top:12px">Deine Szenarien bleiben beim Aktualisieren erhalten.</p>';
+    $('#upd').classList.add('on'); setTimeout(() => $('#updNow').focus(), 50);
+  } catch (e) { if (!silent) toast('Prüfung nicht möglich – keine Verbindung?'); }
+  finally { $('#verBtn').textContent = 'v' + APP_VERSION; }
+}
+$('#verBtn').onclick = () => checkUpdate(false);
+$('#updLater').onclick = () => $('#upd').classList.remove('on');
+$('#updNow').onclick = async () => {
+  $('#updNow').textContent = 'Aktualisiere …'; persist();
+  try { const regs = navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? await navigator.serviceWorker.getRegistrations() : []; await Promise.all(regs.map(r => r.update().catch(() => {}))); } catch (e) {}
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+  location.reload();
+};
+setTimeout(() => { if (navigator.onLine !== false) checkUpdate(true); }, 1500);
 
 /* ---------- Rechtliche Hinweise ---------- */
 const LEGAL_V = 'v1';

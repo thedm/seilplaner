@@ -9,6 +9,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 - solver.js – Statik-Löser und Schnellrechner
 - devices.js – Gerätekatalog (Herstellerangaben)
 - templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn)
+- version.json – aktuelle Version und Changelog
 - manifest.json, sw.js, icon-*.png – PWA (Installation, Offline-Betrieb)
 
 ## Installation als PWA
@@ -31,6 +32,7 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Szenario-Modus Halten / Ablassen / Aufziehen: Geräte mit Betriebsart „automatisch“ folgen dem Modus
   (Halten = blockiert, Ablassen = Bremshand, Aufziehen = Rolle bzw. Rücklaufsperre); im Modus Halten ist die
   Zugmannschaft entlastet und Rollen mit Rücklaufsperre halten die Last. Entlastete Stränge werden gestrichelt.
+- Versionsnummer in der Kopfzeile mit Update-Prüfung und Changelog.
 - Hinweisfenster beim Start: Haftungsausschluss sowie Marken- und Urheberrechte der Hersteller (abschaltbar, jederzeit über „Hinweise“ erreichbar).
 - Ausklappbare Legende der Seile (Farbe, Ø, Abschnitte, Länge, max. Kraft); Seiltabelle im Bericht.
 - Seil-Ø gilt für das ganze zusammenhängende Seil (Abschnitte gleicher Farbe über Rollen, Karabiner, Klemmen, Geräte).
@@ -40,6 +42,11 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
   Seile oder Personen im Gefahrenbereich und Seile durch Hindernisse werden gemeldet.
   Eine eingetragene Maßnahme stuft die Warnung zum Hinweis herab.
 - Schnellrechner, Szenarien mit Export/Import, druckbarer Bericht
+
+## Versionen
+Die Versionsnummer steht in `index.html` (`APP_VERSION`), in `version.json` (aktuelle Version + Changelog) und im
+Cache-Namen in `sw.js`. Bei jedem Release alle drei erhöhen und einen Eintrag im Changelog ergänzen.
+Ein Klick auf die Versionsnummer in der Kopfzeile prüft `version.json` und bietet die Aktualisierung an.
 
 ## Rechenmodell
 Ebene Seitenansicht, statisch. Seile/Schlingen sind reine Zugglieder. Ein Seil, das über
