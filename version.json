@@ -1,7 +1,14 @@
 {
-  "version": "1.42.0",
+  "version": "1.42.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.42.1",
+      "date": "2026-11-28",
+      "items": [
+        "Die Elemente einer Kategorie erscheinen senkrecht direkt über dem angetippten Kategorieknopf."
+      ]
+    },
     {
       "version": "1.42.0",
       "date": "2026-11-28",

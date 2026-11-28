@@ -62,9 +62,10 @@ main{min-height:0;position:relative}
 .pal svg{width:34px;height:30px}
 .pal.cat{position:relative;min-width:60px;max-width:84px;min-height:54px;padding:4px 5px 3px;font-size:12px;line-height:1.1;text-align:center;white-space:normal}.pal.cat svg{width:28px;height:24px}.pal.cat .caret{position:absolute;top:3px;right:5px;font-size:10px;color:var(--mute)}
 .pal.cat[aria-expanded=true]{border-color:var(--acc);background:var(--grid2)}
-.palSub{position:absolute;left:66px;right:auto;max-width:calc(100% - 76px);bottom:76px;display:none;gap:6px;overflow-x:auto;padding:6px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #0003}
+.palSub{position:absolute;left:0;bottom:76px;display:none;flex-direction:column;gap:6px;max-height:calc(100% - 100px);overflow-y:auto;padding:6px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #0003}
 .palSub.on{display:flex}
-.palSub .subT{flex:none;align-self:center;font-size:12px;font-weight:700;color:var(--mute);writing-mode:vertical-rl;transform:rotate(180deg);padding:0 2px}
+.palSub .subT{flex:none;font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:0 2px 2px}
+.palSub .pal{min-width:84px}
 .connbar{grid-column:1;grid-row:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
 .connbar .chip{min-height:40px;box-shadow:none}
 .chip{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px #0002}
@@ -199,7 +200,6 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .tools .tb{flex:none;width:max(26px,min(46px,calc((100% - 36px) / 10)));height:auto;aspect-ratio:1}
  .tools .tb svg{width:max(17px,min(22px,62%));height:auto}
  .palette{left:10px}
- .palSub{left:10px;max-width:calc(100% - 20px)}
  .scale{top:auto;bottom:86px}
  .phase{top:auto;bottom:118px;right:10px}
  .legend{top:64px;right:10px;max-width:calc(100% - 20px)}
@@ -238,7 +238,6 @@ body.fs .sheetHead{display:none!important}
 body.fs .fsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
 body.fs .fsHead .btn{min-height:40px;min-width:44px;padding:4px 10px}
 body.fs.info .fsShade{display:block;position:fixed;inset:0;z-index:24;background:#0003}
-body.fs .palSub{max-width:100%}
 body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));border-radius:0}
 @media(prefers-reduced-motion:reduce){body.fs #panel{transition:none}}
 @media print{:root{color-scheme:light!important}header,nav,.btns,.noprint{display:none!important}body{overflow:visible;display:block;height:auto}.view{position:static}.view:not(#v-bericht){display:none!important}#v-bericht{display:block!important}.scrollv{overflow:visible}}
@@ -470,14 +469,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.42.0"></script>
-<script src="dlk.js?v=1.42.0"></script>
-<script src="solver.js?v=1.42.0"></script>
-<script src="sim.js?v=1.42.0"></script>
-<script src="templates.js?v=1.42.0"></script>
-<script src="devices.js?v=1.42.0"></script>
-<script src="qr.js?v=1.42.0"></script>
-<script src="share.js?v=1.42.0"></script>
+<script src="pod.js?v=1.42.1"></script>
+<script src="dlk.js?v=1.42.1"></script>
+<script src="solver.js?v=1.42.1"></script>
+<script src="sim.js?v=1.42.1"></script>
+<script src="templates.js?v=1.42.1"></script>
+<script src="devices.js?v=1.42.1"></script>
+<script src="qr.js?v=1.42.1"></script>
+<script src="share.js?v=1.42.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1190,6 +1189,13 @@ function palShow(k) {
   document.querySelectorAll('.pal.cat').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.cat === k)));
   if (!c) { box.classList.remove('on'); box.innerHTML = ''; return; }
   box.innerHTML = `<span class="subT">${esc(c[1].replace(/\u00ad/g, ''))}</span>` + c[2].map(palBtn).join(''); box.classList.add('on');
+  // senkrecht direkt über dem Kategorieknopf
+  const btn = document.querySelector(`.pal.cat[data-cat="${k}"]`), par = box.offsetParent || box.parentElement;
+  if (btn && par) {
+    const pr = par.getBoundingClientRect(), br = btn.getBoundingClientRect(), w = box.offsetWidth;
+    const left = Math.max(4, Math.min(pr.width - w - 4, br.left - pr.left + br.width / 2 - w / 2));
+    box.style.left = left + 'px'; box.style.bottom = (pr.bottom - br.top + 6) + 'px';
+  }
   box.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(tool === 'place:' + b.dataset.t)));
 }
 function setTool(t) {
@@ -1205,6 +1211,8 @@ function setTool(t) {
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
+$('#palette').addEventListener('scroll', () => { if (palOpen) palShow(palOpen); }, {passive: true});
+addEventListener('resize', () => { if (palOpen) palShow(palOpen); });
 $('#palette').addEventListener('click', e => { const b = e.target.closest('.pal.cat'); if (b) palShow(palOpen === b.dataset.cat ? null : b.dataset.cat); });
 $('#palSub').addEventListener('click', e => { const b = e.target.closest('.pal[data-t]'); if (!b) return; setTool(tool === 'place:' + b.dataset.t ? 'select' : 'place:' + b.dataset.t); palShow(null); });
 document.addEventListener('pointerdown', e => { if (palOpen && !e.target.closest('#palSub') && !e.target.closest('#palette')) palShow(null); });
@@ -2206,7 +2214,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.42.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2372,7 +2380,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.42.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.42.1): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
