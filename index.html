@@ -423,13 +423,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.30.1"></script>
-<script src="solver.js?v=1.30.1"></script>
-<script src="sim.js?v=1.30.1"></script>
-<script src="templates.js?v=1.30.1"></script>
-<script src="devices.js?v=1.30.1"></script>
-<script src="qr.js?v=1.30.1"></script>
-<script src="share.js?v=1.30.1"></script>
+<script src="pod.js?v=1.30.2"></script>
+<script src="solver.js?v=1.30.2"></script>
+<script src="sim.js?v=1.30.2"></script>
+<script src="templates.js?v=1.30.2"></script>
+<script src="devices.js?v=1.30.2"></script>
+<script src="qr.js?v=1.30.2"></script>
+<script src="share.js?v=1.30.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1017,8 +1017,15 @@ function delSel() {
     const id = sel.n, n = sc.nodes.find(x => x.id === id), ropes = sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id));
     let merged = null;
     // Element auf einem durchlaufenden Seil: die beiden Seilstücke wieder zu einem Seil verbinden
-    if (n && (SPLIT.has(n.type) || n.type === 'pod') && ropes.length === 2) {
-      const [s1, s2] = ropes, o1 = s1.a === id ? s1.b : s1.a, o2 = s2.a === id ? s2.b : s2.a;
+    // durchlaufendes Seil bestimmen: genau zwei Seilstücke, sonst das eindeutige Paar gleicher Farbe (z. B. Schmetterling mit Seil in der Schlaufe)
+    let pair = ropes.length === 2 ? ropes : null;
+    if (!pair && ropes.length > 2) { const key = x => (x.color || 'a') + '|' + (x.name || ''), groups = {}; for (const x of ropes) (groups[key(x)] = groups[key(x)] || []).push(x); let c = Object.values(groups).filter(g => g.length === 2); if (c.length !== 1) { const byCol = {}; for (const x of ropes) (byCol[x.color || 'a'] = byCol[x.color || 'a'] || []).push(x); c = Object.values(byCol).filter(g => g.length === 2); } if (c.length === 1) pair = c[0];
+      else { // Fallback: das Paar, das am geradesten durch den Knoten läuft
+        const dir = x => { const o = sc.nodes.find(q => q.id === (x.a === id ? x.b : x.a)); const dx = o.x - n.x, dy = o.y - n.y, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+        let best = null, bv = -2; for (let i = 0; i < ropes.length; i++) for (let j = i + 1; j < ropes.length; j++) { const [a1, b1] = dir(ropes[i]), [a2, b2] = dir(ropes[j]), v = -(a1 * a2 + b1 * b2); if (v > bv) { bv = v; best = [ropes[i], ropes[j]]; } }
+        if (best && bv > 0.5) pair = best; } }
+    if (n && (SPLIT.has(n.type) || n.type === 'pod') && pair) {
+      const [s1, s2] = pair, o1 = s1.a === id ? s1.b : s1.a, o2 = s2.a === id ? s2.b : s2.a;
       if (o1 !== o2) {
         merged = Object.assign({}, s1, s1.a === id ? {a: o2} : {b: o2}); delete merged.lo; delete merged.fshow;
         if (s1.slack !== s2.slack) merged.slack = !!(s1.slack && s2.slack) || undefined;
@@ -1721,7 +1728,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.30.1';
+const APP_VERSION = '1.30.2';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1813,7 +1820,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.30.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.30.2): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
