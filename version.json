@@ -1,7 +1,18 @@
 {
-  "version": "1.38.0",
+  "version": "1.39.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.39.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neu: THW Einsatzgerüstsystem (EGS). Alle Einzelteile in der Gerätedatenbank (Stiele, Riegel, Diagonalen, Beläge, Fuß- und Kopfteile, Kupplungen, Sicherungen – mit Länge und Gewicht).",
+        "EGS-Hochpunkt (Palette „EGS (THW)“): Standardaufbauten Dreibock (3 × 3 m), Dreibock aus Bausatz 1, Dreibock niedrig (3 × 2 m) und Mastkran (abgespannt); Stiellänge je Bein und Spindelauszug einstellbar, Stückliste automatisch.",
+        "Statik wie bei den Hochpunkten (Beinkräfte, Kippen, Abspannung); Prüfung gegen die zulässige Last von 3 kN für Konstruktionen des Bausatzes 1.",
+        "EGS-Anschlagpunkte: Anschlagrahmen, Lastarm und Einspann-Ausleger (je 3 kN) über die Gerätedatenbank.",
+        "Neue Vorlagen im Ordner „THW Einsatzgerüstsystem (EGS)“: Dreibock über einem Schacht, Mastkran über eine Kante, Anschlagrahmen am Fenster."
+      ]
+    },
     {
       "version": "1.38.0",
       "date": "2026-11-28",

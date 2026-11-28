@@ -342,7 +342,9 @@
         else if (t > 0) { const l = Math.hypot(n.x - o.x, n.y - o.y) || 1, r0 = reaction.get(o.id) || [0, 0]; const r1 = [r0[0] + (n.x - o.x) / l * t, r0[1] + (n.y - o.y) / l * t]; reaction.set(o.id, r1); nodeLoad.set(o.id, Math.hypot(r1[0], r1[1])); }
       }
       for (const m of st.msgs) warnings.push(Object.assign({ lvl: m.lvl, node: m.guy ? undefined : n.id, seg: m.guy, msg: `${label(n)}: ${m.msg}` }, m.kind ? { kind: m.kind === 'tip' ? 'tip' : m.kind } : {}));
-      if (rt.err) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ${rt.err} – keine Bruchlast hinterlegt.` });
+      if (rt.warn) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ${rt.warn}.` });
+      if (rt.wll) { const F = nodeLoad.get(n.id) || 0, kN = v => (v / 1000).toFixed(1).replace('.', ','); if (F > rt.wll * 1000) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: Kraft am Kopf ${kN(F)} kN über der zulässigen Last von ${String(rt.wll).replace('.', ',')} kN (${rt.cert}).` }); else if (F > rt.wll * 900) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Kraft am Kopf ${kN(F)} kN – über 90 % der zulässigen Last von ${String(rt.wll).replace('.', ',')} kN.` }); }
+      else if (rt.err) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ${rt.err} – keine Bruchlast hinterlegt.` });
       else if (rt.mbs && (nodeLoad.get(n.id) || 0) > rt.mbs * 250) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: Kraft am Kopf ${(nodeLoad.get(n.id) / 1000).toFixed(1).replace('.', ',')} kN über der Arbeitslast WLL ${(rt.mbs / 4).toFixed(1).replace('.', ',')} kN (MBS ${rt.mbs} kN / 4).` });
     }
     let brake = 0;

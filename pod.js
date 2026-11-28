@@ -22,6 +22,49 @@
     // Hersteller-Freigaben (MBS am Anschlagpunkt des Kopfes, WLL = MBS/4)
     ratings: 'Dreibein gleichschenklig: 36 kN bis 2 Außen- + 1 Innenbein (5 Löcher sichtbar, 241 cm), 22 kN bis 3 + 1 (320 cm). A-Frame: 36 kN bis 2 + 1 (4 Löcher, 241 cm), 22 kN bis 3 + 1 (3 Löcher, 305 cm). Gin Pole: 22 kN bis 1 + 1 (4 Löcher, 185 cm). Easel: A-Frame-Teil max. 2 + 1, Easel-Bein max. 3 + 1 (NFPA G, 36 kN). EN 795:2012 Typ B und CEN/TS 16415 (max. 2 Personen) nur Dreibein gleichschenklig.'
   };
+  // THW Einsatzgerüstsystem (EGS): Modulgerüst (Layher Allround / plettac), Rohr Ø 48,3 mm, Lochscheiben im Raster 50 cm.
+  // Einzelteile nach THWiki-Bauteilliste (Länge, Gewicht); Konstruktionen des Bausatzes 1 sind bis 3 kN belastbar.
+  const EGS = {
+    id: 'egs', name: 'THW Einsatzgerüstsystem (EGS)', maker: 'THW (Layher / plettac)',
+    src: 'https://thwiki.org/t=Kategorie:Einsatz-Ger%C3%BCstsystem_(Bauteile)',
+    parts: [
+      { id: 'st100', name: 'Vertikalstiel mit angeschraubtem Rohrverbinder 1 m', len: 100, kg: 6.1, grp: 'Stiele', note: 'Stahlrohr Ø 48,3 mm, feuerverzinkt, Lochscheiben im Abstand von 50 cm (8 Anschlüsse je Scheibe)' },
+      { id: 'st150', name: 'Vertikalstiel mit angeschraubtem Rohrverbinder 1,5 m', len: 150, kg: 8.2, grp: 'Stiele' },
+      { id: 'st200', name: 'Vertikalstiel mit angeschraubtem Rohrverbinder 2 m', len: 200, kg: 10.3, grp: 'Stiele' },
+      { id: 'st300', name: 'Vertikalstiel mit angeschraubtem Rohrverbinder 3 m', len: 300, kg: 14.6, grp: 'Stiele' },
+      { id: 'anf', name: 'Anfangsstück', len: 33, kg: 2.1, grp: 'Stiele' },
+      { id: 'r100', name: 'Riegel 1 m', len: 100, kg: 4.1, grp: 'Riegel und Diagonalen', note: 'Kopfstücke aus Temperguss – Geländer, Aussteifung oder Auflageriegel' },
+      { id: 'r200', name: 'Riegel 2 m', len: 200, kg: 7.5, grp: 'Riegel und Diagonalen' },
+      { id: 'r300', name: 'Riegel 3 m', len: 300, kg: 10.9, grp: 'Riegel und Diagonalen' },
+      { id: 'dr200', name: 'Doppelrohrriegel 2 m', len: 200, kg: 12.4, grp: 'Riegel und Diagonalen', note: 'deutlich höhere vertikale Belastbarkeit als ein Riegel' },
+      { id: 'vd100', name: 'Vertikal-Diagonale 1 m (Feldhöhe 2 m)', len: 100, kg: 8.2, grp: 'Riegel und Diagonalen' },
+      { id: 'vd200', name: 'Vertikal-Diagonale 2 m (Feldhöhe 2 m)', len: 200, kg: 9.9, grp: 'Riegel und Diagonalen' },
+      { id: 'vd300', name: 'Vertikal-Diagonale 3 m (Feldhöhe 2 m)', len: 300, kg: 12.1, grp: 'Riegel und Diagonalen' },
+      { id: 'sb32', name: 'Stahlboden 32 (3 m)', len: 300, kg: 21.9, grp: 'Beläge' },
+      { id: 'sb24', name: 'Stahlboden 24 (3 m)', len: 300, kg: 22.3, grp: 'Beläge' },
+      { id: 'sb19', name: 'Stahlboden 19 (3 m)', len: 300, kg: 18.2, grp: 'Beläge' },
+      { id: 'bb300', name: 'Bordbrett für Rundrohrauflage 3 m', len: 300, kg: 6.0, grp: 'Beläge' },
+      { id: 'bb200', name: 'Bordbrett für Rundrohrauflage 2 m', len: 200, kg: 4.1, grp: 'Beläge' },
+      { id: 'gf40', name: 'Gewindefußplatte 0,4 m', len: 40, kg: 2.9, grp: 'Fuß und Kopf' },
+      { id: 'gf60', name: 'Gewindefußplatte 0,6 m', len: 60, kg: 3.6, grp: 'Fuß und Kopf' },
+      { id: 'gfs', name: 'Gewindefußplatte schwenkbar (Lastspindel 60 schwenkbar)', len: 60, kg: 6.1, grp: 'Fuß und Kopf', note: 'Fuß für Dreibock und Mastkran' },
+      { id: 'fpa', name: 'Fußplattenadapter', len: 45, kg: 1.5, grp: 'Fuß und Kopf' },
+      { id: 'fpk', name: 'Fußplattenkonsole', len: 60, kg: 4, grp: 'Fuß und Kopf' },
+      { id: 'roll', name: 'Fahrrolle', len: 75, kg: 8.0, grp: 'Fuß und Kopf' },
+      { id: 'kopf', name: 'Kopfplatte', len: 20, kg: 2.5, grp: 'Fuß und Kopf' },
+      { id: 'dbk', name: 'Dreibockkopfteil', len: 25, kg: 6.8, grp: 'Fuß und Kopf', note: 'Kopf für Dreibock und Mastkran (drei Rohrstutzen)' },
+      { id: 'ering', name: 'Einsteckring', len: 15, kg: 0.9, grp: 'Fuß und Kopf', note: 'im dritten Stutzen des Dreibockkopfteils – Anschlagpunkt am Mastkran' },
+      { id: 'kn', name: 'Gerüstkupplung Normal (Ø 48,3 mm)', len: 4.8, kg: 1.1, grp: 'Verbindungsmittel' },
+      { id: 'kd', name: 'Gerüstkupplung drehbar (Ø 48,3 mm)', len: 4.8, kg: 1.2, grp: 'Verbindungsmittel' },
+      { id: 'fst', name: 'Federstecker', len: 4.8, kg: 0.1, grp: 'Verbindungsmittel' },
+      { id: 'sis', name: 'Sicherungsschraube', grp: 'Verbindungsmittel' },
+      { id: 'dbs', name: 'Dreibocksicherung (Kette)', grp: 'Verbindungsmittel', note: 'verhindert das Auseinanderrutschen der Füße' },
+      { id: 'sch', name: 'Schäkel 3 t', grp: 'Verbindungsmittel' }
+    ],
+    stiel: { 2: [['st200', 1]], 2.5: [['st150', 1], ['st100', 1]], 3: [['st300', 1]], 3.5: [['st200', 1], ['st150', 1]], 4: [['st300', 1], ['st100', 1]], 4.5: [['st300', 1], ['st150', 1]], 5: [['st300', 1], ['st200', 1]], 6: [['st300', 2]] },
+    ratings: 'Konstruktionen des Bausatzes 1 (Dreibock, Mastkran, Lastarm, Anschlagrahmen) sind bis 3 kN belastbar; Dreibock im senkrechten Zug 3 kN.'
+  };
+  const EGS_NAME = { tripod: 'Dreibock', aframe: 'Mastkran (Zweibein, abgespannt)' };
   const CFG = {
     tripod: { name: 'Dreibein (gleichschenklig)', heads: ['afh', 'gph'], legs: 3, def: { aOut: 2, aHoles: 5, spread: 2.6, tilt: 0 } },
     easel: { name: 'Easel-Dreibein (A-Frame + Easel-Bein)', heads: ['afh', 'gph'], legs: 3, def: { aOut: 2, aHoles: 4, eOut: 3, eHoles: 3, spread: 1.8, tilt: 0 } },
@@ -31,14 +74,17 @@
   };
   const LEG0 = 0.27, OUTER = 0.95, HOLE = 0.15;
   const legLen = (nOut, holes) => LEG0 + OUTER * (+nOut || 0) + HOLE * (+holes || 0);
+  const isEgs = n => n && n.model === 'egs';
+  // EGS-Bein: Dreibockkopfteil (Modellwert 0,2 m) + Vertikalstiele + Gewindefußplatte schwenkbar (Platte 0,05 m + Spindelauszug)
+  const egsLeg = p => 0.2 + (+p.stiel || 3) + 0.05 + Math.max(0.05, Math.min(0.4, +p.spin || 0.2));
   const deg = a => a * Math.PI / 180;
   const num = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v;
-  const DEF = { cfg: 'tripod', dir: 1, aOut: 2, aHoles: 5, eOut: 3, eHoles: 3, spread: 2.6, tilt: 0, foot: 'flat', hobble: true, sideGuys: true };
+  const DEF = { cfg: 'tripod', dir: 1, aOut: 2, aHoles: 5, eOut: 3, eHoles: 3, spread: 2.6, tilt: 0, foot: 'flat', hobble: true, sideGuys: true, stiel: 3, spin: 0.2 };
   const par = n => { const c = CFG[n.cfg] ? n.cfg : 'tripod', D = Object.assign({}, DEF, CFG[c].def, { cfg: c }), o = {}; for (const k in D) o[k] = n[k] === undefined || n[k] === '' ? D[k] : n[k]; o.cfg = c; o.dir = +o.dir < 0 ? -1 : 1; return o; };
 
   // Geometrie: Füße relativ zum Kopf (x vorn = dir, y nach oben, z quer)
   function geom(n) {
-    const p = par(n), s = p.dir, La = legLen(p.aOut, p.aHoles), Le = legLen(p.eOut, p.eHoles), cfg = CFG[p.cfg] ? p.cfg : 'tripod';
+    const p = par(n), s = p.dir, La = isEgs(n) ? egsLeg(p) : legLen(p.aOut, p.aHoles), Le = legLen(p.eOut, p.eHoles), cfg = CFG[p.cfg] ? p.cfg : 'tripod';
     const g = { cfg, p, La, Le, legs: [], err: null, planar: cfg === 'aframe' || cfg === 'sidea' || cfg === 'gin' };
     const leg = (name, foot, L) => g.legs.push({ name, foot, L });
     if (cfg === 'tripod') {
@@ -141,6 +187,8 @@
   }
 
   function rating(n) {
+    if (isEgs(n)) { const p = par(n), std = (p.cfg === 'tripod' || p.cfg === 'aframe') && +p.stiel <= 3;
+      return { mbs: null, wll: 3, cert: 'THW EGS Bausatz 1: bis 3 kN (Dreibock im senkrechten Zug 3 kN)', warn: std ? null : (p.cfg === 'tripod' || p.cfg === 'aframe' ? 'Stiele über 3 m je Bein sind keine Standardkonstruktion des EGS-Handbuchs – statischer Nachweis durch befähigte Person erforderlich' : 'Dieser Aufbau ist keine Standardkonstruktion des EGS') }; }
     const p = par(n), cfg = CFG[p.cfg] ? p.cfg : 'tripod', La = legLen(p.aOut, p.aHoles), Le = legLen(p.eOut, p.eHoles), e = 1e-6;
     if (+p.aOut > 3 || (cfg === 'easel' && +p.eOut > 3)) return { mbs: null, err: 'mehr als drei Außenbeine je Bein sind nicht zulässig (max. 3 Außen- + 1 Innenbein)' };
     if (cfg === 'tripod') return La <= legLen(2, 5) + e ? { mbs: 36, cert: 'NFPA 2500 G, EN 795:2012 Typ B, CEN/TS 16415 (max. 2 Personen)' } : { mbs: 22, cert: 'Herstellerangabe für 3 Außen- + 1 Innenbein' };
@@ -153,6 +201,15 @@
   }
 
   function parts(n) {
+    if (isEgs(n)) {
+      const p = par(n), legs = p.cfg === 'aframe' ? 2 : p.cfg === 'gin' ? 1 : p.cfg === 'sidea' ? 2 : 3, combo = EGS.stiel[+p.stiel] || EGS.stiel[3], cnt = {};
+      const add = (id, k) => { cnt[id] = (cnt[id] || 0) + k; };
+      add('dbk', 1); add('gfs', legs); for (const [id, k] of combo) add(id, k * legs);
+      const pieces = combo.reduce((a, [, k]) => a + k, 0); add('fst', legs * pieces);
+      if (p.hobble) add('dbs', 1);
+      if (p.cfg === 'aframe') { add('ering', 1); add('sis', 1); add('sch', 1); }
+      return Object.entries(cnt).map(([id, k]) => { const P = EGS.parts.find(x => x.id === id); return { id, name: P.name, n: k, kit: k, extra: 0 }; });
+    }
     const p = par(n), cfg = CFG[p.cfg] ? p.cfg : 'tripod', c = CFG[cfg], out = [];
     const legs = cfg === 'easel' ? [[+p.aOut, 2], [+p.eOut, 1]] : [[+p.aOut, c.legs]];
     const outer = legs.reduce((s, [o, k]) => s + o * k, 0), inner = c.legs;
@@ -164,6 +221,6 @@
     return out.map(([id, k]) => { const P = VORTEX.parts.find(x => x.id === id); return { id, name: P.name, n: k, kit: P.kit, extra: Math.max(0, k - P.kit) }; });
   }
 
-  const api = { VORTEX, CFG, DEF, legLen, geom, statics, rating, parts, par };
+  const api = { VORTEX, EGS, EGS_NAME, CFG, DEF, legLen, egsLeg, isEgs, geom, statics, rating, parts, par };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT_POD = api;
 })(typeof self !== 'undefined' ? self : this);

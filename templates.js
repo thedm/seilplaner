@@ -18,6 +18,10 @@
     const secName = { turn: 'Festpunkt Drehkranz', boom: 'Festpunkt Hauptausleger' }[sec];
     return [b, N(id + 't', 'ladderPt', r(g.pts.tip[0]), r(g.pts.tip[1]), { parent: id, side: 'tip', fixed: true, wll: p.tipKg || undefined, name: p.basket ? 'Festpunkt unter dem Korb' : 'Festpunkt Leiterspitze' }),
       N(id + 'd', 'ladderPt', r(g.pts[sec][0]), r(g.pts[sec][1]), { parent: id, side: sec, fixed: true, wll: p.secKg || undefined, name: secName })]; };
+  // THW-EGS-Hochpunkt (Dreibock / Mastkran): Kopf so setzen, dass die Fußplatten auf Höhe ground stehen
+  const EG = (id, x, ground, o) => { const n = Object.assign({ id, type: 'pod', x, y: 0, model: 'egs', hobble: true, dir: 1, stiel: 3, spin: 0.2 }, o); if (POD) n.y = Math.round((ground + POD.geom(n).h) * 100) / 100; return n; };
+  const r2 = v => Math.round(v * 100) / 100;
+  const EZ = 'THW Einsatzgerüstsystem, Konstruktion des Bausatzes 1 (bis 3 kN). Kopf- und Fußmaße sind Modellwerte; maßgeblich sind das Ausbildungshandbuch EGS (THW, 2019) und die Abnahme durch die befähigte Person EGS. ';
   const VZ = 'Arizona Vortex aus Einzelteilen (Beine, Köpfe, Füße in den Eigenschaften des Hochpunkts). Beinlängen sind Modellwerte, maßgeblich ist die Gebrauchsanleitung. ';
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
@@ -453,6 +457,51 @@
       S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
       S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
     ], 'Teleskopmastbühne (Bronto Skylift F-RLX) über einem Schacht: Mastneigung 45°, Mast 14 m, Korbarm waagerecht. Festpunkt unter dem Korb (Lastöse, F51RLX: 500 kg) und am Hauptausleger (Hubeinrichtung 2000 kg laut Datenblatt F32RLX/F40RLX). Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen. Werte vom eigenen Fahrzeug übernehmen – Werte sind Beispiele.'); },
+    'EGS – Dreibock: Person aus einem Schacht ablassen/retten': () => { const P = EG('p1', 0, 0, { cfg: 'tripod', spread: 2.5, dir: -1, name: 'EGS Dreibock (3 × Vertikalstiel 3 m)' }), f = POD ? POD.geom(P).legs[0].foot : [-1.44, -3.1], fx = Math.round((P.x + f[0]) * 100) / 100; return base('EGS – Dreibock: Person aus einem Schacht ablassen/retten', [
+      P,
+      N('u1', 'pulley', fx, 0.15, { name: 'Umlenkrolle am Fuß des Einzelbeins', fixed: true, mbs: 30 }),
+      N('d1', 'device', -5, 0.5, { name: 'Abseil-/Rettungsgerät (am Fahrzeug angeschlagen)', fixed: true, mode: 'auto' }),
+      N('b1', 'brake', -6, 0.6, { name: 'Bremshand' }),
+      N('l1', 'person', 0, -6, { name: 'Retter', role: 'rescuer', mass: 100 }),
+      N('o1', 'obstacle', -12, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 11.4, h: 9 }),
+      N('o2', 'obstacle', 0.6, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 8, h: 9 }),
+      N('n1', 'note', -11, 6, { name: 'Seil vom Gerät über eine Rolle am Fuß des Einzelbeins zum Kopf und senkrecht in den Schacht – die Kraft bleibt im Fußdreieck.' })
+    ], [
+      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 })
+    ], EZ + 'Dreibock im senkrechten Zug bis 3 kN. Werte sind Beispiele.'); },
+    'EGS – Mastkran: Ablassen über eine Kante': () => { const P = EG('p1', 0, 0, { cfg: 'aframe', spread: 2.0, tilt: 15, dir: 1, name: 'EGS Mastkran (2 × Vertikalstiel 3 m, abgespannt)' }), f = POD ? POD.geom(P).legs[0].foot : [-0.8, -3.1], fx = Math.round((P.x + f[0]) * 100) / 100; return base('EGS – Mastkran: Ablassen über eine Kante', [
+      P,
+      N('u1', 'pulley', r2(fx - 0.15), 0.15, { name: 'Umlenkrolle am Mastfuß', fixed: true, mbs: 30 }),
+      N('a2', 'anchor', -9, 0.2, { name: 'Erdanker Abspannung' }),
+      N('d1', 'device', -5, 0.5, { name: 'Abseil-/Rettungsgerät (am Fahrzeug angeschlagen)', fixed: true, mode: 'auto' }),
+      N('b1', 'brake', -6, 0.6, { name: 'Bremshand' }),
+      N('l1', 'person', 0, -7, { name: 'Retter', role: 'rescuer', mass: 100 }),
+      N('o1', 'obstacle', -12, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 11.7, h: 10 }),
+      N('n1', 'note', -11, 6.5, { name: 'Mastkran zur Last geneigt (Ausladung ca. 1/5–1/3 der Höhe), Seil über eine Rolle am Mastfuß, nach hinten am Erdanker abgespannt.' })
+    ], [
+      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 }),
+      S('g1', 'p1', 'a2', { name: 'Abspannung', guy: true, mbs: 30, color: 'b' })
+    ], EZ + 'Mastkran aus zwei Beinen mit Dreibockkopfteil und Einsteckring, nach hinten abgespannt; bis 3 kN. Werte sind Beispiele.'); },
+    'EGS – Anschlagrahmen: Abseilen aus einem Fenster': () => base('EGS – Anschlagrahmen: Abseilen aus einem Fenster', [
+      N('a1', 'anchor', -1.6, 6.2, { name: 'EGS Anschlagrahmen', egsWll: 3, note: 'zwischen Boden und Decke eingeklemmt (Raumhöhe 2,10–2,70 m, Öffnung max. 1,70 m)' }),
+      N('d1', 'device', -0.9, 6.13, { name: 'Abseil-/Rettungsgerät (z. B. Rollgliss)', fixed: false, mode: 'auto' }),
+      N('b1', 'brake', -1.3, 6.17, { name: 'Bremshand' }),
+      N('e1', 'karabiner', 0.15, 6.05, { name: 'Kantenschutz Fensterbrüstung', fixed: true }),
+      N('l1', 'person', 0.15, 0.5, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -8, 6, { name: 'Gebäude', art: 'Gebäude', w: 8, h: 6 }),
+      N('n1', 'note', -8, 10, { name: 'Anschlagrahmen vor dem Fenster zwischen Boden und Decke eingeklemmt, Gerät mit Karabiner an einer Lochscheibe.' })
+    ], [
+      S('s0', 'a1', 'd1', { kind: 'sling', name: 'Anschlag an der Lochscheibe', mbs: 22 }),
+      S('s1', 'd1', 'e1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s2', 'e1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 })
+    ], EZ + 'Etagengleicher Anschlagpunkt bis 3 kN. Werte sind Beispiele.'),
     'Leer': () => base('Neues Szenario', [], [])
   };
   // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)
@@ -461,7 +510,8 @@
     { name: 'AGBF-Grundvarianten (2019)', match: /^AGBF / },
     { name: 'Geräte und Zugsysteme', items: ['Maschinelle Zugeinrichtung über Kante (ActSafe RCX)', 'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben'] },
     { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ },
-    { name: 'Hubrettungsfahrzeuge', match: /^(Drehleiter|Teleskopmastbühne)/ }
+    { name: 'Hubrettungsfahrzeuge', match: /^(Drehleiter|Teleskopmastbühne)/ },
+    { name: 'THW Einsatzgerüstsystem (EGS)', match: /^EGS / }
   ];
   Object.defineProperty(T, 'folders', { value: FOLDERS, enumerable: false });
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;
