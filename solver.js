@@ -120,6 +120,10 @@
     const segs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b && !isGuy(s)).map(s => anyFail && s.slack ? Object.assign({}, s, { slack: false }) : s);
     const warnings = [];
     const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
+    // Strangpaare an einer Umlenkung: bei zwei Strängen diese, bei mehr (Doppelrolle, Haupt- und Sicherungsseil) je Seil (Farbe) ein Paar
+    const ropeCol = x => x.color || 'a';
+    const strandPairs = list => { if (list.length <= 2) return [list]; const g = new Map(); for (const x of list) { const k = ropeCol(x); g.set(k, (g.get(k) || []).concat(x)); } const groups = [...g.values()]; return groups.every(q => q.length <= 2) ? groups : null; };
+    const partner = (nid, sg) => { const pr = strandPairs(ropesAt(nid)); if (!pr) return null; const q = pr.find(gr => gr.includes(sg)); return q && q.length === 2 ? q.find(x => x !== sg) : null; };
     const other = (s, id) => byId.get(s.a === id ? s.b : s.a);
     // Abseil-/Sicherungsgeräte: einlaufendes (Last) und auslaufendes Seil (Bremsseite) bestimmen
     // Szenario-Modus: hold = Halten, lower = Ablassen, raise = Aufziehen
@@ -134,7 +138,7 @@
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
       // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
-      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirN(o)) return o; const nx = ropesAt(o.id).filter(x => x !== cur); if (nx.length !== 1) return o; at = o.id; cur = nx[0]; } return other(cur, at); };
+      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirN(o)) return o; const nx = partner(o.id, cur); if (!nx) return o; at = o.id; cur = nx; } return other(cur, at); };
       let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => chainEnd(s, n.id).type === 'brake') || ropes.find(s => chainEnd(s, n.id).type === 'haul');
       if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
       if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
@@ -151,13 +155,16 @@
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
     // Ausnahme: Rolle mit Rücklaufsperre klemmt das Seil (im Modus Halten oder nach einem Ausfall).
-    const origRopes = id => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id)).length;
+    const origRopes = (id, col) => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id) && (!col || ropeCol(x) === col)).length;
     for (const n of nodes) {
       if (!isRedirN(n) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
-      const cur = ropesAt(n.id);
-      if (cur.length === 1 && origRopes(n.id) >= 2) {
+      const all = ropesAt(n.id), multi = origRopes(n.id) > 2;
+      for (const c0 of multi ? all : [all[0]].filter(Boolean)) {
+      const cur = multi ? all.filter(x => ropeCol(x) === ropeCol(c0)) : all;
+      if (cur.length === 1 && origRopes(n.id, multi ? ropeCol(c0) : null) >= 2) {
         zero.add(cur[0].id);
         warnings.push({ lvl: 'warn', node: n.id, msg: n.type === 'knot' ? `${label(n)}: Seilverbindung hat nur noch ein Seil – das Seil endet hier und trägt nicht.` : `${label(n)}: Seil hat nur noch einen Strang – es rutscht über die Umlenkung durch und trägt nicht.` });
+      }
       }
     }
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
@@ -174,13 +181,17 @@
       if ((phase === 'hold' || anyFail) && n.type === 'pulley' && n.pcd) continue; // Rücklaufsperre hält (auch nach einem Ausfall): Stränge getrennt
       const ropes = ropesAt(n.id);
       if (ropes.length < 2) continue;
-      if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Anschläge als „Schlinge“ markieren.` }); continue; }
-      const [s1, s2] = ropes;
-      if (s1.slack || s2.slack) {
-        if (s1.slack !== s2.slack) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ein Strang ist als unbelastet markiert, der andere nicht.` });
-        continue;
+      const pairs = strandPairs(ropes);
+      if (!pairs) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Stränge desselben Seils – Umlenkung wird nicht als durchlaufendes Seil gerechnet. Seile farblich unterscheiden, Anschläge als „Schlinge“ markieren.` }); continue; }
+      for (const pr of pairs) {
+        if (pr.length !== 2) continue;
+        const [s1, s2] = pr;
+        if (s1.slack || s2.slack) {
+          if (s1.slack !== s2.slack) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ein Strang ist als unbelastet markiert, der andere nicht.` });
+          continue;
+        }
+        union(s1.id, s2.id, 1, n);
       }
-      union(s1.id, s2.id, 1, n);
     }
     for (const [a, b, k] of devLinks) union(a, b, k, byId.get(segs.find(s => s.id === a).a) || nodes[0]);
     // Die Bremshand hält nur über ein funktionierendes Gerät – sonst wäre sie ein falscher Festpunkt

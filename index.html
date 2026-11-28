@@ -428,13 +428,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.31.0"></script>
-<script src="solver.js?v=1.31.0"></script>
-<script src="sim.js?v=1.31.0"></script>
-<script src="templates.js?v=1.31.0"></script>
-<script src="devices.js?v=1.31.0"></script>
-<script src="qr.js?v=1.31.0"></script>
-<script src="share.js?v=1.31.0"></script>
+<script src="pod.js?v=1.31.1"></script>
+<script src="solver.js?v=1.31.1"></script>
+<script src="sim.js?v=1.31.1"></script>
+<script src="templates.js?v=1.31.1"></script>
+<script src="devices.js?v=1.31.1"></script>
+<script src="qr.js?v=1.31.1"></script>
+<script src="share.js?v=1.31.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -672,6 +672,8 @@ function geoWarnings() {
     if (n.knot === 'butterfly' && k.ropes.length === 2 && !sc.segments.some(x => (x.a === n.id || x.b === n.id) && !k.ropes.includes(x))) out.push({lvl: 'info', node: n.id, msg: `${nm}: In der Schlaufe hängt nichts – Karabiner/Schlinge mit „Verbinden“ an den Knoten ziehen.`});
     for (const x of k.ropes) { const o = sc.nodes.find(q => q.id === (x.a === n.id ? x.b : x.a)); if (n.knot === 'dfish' && o && ['pulley', 'device', 'grab', 'arrester'].includes(o.type) && Math.hypot(o.x - n.x, o.y - n.y) < 0.5) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Knoten liegt direkt an ${label(o)} – Seilverbindungen können nicht durch Rollen oder Geräte laufen.`}); }
   }
+  for (const n of sc.nodes) { if (n.type !== 'pulley' && n.type !== 'karabiner') continue; const rs = sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling' && !x.guy); const cols = new Set(rs.map(x => x.color || 'a')); const M = devModel(n);
+    if (rs.length > 2 && cols.size > 1 && !(M && M.double)) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: ${cols.size} Seile laufen über dieselbe Einzel-${n.type === 'pulley' ? 'rolle' : 'umlenkung'} – dafür eine Doppelrolle oder getrennte Umlenkungen verwenden. Fällt diese Umlenkung aus, sind alle Seile betroffen.`}); }
   for (const n of sc.nodes) { const M = n.type === 'pulley' && devModel(n); if (!M) continue; const nl = res.nodeLoad.get(n.id) || 0, nm = n.name || M.name;
     if (M.wll && nl > M.wll * 1000) out.push({lvl: 'warn', node: n.id, msg: `${nm}: ${nf(nl / 1000)} kN über der Arbeitslast von ${M.wll} kN (${M.name}).`});
     for (const x of sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling')) { const d = x.dia ?? 11; if (d < (M.rope[0] || 0) || d > M.rope[1]) out.push({lvl: 'warn', seg: x.id, msg: `${x.name || 'Seil'} (Ø ${nf(d, 1)} mm) passt nicht zu ${M.name} (${M.rope[0] ? nf(M.rope[0], 0) + '–' : 'bis '}${nf(M.rope[1], 0)} mm).`}); }
@@ -1793,7 +1795,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.31.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1885,7 +1887,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.31.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.31.1): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

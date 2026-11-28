@@ -26,29 +26,35 @@
     const isGuy = s => s.guy && [s.a, s.b].some(id => byId.get(id).type === 'pod');
     const ropes = segs.filter(s => s.kind !== 'sling' && !isGuy(s));
     const at = id => ropes.filter(s => s.a === id || s.b === id);
-    const joins = id => { const n = byId.get(id); return (REDIR.has(n.type) || (n.type === 'knot' && n.knot === 'dfish')) && !(n.type === 'pulley' && n.pcd) && at(id).length === 2; };
+    const isRed = n => (REDIR.has(n.type) || (n.type === 'knot' && n.knot === 'dfish')) && !(n.type === 'pulley' && n.pcd);
+    const col = x => x.color || 'a';
+    // Partnerstrang an einer Umlenkung: bei zwei Strängen der andere, sonst der Strang gleicher Farbe (Doppelrolle, mehrere Seile)
+    const partner = (id, sg) => { const n = byId.get(id); if (!isRed(n)) return null; const rs = at(id); if (rs.length === 2) return rs.find(x => x !== sg); const same = rs.filter(x => x !== sg && col(x) === col(sg)); return same.length === 1 ? same[0] : null; };
     const other = (s, id) => (s.a === id ? s.b : s.a);
     const seen = new Set(), chains = [];
     const len = (a, b) => Math.hypot(P.get(a).x - P.get(b).x, P.get(a).y - P.get(b).y);
     const segLen = x => x.len || len(x.a, x.b);
-    const origRopes = id => sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id)).length;
+    const origRopes = (id, c) => sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id) && (!c || col(x) === c)).length;
     for (const s0 of ropes) {
       if (seen.has(s0.id)) continue;
       seen.add(s0.id);
       let seq = [s0.a, s0.b], slack = !!s0.slack, L = segLen(s0);
       for (const dir of [0, 1]) { // in beide Richtungen verlängern
+        let last = s0;
         for (let k = 0; k < 200; k++) {
           const end = dir ? seq[seq.length - 1] : seq[0];
-          if (!joins(end)) break;
-          const nx = at(end).find(x => !seen.has(x.id));
-          if (!nx) break;
+          const nx = partner(end, last);
+          if (!nx || seen.has(nx.id)) break;
+          last = nx;
           seen.add(nx.id); slack = slack || !!nx.slack; L += segLen(nx);
           const o = other(nx, end);
           if (dir) seq.push(o); else seq.unshift(o);
         }
       }
       // Seil endet an einer Umlenkung, deren zweiter Strang fehlt: es rutscht durch und hält nichts
-      if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && origRopes(id) >= 2; })) continue;
+      // Seil endet an einer Umlenkung, deren zweiter Strang (desselben Seils) fehlt: es rutscht durch und hält nichts
+      const multiAt = id => origRopes(id) > 2;
+      if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); if (!isRed(n)) return false; return multiAt(id) ? origRopes(id, col(s0)) >= 2 && at(id).filter(x => col(x) === col(s0)).length < 2 : origRopes(id) >= 2 && at(id).length < 2; })) continue;
       chains.push({ seq, L: L * (slack ? 1.02 : 1) });
     }
     for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });

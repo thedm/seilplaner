@@ -1,7 +1,15 @@
 {
-  "version": "1.31.0",
+  "version": "1.31.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.31.1",
+      "date": "2026-11-28",
+      "items": [
+        "Fehler behoben: Laufen Haupt- und Sicherungsseil über dieselbe (Doppel-)Rolle, wurde das Sicherungsseil in Rechnung und Animation als „durchgerutscht“ verworfen – der Retter fiel nach Ausfall des Hauptseils zu Boden. Jetzt wird je Seil (Farbe) ein eigenes Strangpaar gebildet.",
+        "Warnung, wenn mehrere Seile über eine Einzelrolle oder einen Karabiner laufen (Doppelrolle oder getrennte Umlenkungen verwenden)"
+      ]
+    },
     {
       "version": "1.31.0",
       "date": "2026-11-28",
