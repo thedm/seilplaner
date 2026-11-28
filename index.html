@@ -156,6 +156,16 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #dlg .box{background:var(--bg);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px}
 .modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
 .modal.on{display:grid}
+.dbBar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.dbBar input{flex:1 1 260px;min-height:44px}.dbBar select{flex:0 1 220px;min-height:44px}
+.dbChips{display:flex;gap:6px;flex-wrap:wrap}.dbChips button{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.dbChips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.dbChips small{opacity:.7;font-weight:500;margin-left:4px}
+.dbGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin:0 0 18px}
+.dbCard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.dbCard h3{font-size:19px;margin:0}.dbCard .mk{color:var(--mute);font-size:13px;margin-bottom:6px}
+.dbCard .ro{font-size:14px;gap:12px;align-items:baseline}.dbCard .ro span{flex:0 0 auto}.dbCard .ro b{text-align:right;min-width:0;overflow-wrap:anywhere;white-space:normal}.dbCard details{margin-top:6px;font-size:13.5px;color:var(--mute)}.dbCard details summary{cursor:pointer;color:var(--ink);font-weight:600}
+.dbCard .act{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px;flex-wrap:wrap}.dbCard .act .btn{min-height:38px;padding:6px 12px}
+.dbCard .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--bad);color:#fff;margin-left:6px;vertical-align:middle}
+.dbCat{font-size:24px;margin:10px 0 8px}
 .marks{margin:6px 0 2px;padding-left:18px}.marks li{margin:3px 0}
 .qrBox{display:flex;justify-content:center}.qrBox svg{width:min(100%,300px);height:auto;border-radius:8px;background:#fff;padding:0;display:block}
 .qrBox .warn{padding:14px;border-radius:10px;background:var(--line,#8883);text-align:center}
@@ -227,7 +237,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <button class="ver theme" id="themeBtn" title="Darstellung wechseln: automatisch / hell / dunkel" aria-label="Darstellung"></button>
  <input id="scTitle" type="text" aria-label="Titel des Szenarios">
  <nav aria-label="Bereiche">
-  <a href="#plan" data-v="plan">Plan</a><a href="#rechner" data-v="rechner">Rechner</a><a href="#szenarien" data-v="szenarien">Szenarien</a><a href="#bericht" data-v="bericht">Bericht</a>
+  <a href="#plan" data-v="plan">Plan</a><a href="#rechner" data-v="rechner">Rechner</a><a href="#szenarien" data-v="szenarien">Szenarien</a><a href="#geraete" data-v="geraete">Geräte</a><a href="#bericht" data-v="bericht">Bericht</a>
  </nav>
 </header>
 <main>
@@ -349,6 +359,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  </div>
 </section>
 
+<section id="v-geraete" class="view scrollv">
+ <div class="pagehead"><h1>Gerätedatenbank</h1><p>Alle Geräte, Rollen, Karabiner und Systeme, die der Planer kennt – mit den hinterlegten Herstellerangaben. Werte ersetzen nicht die Gebrauchsanleitung des konkreten Geräts.</p></div>
+ <div class="dbBar"><input id="dbQ" type="search" placeholder="Suchen: Name, Hersteller, Norm …" aria-label="Geräte durchsuchen"><select id="dbMaker" aria-label="Hersteller"></select></div>
+ <div class="dbChips" id="dbChips" role="tablist" aria-label="Kategorien"></div>
+ <p class="muted" id="dbCount" style="margin:6px 0 10px"></p>
+ <div id="dbList"></div>
+</section>
 <section id="v-bericht" class="view scrollv"><div class="report" id="report"></div></section>
 </main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><p id="dlgTxt" style="margin:0"></p><div class="btns"><button class="btn pri" id="dlgOk">OK</button><button class="btn" id="dlgNo">Abbrechen</button></div></div></div>
@@ -428,13 +445,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.31.1"></script>
-<script src="solver.js?v=1.31.1"></script>
-<script src="sim.js?v=1.31.1"></script>
-<script src="templates.js?v=1.31.1"></script>
-<script src="devices.js?v=1.31.1"></script>
-<script src="qr.js?v=1.31.1"></script>
-<script src="share.js?v=1.31.1"></script>
+<script src="pod.js?v=1.32.0"></script>
+<script src="solver.js?v=1.32.0"></script>
+<script src="sim.js?v=1.32.0"></script>
+<script src="templates.js?v=1.32.0"></script>
+<script src="devices.js?v=1.32.0"></script>
+<script src="qr.js?v=1.32.0"></script>
+<script src="share.js?v=1.32.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1795,7 +1812,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.31.1';
+const APP_VERSION = '1.32.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1887,7 +1904,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.31.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.32.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -1931,8 +1948,79 @@ async function importFromHash() {
 }
 
 /* ---------- Navigation ---------- */
+
+/* ---------- Gerätedatenbank ---------- */
+const DB_CATS = [
+  {k: 'desc', name: 'Abseil-/Sicherungsgeräte', type: 'device', list: () => DEV.filter(d => !d.motor && !d.tackle)},
+  {k: 'tackle', name: 'Flaschenzug-Sets', type: 'device', list: () => DEV.filter(d => d.tackle)},
+  {k: 'motor', name: 'Seilwinden', type: 'device', list: () => DEV.filter(d => d.motor)},
+  {k: 'pulley', name: 'Rollen', type: 'pulley', list: () => PULLEYS},
+  {k: 'clamp', name: 'Seilklemmen', type: 'grab', list: () => CLAMPS},
+  {k: 'arr', name: 'Auffanggeräte', type: 'arrester', list: () => ARR},
+  {k: 'abs', name: 'Falldämpfer', type: null, list: () => ABS},
+  {k: 'kara', name: 'Karabiner', type: 'karabiner', list: () => KARA},
+  {k: 'plate', name: 'Riggingplatten', type: 'ring', list: () => PLATES},
+  {k: 'pod', name: 'Hochpunkte', type: 'pod', list: () => window.SRHT_POD ? [Object.assign({}, SRHT_POD.VORTEX, {podCat: true})] : []},
+  {k: 'knot', name: 'Knoten', type: 'knot', list: () => Object.entries(KNOTS).map(([id, k]) => Object.assign({id, maker: 'Knoten'}, k))}
+];
+let dbCat = 'all';
+const kgTxt = v => v >= 1000 ? nf(v / 1000, 1) + ' kg' : v + ' g';
+const ropeTxt = r => r ? (r[0] ? (r[0] === r[1] ? nf(r[0], 1) : nf(r[0], 1) + '–' + nf(r[1], 1)) : 'bis ' + nf(r[1], 1)) + ' mm' : null;
+function dbRows(c, d) {
+  const R = [];
+  const add = (l, v) => { if (v != null && v !== '' && v !== false) R.push([l, v]); };
+  if (c === 'desc') { add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wll ? d.wll + ' kg' + (d.wll1 ? ' (1 Person ' + d.wll1 + ' kg)' : '') : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Funktionen', [d.autoLock && 'Auto-Lock', d.antiPanic && 'Anti-Panik', d.pulley && 'Rolle/Aufziehen'].filter(Boolean).join(' · ') || 'nicht selbstsichernd'); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'tackle') { add('Übersetzung', d.ma + ':1' + (d.maReal ? ' (real ≈ ' + nf(d.maReal, 1) + ':1)' : '')); add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wllkN ? d.wllkN + ' kN' : d.wll ? d.wll + ' kg' : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Länge', d.length); add('Rücklaufsperre', d.pcd); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'motor') { add('Arbeitslast', d.wll && d.wll + ' kg'); add('Personen', d.persons); add('Seil-Ø', ropeTxt(d.rope)); add('Antrieb', d.drive); add('Geschwindigkeit', [d.up && 'auf ' + d.up + ' m/min', d.down && 'ab ' + d.down + ' m/min'].filter(Boolean).join(' · ')); add('Reichweite', d.range); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'pulley') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll ? (d.wllKg ? d.wllKg + ' kg ≈ ' + nf(d.wll, 1) : d.wll) + ' kN' : null); add('Seil-Ø', ropeTxt(d.rope)); add('Rolle', d.sheave); add('Ausführung', (d.double ? 'Doppelrolle' : 'Einzelrolle') + (d.swivel ? ', Wirbel' : '') + (d.pcd ? ', Rücklaufsperre' : '') + (d.knot ? ', knotenpassierend' : '')); add('Wirkungsgrad', d.eff && d.eff + ' %'); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'clamp') { add('Art', d.kind); add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wll && d.wll + ' kg'); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'arr') { add('Seil-Ø', ropeTxt(d.rope)); add('Sperrfunktion', d.lock ? 'ja (Lock)' : null); add('Falldämpfer', (d.absorbers || []).map(id => (ABS.find(a => a.id === id) || {name: id}).name).join(', ')); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'abs') { add('Für', (d.for || []).map(id => (ARR.find(a => a.id === id) || {name: id}).name).join(', ')); add('Länge', d.len && d.len + ' cm'); add('Arbeitslast', d.wll && d.wll + ' kg'); add('Rettungslast', d.rescue ? 'ja' : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'kara') { add('Material / Form', d.material + ' · ' + d.shape); add('Längsachse', d.major && d.major + ' kN'); add('Querachse', d.minor && d.minor + ' kN'); add('Schnapper offen', d.open && d.open + ' kN'); add('Öffnung', d.gate && d.gate + ' mm'); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'plate') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll && d.wll + ' kN'); add('Ösen', d.holes); add('Maße', d.dims); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'pod') { add('Aufbauten', Object.values(SRHT_POD.CFG).map(x => x.name).join(' · ')); add('Freigaben', d.ratings); }
+  if (c === 'knot') { add('Verwendung', d.role); add('Knotenfestigkeit', d.eff + ' % der Seilbruchlast'); }
+  return R;
+}
+function dbText(c, d) { return [d.name, d.maker, d.norms, d.notes, d.note, d.kind, d.material, d.shape, d.family, ...dbRows(c, d).map(r => r[1])].filter(Boolean).join(' ').toLowerCase(); }
+function renderDb() {
+  const q = ($('#dbQ').value || '').trim().toLowerCase(), mk = $('#dbMaker').value;
+  const makers = [...new Set(DB_CATS.flatMap(c => c.list().map(d => d.maker)).filter(m => m && m !== 'Knoten'))].sort((a, b) => a.localeCompare(b, 'de'));
+  if ($('#dbMaker').options.length !== makers.length + 1) $('#dbMaker').innerHTML = `<option value="">Alle Hersteller</option>` + makers.map(m => `<option>${esc(m)}</option>`).join('');
+  const match = (c, d) => (!mk || d.maker === mk) && (!q || q.split(/\s+/).every(w => dbText(c.k, d).includes(w)));
+  const counts = Object.fromEntries(DB_CATS.map(c => [c.k, c.list().filter(d => match(c, d)).length]));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $('#dbChips').innerHTML = `<button data-c="all" aria-pressed="${dbCat === 'all'}">Alle<small>${total}</small></button>` + DB_CATS.map(c => `<button data-c="${c.k}" aria-pressed="${dbCat === c.k}" ${counts[c.k] ? '' : 'disabled style="opacity:.45"'}>${esc(c.name)}<small>${counts[c.k]}</small></button>`).join('');
+  $('#dbChips').querySelectorAll('button').forEach(b => b.onclick = () => { dbCat = b.dataset.c; renderDb(); });
+  let shown = 0;
+  $('#dbList').innerHTML = DB_CATS.filter(c => dbCat === 'all' || dbCat === c.k).map(c => {
+    const L = c.list().filter(d => match(c, d)); shown += L.length; if (!L.length) return '';
+    return `<h2 class="dbCat">${esc(c.name)} <small class="muted" style="font-size:15px">${L.length}</small></h2><div class="dbGrid">${L.map(d => `<article class="dbCard">
+      <h3>${esc(d.name)}${d.noCE ? '<span class="tag">ohne CE</span>' : ''}</h3><div class="mk">${esc(d.maker === 'Knoten' ? 'Knoten' : d.maker || '')}${d.family ? ' · ' + esc(d.family) : ''}</div>
+      ${dbRows(c.k, d).map(([l, v]) => `<div class="ro"><span>${esc(l)}</span><b>${esc(String(v))}</b></div>`).join('')}
+      ${d.norms || d.notes || d.note || d.parts ? `<details><summary>Normen & Hinweise</summary>${d.norms ? `<p style="margin:6px 0">${esc(d.norms)}</p>` : ''}${d.notes || d.note ? `<p style="margin:6px 0">${esc(d.notes || d.note)}</p>` : ''}${d.parts ? `<ul style="margin:6px 0;padding-left:18px">${d.parts.map(x => `<li>${esc(x.name)}${x.kit ? ' – ' + x.kit + '× im Kit' : ''}</li>`).join('')}</ul>` : ''}</details>` : ''}
+      <div class="act">${c.type ? `<button class="btn pri" data-add="${c.type}|${esc(d.id)}">Im Plan einsetzen</button>` : ''}${d.src ? `<a href="${esc(d.src)}" target="_blank" rel="noopener" style="font-size:14px">Quelle</a>` : ''}</div>
+    </article>`).join('')}</div>`;
+  }).join('') || '<p class="muted">Keine Treffer.</p>';
+  $('#dbCount').textContent = `${shown} Einträge${q || mk ? ' gefunden' : ''} · Herstellerangaben, Stand 11/2026`;
+  $('#dbList').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.add.split('|'); addFromDb(t, id); });
+}
+function addFromDb(type, id) {
+  const r = stage.getBoundingClientRect(), n = makeNode(type, snapV(view.cx), snapV(view.cy));
+  if (type === 'knot') { n.knot = id; n.name = KNOTS[id].name; }
+  else if (type !== 'pod') {
+    const M = (CAT[type] || []).find(d => d.id === id);
+    if (M) { n.model = id; n.name = M.name; if (type === 'karabiner') { if (M.special) n.kAxis = 'multi'; n.mbs = M[n.kAxis || 'major']; } else if (M.mbs) n.mbs = M.mbs;
+      if (type === 'device') { if (M.pulley) n.hasPulley = true; if (M.motor) n.motor = true; if (M.tackle) Object.assign(n, {tackle: true, ma: M.ma, maReal: M.maReal}); }
+      if (type === 'pulley' && M.pcd) n.pcd = true; }
+  }
+  snap(); sc.nodes.push(n); sel = {n: n.id}; location.hash = '#plan'; changed(); toast(`${n.name} in die Mitte der Ansicht gesetzt – mit „Verbinden“ einbinden`);
+}
+$('#dbQ').addEventListener('input', () => renderDb());
+$('#dbMaker').addEventListener('change', () => renderDb());
+
 function route() {
-  const v = ['plan', 'rechner', 'szenarien', 'bericht'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
+  const v = ['plan', 'rechner', 'szenarien', 'geraete', 'bericht'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (anim && v !== 'plan') stopAnim();
@@ -1940,6 +2028,7 @@ function route() {
   if (v === 'plan') requestAnimationFrame(() => { if (needFit) { const r = stage.getBoundingClientRect(); fitView(view, r.width, r.height, sc.nodes); needFit = false; } draw(); });
   if (v === 'rechner') requestAnimationFrame(calcAll);
   if (v === 'szenarien') renderScen();
+  if (v === 'geraete') renderDb();
   if (v === 'bericht') requestAnimationFrame(renderReport);
 }
 window.addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) importFromHash(); else route(); });

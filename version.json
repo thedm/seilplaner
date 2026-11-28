@@ -1,7 +1,16 @@
 {
-  "version": "1.31.1",
+  "version": "1.32.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.32.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neue Seite „Geräte“: Gerätedatenbank mit allen hinterlegten Geräten (Abseil-/Sicherungsgeräte, Flaschenzug-Sets, Seilwinden, Rollen, Seilklemmen, Auffanggeräte, Falldämpfer, Karabiner, Riggingplatten, Hochpunkte, Knoten)",
+        "Suche über Name, Hersteller, Normen und Werte, Filter nach Hersteller und Kategorie",
+        "„Im Plan einsetzen“ setzt das Gerät mit allen Herstellerwerten in die Mitte der Planansicht"
+      ]
+    },
     {
       "version": "1.31.1",
       "date": "2026-11-28",
