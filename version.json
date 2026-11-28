@@ -1,7 +1,14 @@
 {
-  "version": "1.41.0",
+  "version": "1.41.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.41.1",
+      "date": "2026-11-28",
+      "items": [
+        "Magirus Verbindungsmittel Tragenrettung (3 m und 6 m) werden standardmäßig rot dargestellt."
+      ]
+    },
     {
       "version": "1.41.0",
       "date": "2026-11-28",
