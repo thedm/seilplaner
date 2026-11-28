@@ -367,7 +367,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <li>Die genannten Firmen- und Produktnamen sind Marken oder eingetragene Marken ihrer jeweiligen Inhaber, insbesondere:
     <ul class="marks">
      <li><b>Petzl</b> – RESCUE, I’D, Maestro, JAG SYSTEM, TWIN RELEASE, Basic, Croll, Rescucender, Ascension, ASAP, ASAP Lock, ASAP’SORBER, Am’D, William, OK, Vulcan, Oxan, Omni, PAW</li>
-     <li><b>Edelrid</b> – Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
+     <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
      <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
      <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
@@ -422,13 +422,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.28.7"></script>
-<script src="solver.js?v=1.28.7"></script>
-<script src="sim.js?v=1.28.7"></script>
-<script src="templates.js?v=1.28.7"></script>
-<script src="devices.js?v=1.28.7"></script>
-<script src="qr.js?v=1.28.7"></script>
-<script src="share.js?v=1.28.7"></script>
+<script src="pod.js?v=1.28.8"></script>
+<script src="solver.js?v=1.28.8"></script>
+<script src="sim.js?v=1.28.8"></script>
+<script src="templates.js?v=1.28.8"></script>
+<script src="devices.js?v=1.28.8"></script>
+<script src="qr.js?v=1.28.8"></script>
+<script src="share.js?v=1.28.8"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1312,9 +1312,9 @@ function pulleyProps(n) {
   const M = devModel(n), nl = res.nodeLoad.get(n.id) || 0, tgt = +sc.settings.sf || 10, sf = M && nl > 1 ? M.mbs * 1000 / nl : null;
   const info = M ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · Umlenkrolle${M.knot ? ' (knotenpassierend)' : ''}</span>
      <div class="ro"><span>Bruchlast</span><b>${M.mbs} kN${sf ? ` · SF <span style="color:${sf >= tgt ? 'var(--ok)' : sf >= tgt / 2 ? 'var(--warn)' : 'var(--bad)'}">${nf(sf, 1)}</span>` : ''}</b></div>
-     ${M.wll ? `<div class="ro"><span>Arbeitslast (WLL)</span><b>${M.wll} kN${nl > 1 ? ` · im Plan ${nf(nl / 1000)} kN` : ''}</b></div>` : ''}
+     ${M.wll ? `<div class="ro"><span>Arbeitslast (WLL)</span><b>${M.wllKg ? M.wllKg + ' kg ≈ ' + nf(M.wll, 1) : M.wll} kN${nl > 1 ? ` · im Plan ${nf(nl / 1000)} kN` : ''}</b></div>` : ''}
      <div class="ro"><span>Seil-Ø</span><b>${M.rope[0] ? nf(M.rope[0], 0) + '–' : 'bis '}${nf(M.rope[1], 0)} mm</b></div>
-     <div class="ro"><span>Rolle</span><b>${esc(M.sheave)}</b></div>
+     ${M.sheave ? `<div class="ro"><span>Rolle</span><b>${esc(M.sheave)}</b></div>` : ''}${M.pcd ? `<div class="ro"><span>Rücklaufsperre</span><b>integriert</b></div>` : ''}
      ${M.eff ? `<div class="ro"><span>Wirkungsgrad (Hersteller)</span><b>${M.eff} %</b></div>` : ''}${M.swivel ? `<div class="ro"><span>Wirbel</span><b>integriert</b></div>` : ''}
      <div class="ro"><span>Ausführung</span><b>${M.double ? 'Doppelrolle' + (M.family === 'Omni-Block' ? ' mit Becket' : '') : 'Einzelrolle'}</b></div>
      ${M.bearing ? `<div class="ro"><span>Lager</span><b>${esc(M.bearing)}</b></div>` : ''}
@@ -1513,6 +1513,7 @@ function bindProps(o) {
     else if (M && wasDefault) o.name = M.name;
     if (M) { if (o.type === 'karabiner') { if (M[o.kAxis || 'major'] == null) delete o.kAxis; if (M.special && !o.kAxis) o.kAxis = 'multi'; o.mbs = M[o.kAxis || 'major']; } else if (M.mbs) o.mbs = M.mbs; else delete o.mbs; if (o.mode === 'haul' && !M.pulley) o.mode = ''; }
     if (o.type === 'device') { if (M && M.pulley) o.hasPulley = true; else delete o.hasPulley; if (M && M.motor) o.motor = true; else delete o.motor; if (M && M.tackle) Object.assign(o, {tackle: true, ma: M.ma, maReal: M.maReal}); else { delete o.tackle; delete o.ma; delete o.maReal; } }
+    if (o.type === 'pulley') { if (M && M.pcd) o.pcd = true; else if (old && old.pcd) delete o.pcd; }
     if (o.type === 'arrester' && M && o.absorber && !M.absorbers.includes(o.absorber)) delete o.absorber;
     changed(true);
   });
@@ -1680,7 +1681,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.28.7';
+const APP_VERSION = '1.28.8';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1710,7 +1711,7 @@ $('#updNow').onclick = async () => {
 setTimeout(() => { if (navigator.onLine !== false) checkUpdate(true); }, 1500);
 
 /* ---------- Rechtliche Hinweise ---------- */
-const LEGAL_V = 'v5';
+const LEGAL_V = 'v6';
 function showLegal() { $('#legal').classList.add('on'); try { $('#legalSkip').checked = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {} setTimeout(() => $('#legalOk').focus(), 50); }
 $('#legalOk').onclick = () => { try { localStorage.setItem('srht.legal', $('#legalSkip').checked ? LEGAL_V : ''); } catch (e) {} $('#legal').classList.remove('on'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) { e.preventDefault(); showLegal(); } });
@@ -1772,7 +1773,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.28.7): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.28.8): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

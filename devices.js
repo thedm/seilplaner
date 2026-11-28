@@ -292,7 +292,23 @@
     { id: 'rescueM', name: 'Petzl RESCUE M', maker: 'Petzl', mbs: 36, wll: 8, rope: [6, 13], sheave: 'Ø 38 mm', bearing: 'Kugellager', eff: 95, weight: 158,
       norms: 'CE EN 12278, UIAA, NFPA General Use', notes: 'Hochfeste Rolle mit sehr hohem Wirkungsgrad für schwere Lasten und intensiven Einsatz; große Anschlagöse für bis zu zwei Karabiner.', src: 'https://www.petzl.com/INT/en/Professional/Pulleys/RESCUE-M' },
     { id: 'rescue', name: 'Petzl RESCUE (P50A, Vorgängermodell)', maker: 'Petzl', mbs: 36, wll: 8, rope: [7, 13], sheave: 'Ø 38 mm', bearing: 'Kugellager', eff: 95, weight: 185,
-      norms: 'CE EN 12278, UIAA, NFPA General Use', notes: 'Bewährte Rettungsrolle mit schwenkbaren Seitenplatten, nimmt bis zu drei Karabiner auf. Arbeitslast je Seilstrang 4 kN.', src: 'https://petzl.com/NL/en/Sport/Pulleys/RESCUE' }
+      norms: 'CE EN 12278, UIAA, NFPA General Use', notes: 'Bewährte Rettungsrolle mit schwenkbaren Seitenplatten, nimmt bis zu drei Karabiner auf. Arbeitslast je Seilstrang 4 kN.', src: 'https://petzl.com/NL/en/Sport/Pulleys/RESCUE' },
+    { id: 'pikeRescue', name: 'Edelrid PIKE RESCUE', maker: 'Edelrid', mbs: 46, wll: 8.8, wllKg: 900, rope: [6, 13], sheave: null, bearing: 'Kugellager', eff: 98, weight: null,
+      norms: 'EN 12278', notes: 'Große Rolle für Flaschenzüge im Rettungseinsatz, sehr hoher Wirkungsgrad. Maße 120 × 72 mm.', src: 'https://edelrid.com/de-en/professional/pulleys-shop/pike-rescue' },
+    { id: 'pikeRescueD', name: 'Edelrid PIKE RESCUE DOUBLE', maker: 'Edelrid', mbs: 46, wll: 8.8, wllKg: 900, rope: [6, 13], sheave: null, bearing: 'Kugellager', eff: 98, weight: null, double: true,
+      norms: 'EN 12278', notes: 'Große Doppelrolle für Flaschenzüge im Rettungseinsatz. Obere Öse für zwei Karabiner, untere Öse für einen Karabiner. Maße 150 × 78 mm.', src: 'https://edelrid.com/de-en/professional/pulleys-shop/pike-rescue-double' },
+    { id: 'warp', name: 'Edelrid WARP', maker: 'Edelrid', mbs: 32, wll: 9.8, wllKg: 1000, rope: [null, 13], sheave: 'Edelstahl', bearing: 'Kugellager', eff: 92, weight: null, double: true,
+      norms: 'EN 12278', notes: 'Doppelrolle mit Rollen aus Edelstahl, hoher Wirkungsgrad. Maße 85 × 100 mm.', src: 'https://edelrid.com/de-en/professional/pulleys-shop/warp' },
+    { id: 'puck', name: 'Edelrid PUCK', maker: 'Edelrid', mbs: 40, wll: 7.8, wllKg: 800, rope: [null, 13], sheave: null, bearing: 'Kugellager', eff: 94, weight: null,
+      norms: 'EN 12278', notes: 'Rolle für Baumpflege/Rigging mit mehreren Anschlagösen (auch als Riggingplatte mit Rolle nutzbar), abgerundete Kanten schonen das Seil. Maße 98 × 68 mm.', src: 'https://edelrid.com/de-en/sport/pulleys-shop/puck' },
+    { id: 'neelix', name: 'Edelrid NEELIX', maker: 'Edelrid', mbs: 30, wll: 5.9, wllKg: 600, rope: [6, 13], sheave: null, bearing: null, eff: 94, weight: null,
+      norms: 'EN 12278', notes: 'Kleine Rolle mit festen Seitenteilen. Maße 99 × 48 mm.', src: 'https://edelrid.com/de-en/professional/pulleys-shop/neelix' },
+    { id: 'flux', name: 'Edelrid FLUX', maker: 'Edelrid', mbs: 26, wll: 4.9, wllKg: 500, rope: [6, 13], sheave: null, bearing: 'Kugellager', eff: 94, weight: null,
+      norms: 'EN 12278', notes: 'Kleine kugelgelagerte Rolle für Flaschenzüge und Umlenkungen bei mittleren Lasten; bewegliche Seitenteile, große Karabineröse. Maße 75 × 50 mm.', src: 'https://edelrid.com/de-en/sport/pulleys-shop/flux' },
+    { id: 'spoc', name: 'Edelrid SPOC', maker: 'Edelrid', mbs: 15, wll: null, rope: [7, 11], sheave: 'Ø 20 mm', bearing: 'Kugellager', eff: 92, weight: 60, pcd: true,
+      norms: 'EN 12278, EN 567', notes: 'Ultraleichte Rolle mit Rücklaufsperre – zum Heben von Lasten, für Spaltenbergung oder als Notsteigklemme. Geringe Bruchlast: für Rettungslasten nur mit Bedacht einsetzen.', src: 'https://edelrid.com/de-en/professional/pulleys-shop/spoc' },
+    { id: 'turn', name: 'Edelrid TURN (älteres Modell)', maker: 'Edelrid', mbs: 30, wll: null, rope: [null, 13], sheave: 'Ø 29 mm (Lauffläche 19 mm)', bearing: null, eff: null, weight: 94,
+      norms: 'EN 12278', notes: 'Kleine, einfache Umlenkrolle für Flaschenzüge und Seilbahnen mit Textilseilen und mittleren Lasten; schwenkbare Seitenteile.', src: 'https://sportfits.eu/products/edelrid-turn-umlenkrolle' }
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P, pulleys: U });
   else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; root.SRHT_PULLEYS = U; }

@@ -1,7 +1,15 @@
 {
-  "version": "1.28.7",
+  "version": "1.28.8",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.8",
+      "date": "2026-11-28",
+      "items": [
+        "Rollen-Katalog: Edelrid PIKE RESCUE, PIKE RESCUE DOUBLE, WARP, PUCK, NEELIX, FLUX, SPOC (mit Rücklaufsperre) und TURN",
+        "Arbeitslast in kg (Edelrid) wird zusätzlich in kN angezeigt; Rollen mit integrierter Rücklaufsperre setzen die Option automatisch"
+      ]
+    },
     {
       "version": "1.28.7",
       "date": "2026-11-28",
