@@ -1,7 +1,16 @@
 {
-  "version": "1.40.0",
+  "version": "1.41.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.41.0",
+      "date": "2026-11-28",
+      "items": [
+        "Meldungen „nicht im Gleichgewicht“ lassen sich antippen: Die Lage wird automatisch verschoben, bis das System in Ruhe ist (gedämpfte Bewegungssimulation bei gleichbleibenden Seillängen).",
+        "Anschläge, Hochpunkte, feste Elemente und Zugmannschaft bleiben stehen; Bremshand und Seilenden wandern mit ihrem Gerät mit; Schlappseile (Sicherung) tragen beim Ausgleichen nicht mit.",
+        "Ein Schritt – mit Rückgängig (↶) zurücknehmbar."
+      ]
+    },
     {
       "version": "1.40.0",
       "date": "2026-11-28",

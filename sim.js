@@ -12,7 +12,7 @@
   function simulate(sc, opt = {}) {
     if (opt.bridge) sc = opt.bridge(sc);
     const phase = opt.phase || (sc.settings && sc.settings.phase) || 'lower';
-    const dur = opt.dur || 4, fps = opt.fps || 30, sub = 10, iters = 14, g = 9.81;
+    const damp = opt.damp || 0.999, dur = opt.dur || 4, fps = opt.fps || 30, sub = 10, iters = 14, g = 9.81;
     const nodes = sc.nodes.filter(n => !NONMECH.has(n.type) && !n.failed);
     const byId = new Map(nodes.map(n => [n.id, n]));
     const segs = sc.segments.filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b);
@@ -20,7 +20,7 @@
     const P = new Map();
     for (const n of nodes) {
       const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;
-      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) ? 0 : 1 / m, mass: MASSY.has(n.type) });
+      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) || (opt.hold && opt.hold.has(n.id)) ? 0 : 1 / m, mass: MASSY.has(n.type) });
     }
     // Kippende Hochpunkte (opt.tip): Kopf und Füße werden ein beweglicher starrer Körper (Seitenansicht).
     // Fuß lose: steht auf dem Boden (Reibung), kann abheben und wegrutschen. Fuß fest verankert: bleibt am Ort, der Hochpunkt dreht um ihn.
@@ -131,7 +131,7 @@
       for (let s = 0; s < sub; s++) {
         for (const p of list) {
           if (!p.w) continue;
-          const vx = (p.x - p.px) * 0.999, vy = (p.y - p.py) * 0.999;
+          const vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp;
           p.px = p.x; p.py = p.y; p.x += vx; p.y += vy - g * h * h;
         }
         for (let k = 0; k < iters; k++) { for (const c of chains) solveChain(c); for (const p of list) collide(p); }

@@ -95,6 +95,7 @@ main{min-height:0;position:relative}
 .b-ok{background:var(--ok)}.b-warn{background:var(--warn)}.b-bad{background:var(--bad)}.b-n{background:var(--c4)}
 .warns{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .warns li{font-size:14px;padding:7px 9px;border-radius:6px;background:var(--bg);border-left:4px solid var(--c4);cursor:pointer}
+.warns li .balBtn{display:inline-block;margin-top:4px;color:var(--acc);font-size:13px}
 .warns li.err{border-color:var(--bad)}.warns li.warn{border-color:var(--warn)}.warns li.info{border-color:var(--belay)}
 .field{display:grid;gap:3px;margin-bottom:10px}
 .field label,.lbl{font-size:13px;color:var(--mute);font-weight:600}
@@ -460,14 +461,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.40.0"></script>
-<script src="dlk.js?v=1.40.0"></script>
-<script src="solver.js?v=1.40.0"></script>
-<script src="sim.js?v=1.40.0"></script>
-<script src="templates.js?v=1.40.0"></script>
-<script src="devices.js?v=1.40.0"></script>
-<script src="qr.js?v=1.40.0"></script>
-<script src="share.js?v=1.40.0"></script>
+<script src="pod.js?v=1.41.0"></script>
+<script src="dlk.js?v=1.41.0"></script>
+<script src="solver.js?v=1.41.0"></script>
+<script src="sim.js?v=1.41.0"></script>
+<script src="templates.js?v=1.41.0"></script>
+<script src="devices.js?v=1.41.0"></script>
+<script src="qr.js?v=1.41.0"></script>
+<script src="share.js?v=1.41.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1182,6 +1183,32 @@ $('#connbar').addEventListener('click', e => {
 $('#tUndo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify(sc)); sc = JSON.parse(undo.pop()); sel = null; changed(); };
 $('#tRedo').onclick = () => { if (!redo.length) return; undo.push(JSON.stringify(sc)); sc = JSON.parse(redo.pop()); sel = null; changed(); };
 $('#tDel').onclick = delSel;
+/* ---------- Automatisch ins Gleichgewicht verschieben ---------- */
+// Bewegungssimulation mit starker Dämpfung: freie Elemente (Lasten, lose Geräte, Klemmen, Rollen) pendeln sich bei
+// gleichbleibenden Seillängen in die Ruhelage ein. Anschläge, Hochpunkte, feste Elemente, Bremshand und Zugmannschaft bleiben stehen.
+function autoBalance(id) {
+  if (!window.SRHT_SIM || anim) return;
+  const target = sc.nodes.find(n => n.id === id); if (!target) return;
+  // Bremshand und Seilenden tragen nichts: aus der Rechnung nehmen und danach mit ihrem Gerät mitverschieben
+  const tails = new Set(sc.nodes.filter(n => n.type === 'brake' || n.type === 'end').map(n => n.id));
+  const hold = new Set(sc.nodes.filter(n => n.type === 'haul').map(n => n.id));
+  const base = JSON.parse(JSON.stringify(sc));
+  base.nodes = base.nodes.filter(n => !tails.has(n.id)); base.segments = base.segments.filter(x => !tails.has(x.a) && !tails.has(x.b) && !x.slack); // Schlappseil (Sicherung) trägt nicht mit
+  let sim;
+  try { sim = window.SRHT_SIM.simulate(base, {phase: phaseOf(), dur: 12, fps: 10, damp: 0.97, hold}); } catch (e) { toast('Ausgleichen nicht möglich.'); return; }
+  const last = Object.assign({}, sim.frames[sim.frames.length - 1]), r = v => Math.round(v * 100) / 100;
+  for (const t of sc.nodes.filter(n => tails.has(n.id))) {
+    const sg = sc.segments.find(x => x.a === t.id || x.b === t.id), nb = sg && sc.nodes.find(n => n.id === (sg.a === t.id ? sg.b : sg.a)), q = nb && last[nb.id];
+    if (q) last[t.id] = [t.x + q[0] - nb.x, t.y + q[1] - nb.y];
+  }
+  const moves = sc.nodes.map(n => [n, last[n.id]]).filter(([n, q]) => q && Math.hypot(q[0] - n.x, q[1] - n.y) > 0.01);
+  if (!moves.length) { toast('Keine Verschiebung gefunden – bitte Verbindungen prüfen.'); return; }
+  snap();
+  let mx = 0; for (const [n, q] of moves) { mx = Math.max(mx, Math.hypot(q[0] - n.x, q[1] - n.y)); n.x = r(q[0]); n.y = r(q[1]); }
+  sel = {n: id}; changed();
+  const still = res.warnings.some(w => w.node && /nicht im Gleichgewicht/.test(w.msg));
+  toast(still ? `${moves.length} Element${moves.length > 1 ? 'e' : ''} verschoben (max. ${nf(mx, 2)} m) – noch nicht ganz im Gleichgewicht, ggf. erneut antippen oder Verbindungen prüfen.` : `${moves.length} Element${moves.length > 1 ? 'e' : ''} ins Gleichgewicht verschoben (max. ${nf(mx, 2)} m) – Rückgängig mit ↶.`);
+}
 /* ---------- Ausfall-Animation ---------- */
 let anim = null;
 function startAnim(which) {
@@ -1566,7 +1593,7 @@ var renderRes = function () {
    ${failBox}
    <div class="kpi" style="grid-column:1/-1"><span>Kleinster Sicherheitsfaktor (Ziel ${nf(+sc.settings.sf, 0)})</span><b style="color:${minSf ? (minSf.k === 'ok' ? 'var(--ok)' : minSf.k === 'warn' ? 'var(--warn)' : 'var(--bad)') : 'inherit'}">${minSf ? nf(minSf.sf, 1) + ' : 1' : '–'}</b><span>${minSf ? esc(minSf.name) : 'Bruchlasten eintragen, um zu prüfen'}</span></div>
    ${sc.nodes.some(n => isMass(n.type)) ? spofBox : ''}
-  </div>${W_.length ? `<ul class="warns">${W_.map(w => `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}">${esc(w.msg)}</li>`).join('')}</ul>` : ''}`;
+  </div>${W_.length ? `<ul class="warns">${W_.map(w => { const bal = w.node && /Gleichgewicht/.test(w.msg); return `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}"${bal ? ` data-bal="${esc(w.node)}" title="Antippen: Lage automatisch ins Gleichgewicht verschieben"` : ''}>${esc(w.msg)}${bal ? '<br><b class="balBtn">⚖ Antippen zum Ausgleichen – Lage wird automatisch verschoben</b>' : ''}</li>`; }).join('')}</ul>` : ''}`;
   const selO = sel && (sel.n ? sc.nodes.find(x => x.id === sel.n) : sc.segments.find(x => x.id === sel.s));
   if (selO) { const v = sel.n ? (MECH(selO) ? res.nodeLoad.get(selO.id) : 0) : res.tension.get(selO.id); $('#sheetSum').textContent = `${sel.n ? label(selO) : (selO.name || 'Seil')}${sel.n && isMass(selO.type) ? ' · ' + nf(+selO.mass || 0, 0) + ' kg' : v > 1 ? ' · ' + kN(v) : ''} – Details`; return; }
   $('#sheetSum').textContent = sc.nodes.length ? `${PHASE[phaseOf()]} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · ${res.haul ? 'Zug ' + kN(res.haul) : 'Last ' + kN(res.W)}${errs ? ' · Fehler' : ''}` : 'Ergebnis';
@@ -1591,7 +1618,7 @@ $('#resSec').addEventListener('click', e => {
   if (e.target.id === 'bFailReset') { snap(); sc.nodes.forEach(n => delete n.failed); sc.segments.forEach(x => delete x.failed); changed(); return; }
   const sp = e.target.closest('[data-sp]'); if (sp) { e.preventDefault(); const [k, id] = sp.dataset.sp.split(':'); sel = k === 'n' ? {n: id} : {s: id}; renderProps(); draw(); syncTools(); return; }
 });
-$('#resSec').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; if (li.dataset.wn) sel = {n: li.dataset.wn}; else if (li.dataset.ws) sel = {s: li.dataset.ws}; renderProps(); draw(); syncTools(); });
+$('#resSec').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; if (li.dataset.bal) { autoBalance(li.dataset.bal); return; } if (li.dataset.wn) sel = {n: li.dataset.wn}; else if (li.dataset.ws) sel = {s: li.dataset.ws}; renderProps(); draw(); syncTools(); });
 function fld(id, lab, val, type = 'text', extra = '') { return `<div class="field"><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val ?? '')}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} ${extra}></div>`; }
 function renderProps() {
   const P = $('#propSec');
@@ -2144,7 +2171,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.41.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2310,7 +2337,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.40.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.41.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
