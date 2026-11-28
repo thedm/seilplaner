@@ -261,6 +261,13 @@
     { id: 'rig278', name: 'AustriAlpin RIG-IT seven2eight', maker: 'AustriAlpin', mbs: 60, weight: 644, points: null, holes: 'Große Zentralöse + Anschlagösen, Ø 22 mm', dims: '328 × 126 × 10 mm',
       norms: 'PSA-VO (EU) 2016/425, UIAA 130', notes: 'Große Größe. Eloxiertes Aluminium, textilfreundliche Radien, sehr große Zentralöse für dicke Schlingen. Jede Platte mit ID-Nummer.', src: 'https://www.austrialpin.at/en/products/carabiners/detail/ar08b-m-l-rig-it-seven2eight-rigging-plate' }
   ];
-  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P });
-  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; }
+  // Umlenkrollen
+  const U = [
+    { id: 'kootenay', name: 'Rock Exotica Kootenay Ultra (P3)', maker: 'Rock Exotica', mbs: 39, wll: 6, rope: [8, 19], sheave: 'Laufflächen-Ø 56 mm, außen 75 mm', bearing: 'Doppel-Kugellager', weight: 711, knot: true,
+      norms: 'CE, EN 12278:2007 (als CMC-Variante NFPA General Use, 3-Sigma-MBS 38 kN)',
+      notes: 'Knotenpassierende Rolle für Seile bis 19 mm (z. B. Seilverlängerung im Flaschenzug, Seilbahn mit zwei Seilen). Zwei zusätzliche Ösen trennen Tag-Line und Hubseil und verhindern das Verdrehen der Last. Mit dem Sperrstift der Rolle auch als Anschlag bzw. zur Reibungserhöhung beim Ablassen schwerer Lasten nutzbar. Arbeitslast 6 kN gilt für die einzelne Rolle.',
+      src: 'https://products.papertrail.io/rock-exotica/3c65918b-kootenay-ultra/' }
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P, pulleys: U });
+  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; root.SRHT_PULLEYS = U; }
 })(this);

@@ -1,7 +1,15 @@
 {
-  "version": "1.28.5",
+  "version": "1.28.6",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.6",
+      "date": "2026-11-28",
+      "items": [
+        "Rollen-Katalog: Rock Exotica Kootenay Ultra (P3) – knotenpassierend, MBS 39 kN, WLL 6 kN, Seil 8–19 mm, Laufflächen-Ø 56 mm, Doppel-Kugellager, 711 g, EN 12278",
+        "Prüfung von Arbeitslast und Seildurchmesser an Rollen mit hinterlegtem Modell; eigenes Symbol für die Kootenay Ultra"
+      ]
+    },
     {
       "version": "1.28.5",
       "date": "2026-11-28",
