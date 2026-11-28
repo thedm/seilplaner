@@ -1,7 +1,15 @@
 {
-  "version": "1.43.0",
+  "version": "1.44.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.44.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neue Abseilachter: Petzl HUIT und HUIT ANTIBRULURE, CMC Rescue 8 (Aluminium und Stahl), Climbing Technology Otto Rescue, Edelrid Rescue 8, Kong Rescue 8 (Edelstahl) – mit Seil-Ø, Bruchlast, Gebrauchslast und Normen.",
+        "Bremsverhältnis als Annahme 6 : 1 (anpassbar) mit Hinweis; Warnung bei hoher Handkraft mit Tipp zur Zusatzreibung (bei Rettungsachtern über die Ohren)."
+      ]
+    },
     {
       "version": "1.43.0",
       "date": "2026-11-28",

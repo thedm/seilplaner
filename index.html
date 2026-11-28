@@ -402,14 +402,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <ul>
    <li>Die genannten Firmen- und Produktnamen sind Marken oder eingetragene Marken ihrer jeweiligen Inhaber, insbesondere:
     <ul class="marks">
-     <li><b>Petzl</b> – RESCUE, I’D, Maestro, JAG SYSTEM, TWIN RELEASE, Basic, Croll, Rescucender, Ascension, ASAP, ASAP Lock, ASAP’SORBER, Am’D, William, OK, Vulcan, Oxan, Omni, PAW</li>
+     <li><b>Petzl</b> – RESCUE, I’D, Maestro, HUIT, HUIT ANTIBRULURE, JAG SYSTEM, TWIN RELEASE, Basic, Croll, Rescucender, Ascension, ASAP, ASAP Lock, ASAP’SORBER, Am’D, William, OK, Vulcan, Oxan, Omni, PAW</li>
      <li><b>Bornack</b> – Radeberger Haken (RHS)</li>
-     <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
-     <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
+     <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid, Rescue 8</li>
+     <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto, Rescue 8; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
      <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak, Verbindungsmittel Tragenrettung, Maggi Rig; <b>Rosenbauer</b> – L32A-XS, HR-500 MF; <b>Bronto Skylift</b> – Bronto, F32TLK, F32RLX, F40RLX, F51RLX, F53RL</li>
+     <li><b>Kong</b> – Kong Rescue 8</li>
      <li><b>Layher</b> – Allround; <b>plettac</b> – Modulgerüst (Einsatzgerüstsystem des THW)</li>
-     <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
+     <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up, Otto Rescue</li>
      <li><b>Skylotec</b> – Sirius, ActSafe (ACX, RCX, ICX, PMX, TCX)</li>
      <li><b>EDER Maschinenbau</b> – EDER-ASCENDER (EPC 240-11, EPC 130-11)</li>
      <li><b>AustriAlpin</b> – RIG-IT</li>
@@ -472,14 +473,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.43.0"></script>
-<script src="dlk.js?v=1.43.0"></script>
-<script src="solver.js?v=1.43.0"></script>
-<script src="sim.js?v=1.43.0"></script>
-<script src="templates.js?v=1.43.0"></script>
-<script src="devices.js?v=1.43.0"></script>
-<script src="qr.js?v=1.43.0"></script>
-<script src="share.js?v=1.43.0"></script>
+<script src="pod.js?v=1.44.0"></script>
+<script src="dlk.js?v=1.44.0"></script>
+<script src="solver.js?v=1.44.0"></script>
+<script src="sim.js?v=1.44.0"></script>
+<script src="templates.js?v=1.44.0"></script>
+<script src="devices.js?v=1.44.0"></script>
+<script src="qr.js?v=1.44.0"></script>
+<script src="share.js?v=1.44.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -958,8 +959,8 @@ function geoWarnings() {
     if (M.wll && kg > M.wll + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Gerät ${nf(kg, 0)} kg überschreitet die max. Arbeitslast ${M.wll} kg (${M.name}).`});
     else if (M.wll1 && kg > M.wll1 + 0.5) out.push({lvl: 'info', node: n.id, msg: `${nm}: ${nf(kg, 0)} kg liegt über der Einpersonenlast ${M.wll1} kg – nur im Rettungseinsatz nach Gebrauchsanleitung zulässig.`});
     const B = M.brake, lowering = (res.devInfo.get(n.id) || {}).mode === '';
-    if (M.handWarn && lowering && di) { const hand = (res.tension.get(di.out) || 0) / 1000; if (hand > M.handWarn) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Handkraft an der Bremshand ca. ${nf(hand)} kN (≈ ${nf(hand * 1000 / (+sc.settings.g || 9.81), 0)} kg) – auf Dauer kaum zu halten. ${M.id === 'hms' ? 'Doppelten Halbmastwurf' : 'Zusätzliche Reibung (Umlenkkarabiner, Bremsseil umlenken)'} oder ein Abseilgerät verwenden.`}); }
-    if (M.knotDev) out.push({lvl: 'info', node: n.id, msg: `${nm}: Bremsverhältnis ${nf(+n.ratio || M.ratio, 0)} : 1 ist eine Annahme für den Knoten – die tatsächliche Bremswirkung hängt von Seil, Karabiner, Nässe und Handkraft ab.`});
+    if (M.handWarn && lowering && di) { const hand = (res.tension.get(di.out) || 0) / 1000; if (hand > M.handWarn) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Handkraft an der Bremshand ca. ${nf(hand)} kN (≈ ${nf(hand * 1000 / (+sc.settings.g || 9.81), 0)} kg) – auf Dauer kaum zu halten. ${M.id === 'hms' ? 'Doppelten Halbmastwurf' : M.eight ? (M.ears ? 'Zusätzliche Reibung (Seil über die Ohren legen, Bremsseil über einen Karabiner umlenken)' : 'Zusätzliche Reibung (Bremsseil über einen Karabiner umlenken)') : 'Zusätzliche Reibung (Umlenkkarabiner, Bremsseil umlenken)'} oder ein selbstsicherndes Abseilgerät verwenden.`}); }
+    if (M.knotDev || M.eight) out.push({lvl: 'info', node: n.id, msg: `${nm}: Bremsverhältnis ${nf(+n.ratio || M.ratio, 0)} : 1 ist eine Annahme für ${M.eight ? 'den Abseilachter' : 'den Knoten'} – die tatsächliche Bremswirkung hängt von Seil, Karabiner, Nässe und Handkraft ab.`});
     if (B && lowering && di) {
       const why = [B.anchor && di.onAnchor && 'Gerät am Anschlag', B.redirectAbove && kg > B.redirectAbove && `Last über ${B.redirectAbove} kg`].filter(Boolean);
       if (why.length && !di.redirected) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Bremsseil muss über einen Karabiner umgelenkt werden (${why.join(', ')} – Vorgabe ${M.name}). Umlenkkarabiner zwischen Gerät und Bremshand einzeichnen.`});
@@ -2220,7 +2221,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.43.0';
+const APP_VERSION = '1.44.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2386,7 +2387,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.43.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.44.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
