@@ -1,7 +1,15 @@
 {
-  "version": "1.36.0",
+  "version": "1.36.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.36.1",
+      "date": "2026-11-28",
+      "items": [
+        "Drehleiter: Am Festpunkt hängende Ausrüstung (Geräte, Karabiner, Rollen, Bremshand im Umkreis von 3 m) bewegt sich beim Verstellen von Steigung, Länge, Richtung oder beim Verschieben der Leiter mit.",
+        "Darunter am Seil hängende Personen und Lasten wandern seitlich mit, sodass das Seil senkrecht bleibt."
+      ]
+    },
     {
       "version": "1.36.0",
       "date": "2026-11-28",

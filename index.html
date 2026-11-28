@@ -459,14 +459,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.36.0"></script>
-<script src="dlk.js?v=1.36.0"></script>
-<script src="solver.js?v=1.36.0"></script>
-<script src="sim.js?v=1.36.0"></script>
-<script src="templates.js?v=1.36.0"></script>
-<script src="devices.js?v=1.36.0"></script>
-<script src="qr.js?v=1.36.0"></script>
-<script src="share.js?v=1.36.0"></script>
+<script src="pod.js?v=1.36.1"></script>
+<script src="dlk.js?v=1.36.1"></script>
+<script src="solver.js?v=1.36.1"></script>
+<script src="sim.js?v=1.36.1"></script>
+<script src="templates.js?v=1.36.1"></script>
+<script src="devices.js?v=1.36.1"></script>
+<script src="qr.js?v=1.36.1"></script>
+<script src="share.js?v=1.36.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -561,10 +561,29 @@ const DLK_NAME = {tip: 'Festpunkt Leiterspitze', tipB: 'Festpunkt unter dem Korb
 function syncLadder(b) {
   if (!window.SRHT_DLK) return;
   const g = SRHT_DLK.geom(b), p = g.p, r = v => Math.round(v * 1000) / 1000;
+  const moved = new Set();
   for (const e of ladderPts(b)) {
     const tip = e.side === 'tip', q = tip ? g.tipPt : g.turnPt, kg = tip ? p.tipKg : p.turnKg;
+    const dx = r(q[0]) - e.x, dy = r(q[1]) - e.y;
+    if ((Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6)) ladderCarry(e, dx, dy, moved);
     e.x = r(q[0]); e.y = r(q[1]); e.fixed = true; if (kg) e.wll = kg; else delete e.wll;
     if (!e.name || Object.values(DLK_NAME).includes(e.name)) e.name = tip ? (p.basket ? DLK_NAME.tipB : DLK_NAME.tip) : DLK_NAME.turn;
+  }
+}
+// Am Festpunkt hängende Ausrüstung bewegt sich mit der Leiter: alles, was über Seile/Schlingen am Festpunkt hängt und
+// nahe daran liegt (3 m), wird mitverschoben; Lasten/Personen, die darunter am Seil hängen, wandern seitlich mit.
+function ladderCarry(pt, dx, dy, moved) {
+  const R = 3, near = n => Math.hypot(n.x - pt.x, n.y - pt.y) <= R, byId = new Map(sc.nodes.map(n => [n.id, n]));
+  const stay = n => !n || n === pt || moved.has(n.id) || n.type === 'anchor' || n.type === 'pod' || n.type === 'ladderPt' || n.type === 'litterEnd' || NONMECH.has(n.type);
+  const nb = id => sc.segments.filter(x => x.a === id || x.b === id).map(x => byId.get(x.a === id ? x.b : x.a));
+  const grp = [], seen = new Set([pt.id]), q = [pt];
+  while (q.length) { const c = q.shift(); for (const o of nb(c.id)) { if (!o || seen.has(o.id)) continue; seen.add(o.id); if (stay(o) || !near(o)) continue; grp.push(o); q.push(o); } }
+  const r = v => Math.round(v * 1000) / 1000;
+  for (const n of grp) { n.x = r(n.x + dx); n.y = r(n.y + dy); moved.add(n.id); }
+  // darunter hängende Lasten/Personen seitlich mitnehmen, damit das Seil senkrecht bleibt
+  for (const c of [pt, ...grp]) for (const o of nb(c.id)) {
+    if (stay(o) || grp.includes(o) || !isMass(o.type) || o.y >= c.y) continue;
+    o.x = r(o.x + dx); moved.add(o.id);
   }
 }
 function syncLadders() { for (const b of sc.nodes) if (b.type === 'ladder') syncLadder(b); }
@@ -1988,7 +2007,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.36.0';
+const APP_VERSION = '1.36.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2154,7 +2173,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.36.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.36.1): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
