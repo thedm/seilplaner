@@ -395,6 +395,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
      <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
      <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
+     <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak; <b>Rosenbauer</b> – L32A-XS, HR-500 MF</li>
      <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
      <li><b>Skylotec</b> – Sirius, ActSafe (ACX, RCX, ICX, PMX, TCX)</li>
      <li><b>EDER Maschinenbau</b> – EDER-ASCENDER (EPC 240-11, EPC 130-11)</li>
@@ -458,13 +459,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.35.0"></script>
-<script src="solver.js?v=1.35.0"></script>
-<script src="sim.js?v=1.35.0"></script>
-<script src="templates.js?v=1.35.0"></script>
-<script src="devices.js?v=1.35.0"></script>
-<script src="qr.js?v=1.35.0"></script>
-<script src="share.js?v=1.35.0"></script>
+<script src="pod.js?v=1.36.0"></script>
+<script src="dlk.js?v=1.36.0"></script>
+<script src="solver.js?v=1.36.0"></script>
+<script src="sim.js?v=1.36.0"></script>
+<script src="templates.js?v=1.36.0"></script>
+<script src="devices.js?v=1.36.0"></script>
+<script src="qr.js?v=1.36.0"></script>
+<script src="share.js?v=1.36.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -504,7 +506,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
   return `<svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true" style="display:block${slack ? ';opacity:.5' : ''}">${sling ? `<line x1="2" y1="6" x2="28" y2="6" stroke="${col}" stroke-width="3.5" stroke-dasharray="7 3"/>` : ropeLine(2, 6, 28, 6, col, pat || '', 4, '', color2 && pat ? COLORS[color2] : null)}</svg>`;
 }
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
-const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'pod', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'pod', 'ladder', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
 const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod', 'knot']); // lassen sich auf ein vorhandenes Seil setzen
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90], heavy: ['Schwerlasttrage', 350]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
@@ -553,7 +555,60 @@ function litterFrame(b, P, v) {
     <g transform="translate(${(-Lp / 2 + 18).toFixed(1)} -9)"><circle r="6" fill="var(--ink)"/><path d="M7 1H${Math.max(20, Lp - 46).toFixed(1)}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></g>
   </g>`;
 }
-function changed(full = true) { if (anim) return; syncLitters(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
+/* ---------- Drehleiter: Fahrzeug mit Leiterpark, zwei Festpunkte (Leiterspitze/Korb, Drehkranz) ---------- */
+function ladderPts(b) { return sc.nodes.filter(e => e.type === 'ladderPt' && e.parent === b.id); }
+const DLK_NAME = {tip: 'Festpunkt Leiterspitze', tipB: 'Festpunkt unter dem Korb', turn: 'Festpunkt Drehkranz'};
+function syncLadder(b) {
+  if (!window.SRHT_DLK) return;
+  const g = SRHT_DLK.geom(b), p = g.p, r = v => Math.round(v * 1000) / 1000;
+  for (const e of ladderPts(b)) {
+    const tip = e.side === 'tip', q = tip ? g.tipPt : g.turnPt, kg = tip ? p.tipKg : p.turnKg;
+    e.x = r(q[0]); e.y = r(q[1]); e.fixed = true; if (kg) e.wll = kg; else delete e.wll;
+    if (!e.name || Object.values(DLK_NAME).includes(e.name)) e.name = tip ? (p.basket ? DLK_NAME.tipB : DLK_NAME.tip) : DLK_NAME.turn;
+  }
+}
+function syncLadders() { for (const b of sc.nodes) if (b.type === 'ladder') syncLadder(b); }
+function makeLadder(b) {
+  const D = SRHT_DLK.DEF; for (const k of ['model', 'eye', 'ang', 'len', 'dir']) if (b[k] == null) b[k] = D[k];
+  if (!b.name) b.name = 'Drehleiter';
+  for (const side of ['tip', 'turn']) if (!ladderPts(b).some(e => e.side === side)) sc.nodes.push({id: uid('n'), type: 'ladderPt', parent: b.id, side, x: b.x, y: b.y, fixed: true});
+  syncLadder(b);
+}
+function dropLadder(b) { const ids = new Set(ladderPts(b).map(e => e.id)); sc.nodes = sc.nodes.filter(x => !ids.has(x.id)); sc.segments = sc.segments.filter(x => !ids.has(x.a) && !ids.has(x.b)); }
+function ladderFrame(b, P, v, opt = {}) {
+  if (!window.SRHT_DLK) return '';
+  const g = SRHT_DLK.geom(b), p = g.p, d = p.dir, ink = 'var(--ink)', f = x => x.toFixed(1), isSel = opt.live !== false && sel && sel.n === b.id;
+  const pt = (x, y) => P(x, y).map(f).join(' ');
+  const box = (x0, x1, y0, y1, extra) => `<path d="M${pt(x0, y0)}L${pt(x1, y0)}L${pt(x1, y1)}L${pt(x0, y1)}Z" ${extra}/>`;
+  const x = b.x, y = b.y, rear = x + d * 1.8, front = x - d * 7.4, cabX = x - d * 5.2;
+  let o = `<g data-n="${esc(b.id)}" stroke-linejoin="round">`;
+  // Fahrgestell, Aufbau, Fahrerhaus, Räder, Abstützung
+  o += box(Math.min(rear, front), Math.max(rear, front), y + 0.55, y + 1.2, `fill="var(--bg)" stroke="${ink}" stroke-width="2"`);
+  o += box(Math.min(rear, cabX), Math.max(rear, cabX), y + 1.2, y + 2.55, `fill="var(--bad)" fill-opacity=".14" stroke="${ink}" stroke-width="2"`);
+  o += `<path d="M${pt(cabX, y + 1.2)}L${pt(cabX, y + 3.0)}L${pt(front + d * 0.7, y + 3.0)}L${pt(front, y + 2.0)}L${pt(front, y + 1.2)}Z" fill="var(--bad)" fill-opacity=".22" stroke="${ink}" stroke-width="2"/>`;
+  o += `<path d="M${pt(cabX - d * 0.25, y + 2.9)}L${pt(cabX - d * 0.25, y + 2.1)}L${pt(front + d * 0.15, y + 2.1)}L${pt(front + d * 0.55, y + 2.9)}Z" fill="var(--grid2)" stroke="${ink}" stroke-width="1.2"/>`;
+  for (const wx of [x - d * 6.2, x - d * 2.2, x - d * 0.8]) { const [cx, cy] = P(wx, y + 0.5); o += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(4, 0.5 * v.s))}" fill="${ink}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(1.5, 0.2 * v.s))}" fill="var(--bg)"/>`; }
+  for (const sx of [x + d * 1.3, x - d * 3.6]) { o += `<path d="M${pt(sx, y + 0.9)}L${pt(sx, y + 0.08)}" stroke="${ink}" stroke-width="3"/>` + box(sx - 0.3, sx + 0.3, y, y + 0.08, `fill="${ink}"`); }
+  // Drehkranz
+  o += box(x - 1.0, x + 1.0, y + 2.55, y + 2.9, `fill="var(--mute)" stroke="${ink}" stroke-width="2"`);
+  o += `<path d="M${pt(x - 0.6, y + 2.9)}L${pt(x, y + g.pivotH + 0.25)}L${pt(x + 0.6, y + 2.9)}Z" fill="var(--mute)" stroke="${ink}" stroke-width="2"/>`;
+  // Leiterpark: zwei Holme, Sprossen, sich nach oben verjüngend
+  const n = [-g.u[1], g.u[0]], at = (t, w) => [g.pivot[0] + g.u[0] * t + n[0] * w, g.pivot[1] + g.u[1] * t + n[1] * w];
+  const wid = t => 0.32 - 0.12 * t / p.len, L = p.len, A = at(0, wid(0)), B = at(L, wid(L)), C = at(L, -wid(L)), D = at(0, -wid(0));
+  o += `<path d="M${pt(...A)}L${pt(...B)}L${pt(...C)}L${pt(...D)}Z" fill="var(--warn)" fill-opacity=".18" stroke="none"/>`;
+  o += `<path d="M${pt(...A)}L${pt(...B)}M${pt(...D)}L${pt(...C)}" stroke="${ink}" stroke-width="2.4"/>`;
+  const step = v.s > 14 ? 0.5 : v.s > 6 ? 1 : 2; let rungs = '';
+  for (let t = step; t < L; t += step) rungs += `M${pt(...at(t, wid(t)))}L${pt(...at(t, -wid(t)))}`;
+  o += `<path d="${rungs}" stroke="${ink}" stroke-width="1" opacity=".55"/>`;
+  for (let k = 1; k < 4; k++) { const t = L * k / 4; o += `<path d="M${pt(...at(t, wid(t) + 0.06))}L${pt(...at(t, -wid(t) - 0.06))}" stroke="${ink}" stroke-width="2"/>`; } // Leiterteile (Überlappung angedeutet)
+  const [pvx, pvy] = P(...g.pivot); o += `<circle cx="${f(pvx)}" cy="${f(pvy)}" r="4" fill="var(--bg)" stroke="${ink}" stroke-width="2"/>`;
+  // Rettungskorb (Boden bleibt waagerecht)
+  if (g.basket) { const k = g.basket; o += box(Math.min(k.x0, k.x1), Math.max(k.x0, k.x1), k.y0, k.y1, `fill="var(--bg)" stroke="${ink}" stroke-width="2.2"`) + `<path d="M${pt(k.x0, k.y0 + 0.55)}L${pt(k.x1, k.y0 + 0.55)}" stroke="${ink}" stroke-width="1.2"/><path d="M${pt(g.tip[0], g.tip[1])}L${pt(k.x0 + d * 0.2, k.y0)}" stroke="${ink}" stroke-width="2"/>`; }
+  if (isSel) { const [tx, ty] = P(...g.tip); o += `<circle cx="${f(tx)}" cy="${f(ty)}" r="10" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2"/>`; }
+  o += '</g>';
+  return o;
+}
+function changed(full = true) { if (anim) return; syncLitters(); syncLadders(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
@@ -562,7 +617,7 @@ const ZMAX = 1600; // max. Zoom: 1600 px je Meter (20-cm-Raster = 320 px)
 function fitView(v, w, h, nodes, opt = {}) {
   if (!nodes.length) { v.cx = 0; v.cy = -3; v.s = 40; return; }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const n of nodes) { const w2 = n.type === 'obstacle' ? +n.w || 0 : 0, h2 = n.type === 'obstacle' ? +n.h || 0 : n.type === 'pod' && window.SRHT_POD ? (SRHT_POD.geom(n).h || 0) : 0; x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + w2); y0 = Math.min(y0, n.y - h2); y1 = Math.max(y1, n.y); }
+  for (const n of nodes) { const w2 = n.type === 'obstacle' ? +n.w || 0 : 0, h2 = n.type === 'obstacle' ? +n.h || 0 : n.type === 'pod' && window.SRHT_POD ? (SRHT_POD.geom(n).h || 0) : 0; x0 = Math.min(x0, n.x - (n.type === 'ladder' ? 7.5 : 0)); x1 = Math.max(x1, n.x + w2 + (n.type === 'ladder' ? 7.5 : 0)); y0 = Math.min(y0, n.y - h2); y1 = Math.max(y1, n.y); }
   const pd = opt.bare ? {l: 50, r: 50, t: 40, b: 60} : w <= 900 ? {l: 40, r: 40, t: 130, b: 110} : {l: 110, r: 50, t: 90, b: 120};
   v.s = Math.max(4, Math.min(160, Math.min((w - pd.l - pd.r) / Math.max(x1 - x0, 1), (h - pd.t - pd.b) / Math.max(y1 - y0, 1))));
   v.cx = (x0 + x1) / 2 - (pd.l - pd.r) / 2 / v.s; v.cy = (y0 + y1) / 2 + (pd.t - pd.b) / 2 / v.s;
@@ -583,6 +638,8 @@ function sym(t, n) {
     case 'pod': return n ? `<rect x="-9" y="-8" width="18" height="12" rx="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><circle cy="5" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.2"/><circle cy="5" r="1.6" fill="var(--ink)"/>` : `<path d="M0 -13L-13 15M0 -13L13 15M0 -13L3 15" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M-16 15h6M10 15h6M0 15h6" stroke="var(--ink)" stroke-width="2.4"/><rect x="-5" y="-16" width="10" height="7" rx="2" fill="var(--acc)"/>`;
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
     case 'arrester': return `<rect x="-9" y="-13" width="18" height="26" rx="9" fill="var(--bg)" stroke="var(--belay)" stroke-width="3"/><circle cy="-3" r="4.5" fill="none" stroke="var(--belay)" stroke-width="2"/><path d="M-3 6l3 4 3-4" fill="none" stroke="var(--belay)" stroke-width="2"/>`;
+    case 'ladder': return n ? '' : `<path d="M-16 12H8l4-5H16V12" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle cx="-10" cy="14" r="2.6" fill="var(--ink)"/><circle cx="8" cy="14" r="2.6" fill="var(--ink)"/><path d="M-8 7L12 -13M-5 9L15 -11" stroke="var(--ink)" stroke-width="2"/><path d="M-3 4l3 3M1 0l3 3M5 -4l3 3M9 -8l3 3" stroke="var(--ink)" stroke-width="1.3"/>`;
+    case 'ladderPt': return `<circle r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3.2"/><circle r="2.4" fill="var(--acc)"/>`;
     case 'litterEnd': return `<circle r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.8"/><circle r="2" fill="var(--ink)"/>`;
     case 'knot': return n && n.knot === 'dfish' ? `<rect x="-14" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><rect x="2" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><path d="M-11 -2.5h6M-11 2.5h6M5 -2.5h6M5 2.5h6" stroke="var(--ink)" stroke-width="1.4"/>` : `<path d="M0 -1C-9 -16 -16 -4 -7 1C-14 6 -9 15 0 4C9 15 14 6 7 1C16 -4 9 -16 0 -1Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><circle cy="1" r="2.6" fill="var(--ink)"/>`;
     case 'end': return `<path d="M0 -14V2" stroke="var(--mute)" stroke-width="3" stroke-dasharray="3 3"/><circle cy="6" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><path d="M-4 11l4 4 4-4" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
@@ -795,6 +852,21 @@ function geoWarnings() {
       if (!sc.segments.some(x => x.slack)) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Maschinelle Zugeinrichtung ohne Sicherungsseil – Personen immer zusätzlich an einem unabhängigen Sicherungsseil sichern.`});
     }
   }
+  // Drehleiter: Kraft an den Lastösen gegen die zulässige Last, Steigung, Schrägzug an der Spitze
+  if (window.SRHT_DLK && res) for (const b of sc.nodes.filter(x => x.type === 'ladder')) {
+    const g = SRHT_DLK.geom(b), G = +sc.settings.g || 9.81, bn = label(b);
+    if (g.p.ang > 75) out.push({lvl: 'warn', node: b.id, msg: `${bn}: Steigung ${nf(g.p.ang, 0)}° – über 75° (Nennwert DLK nach DIN EN 14043) nur, wenn die Leiter dafür zugelassen ist.`});
+    for (const e of ladderPts(b)) {
+      if (e.failed) continue;
+      const F = res.nodeLoad.get(e.id) || 0, kg = +e.wll || 0, nm = label(e); if (F < 5) continue;
+      if (!kg) { out.push({lvl: 'warn', node: e.id, msg: `${nm}: keine zulässige Last hinterlegt – Wert aus der Bedienungsanleitung bei der Drehleiter eintragen.`}); continue; }
+      const lim = kg * G;
+      if (F > lim) out.push({lvl: 'err', node: e.id, msg: `${nm}: ${nf(F / 1000)} kN über der zulässigen Last von ${kg} kg (${nf(lim / 1000)} kN).`});
+      else if (F > 0.9 * lim) out.push({lvl: 'warn', node: e.id, msg: `${nm}: ${nf(F / 1000)} kN – über 90 % der zulässigen Last von ${kg} kg.`});
+      const R = res.reaction.get(e.id);
+      if (e.side === 'tip' && R) { const dev = Math.atan2(Math.abs(R[0]), Math.abs(R[1])) * 180 / Math.PI; if (dev > 15) out.push({lvl: 'warn', node: e.id, msg: `${nm}: Zugrichtung ${nf(dev, 0)}° aus der Senkrechten – die Lastöse ist für senkrecht hängende Lasten ausgelegt, Schrägzug belastet den Leiterpark seitlich bzw. auf Biegung. Umlenkung so planen, dass die Kraft senkrecht wirkt, oder Freigabe des Herstellers prüfen.`}); }
+    }
+  }
   const seen = new Set();
   return out.filter(w => !seen.has(w.msg) && seen.add(w.msg));
 }
@@ -853,6 +925,7 @@ function renderSVG(v, w, h, opt = {}) {
     if (n.type === 'hazard' && +n.r > 0) { const [px, py] = P(n.x, n.y); o += `<circle cx="${px}" cy="${py}" r="${+n.r * v.s}" fill="var(--bad)" fill-opacity=".1" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`; }
     if (n.type === 'pod' && window.SRHT_POD) o += podFrame(n, P, v, opt);
     if (n.type === 'person' && n.role === 'heavy') o += litterFrame(n, P, v);
+    if (n.type === 'ladder') o += ladderFrame(n, P, v, opt);
   }
   // Seile
   let labels = '';
@@ -933,7 +1006,7 @@ function renderSVG(v, w, h, opt = {}) {
   for (const n of sc.nodes) {
     const [px, py] = P(n.x, n.y), isSel = SEL && SEL.n === n.id, isPend = opt.live && pending === n.id;
     let extra = '';
-    if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake' && n.type !== 'pod') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
+    if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake' && n.type !== 'pod' && n.type !== 'ladderPt') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
     if (n.type === 'obstacle') continue;
     if (n.type === 'note') {
       const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = '';
@@ -978,7 +1051,7 @@ function setTool(t) {
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
+  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -1082,7 +1155,7 @@ function syncTools() {
   $('#phaseSel').value = phaseOf(); $('#sPhase').value = phaseOf(); $('#tUndo').disabled = !undo.length; $('#tRedo').disabled = !redo.length; $('#tDel').disabled = !sel; $('#scTitle').value = sc.meta.title || ''; }
 function delSel() {
   if (!sel) return; snap();
-  if (sel.n) { const ln = sc.nodes.find(x => x.id === sel.n); if (ln && ln.type === 'litterEnd') sel = {n: ln.parent}; const lb = sc.nodes.find(x => x.id === sel.n); if (lb && lb.role === 'heavy') dropLitter(lb); }
+  if (sel.n) { const ln = sc.nodes.find(x => x.id === sel.n); if (ln && (ln.type === 'litterEnd' || ln.type === 'ladderPt')) sel = {n: ln.parent}; const lb = sc.nodes.find(x => x.id === sel.n); if (lb && lb.role === 'heavy') dropLitter(lb); if (lb && lb.type === 'ladder') dropLadder(lb); }
   if (sel.n) {
     const id = sel.n, n = sc.nodes.find(x => x.id === id), ropes = sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id));
     let merged = null;
@@ -1113,7 +1186,7 @@ function delSel() {
 function addNode(type, x, y) {
   snap();
   const n = makeNode(type, x, y);
-  sc.nodes.push(n); sel = {n: n.id}; changed();
+  sc.nodes.push(n); if (type === 'ladder') makeLadder(n); sel = {n: n.id}; changed();
 }
 // Element auf ein vorhandenes Seil setzen: Abschnitt wird an der Stelle geteilt
 function segsAt(p, tol = 16) { // alle Seile in Reichweite, nächstes zuerst
@@ -1256,7 +1329,7 @@ svg.addEventListener('pointerdown', e => {
     draw(); drag = null; return;
   }
   if (gn && tool === 'select') {
-    let n = sc.nodes.find(x => x.id === gn.dataset.n); if (n && n.type === 'litterEnd') n = sc.nodes.find(x => x.id === n.parent) || n; const w = S2W(...p);
+    let n = sc.nodes.find(x => x.id === gn.dataset.n); if (n && (n.type === 'litterEnd' || n.type === 'ladderPt')) n = sc.nodes.find(x => x.id === n.parent) || n; const w = S2W(...p);
     drag = {kind: 'node', n, off: [n.x - w[0], n.y - w[1]], start: p, moved: false};
     sel = {n: n.id}; renderProps(); draw(); syncTools(); return;
   }
@@ -1284,7 +1357,7 @@ svg.addEventListener('pointermove', e => {
   if (drag.kind === 'node' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const w = S2W(...p); drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
-    syncLitters(); res = solve(sc); draw();
+    syncLitters(); syncLadders(); res = solve(sc); draw();
   } else if (drag.kind === 'pan' && drag.moved) {
     view.cx = drag.v.cx - (p[0] - drag.start[0]) / view.s; view.cy = drag.v.cy + (p[1] - drag.start[1]) / view.s; draw();
   }
@@ -1396,6 +1469,7 @@ function renderProps() {
        <button class="btn dan" id="pDel">Gefahr löschen</button>`;
       bindProps(n); return;
     }
+    if (n.type === 'ladder') { P.innerHTML = ladderProps(n); bindProps(n); return; }
     if (n.type === 'obstacle') {
       P.innerHTML = `<h3>Hindernis</h3>
        <div class="field"><label for="pArt">Art</label><select id="pArt">${OBS.map(h => `<option ${h === n.art ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
@@ -1464,6 +1538,27 @@ function karaProps(n) {
      <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
   return `<div class="field"><label for="pModel">Karabiner / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${groups.map(g => `<optgroup label="${esc(g)}">${KARA.filter(k => inGroup(k, g)).map(k => `<option value="${k.id}" ${n.model === k.id ? 'selected' : ''}>${esc(k.name)} – ${esc(k.shape)}, ${k.major} kN</option>`).join('')}</optgroup>`).join('')}</select></div>${info}
    ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).filter(([k]) => M[k] != null).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
+}
+function ladderProps(b) {
+  const D = SRHT_DLK, g = D.geom(b), p = g.p, M = p.M, G = +sc.settings.g || 9.81;
+  const pts = ladderPts(b).sort((a, c) => a.side === 'tip' ? -1 : 1);
+  const row = e => { const F = res.nodeLoad.get(e.id) || 0, kg = +e.wll || 0, u = kg ? F / (kg * G) : null, c = u == null ? '' : u > 1 ? 'var(--bad)' : u > 0.9 ? 'var(--warn)' : 'var(--ok)';
+    return `<div class="ro"><span>${esc(label(e))}${e.failed ? ' (ausgefallen)' : ''}</span><b>${nf(F / 1000)} kN${kg ? ` von ${nf(kg * G / 1000)} kN (${kg} kg) · <span style="color:${c}">${Math.round(u * 100)} %</span>` : ' · zul. Last eintragen'}</b></div>`; };
+  return `<h3>Drehleiter</h3>
+   ${fld('pName', 'Bezeichnung', b.name)}
+   <div class="field"><label for="pDlk">Hersteller / Modell</label><select id="pDlk">${Object.entries(D.MODELS).map(([k, m]) => `<option value="${k}" ${k === (b.model || 'generic') ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>
+   ${M.tip.length > 1 ? `<div class="field"><label for="pEye">Festpunkt an der Spitze</label><select id="pEye">${M.tip.map(e => `<option value="${e.k}" ${e.k === p.eye.k ? 'selected' : ''}>${esc(e.name)} – ${e.kg} kg</option>`).join('')}</select></div>` : ''}
+   ${b.model === 'generic' ? `<div class="row2">${fld('pTipKg', 'zul. Last Spitze/Korb (kg)', b.tipKg, 'number', 'min="0" step="10" placeholder="Bedienungsanleitung"')}${fld('pTurnKg', 'zul. Last Drehkranz (kg)', b.turnKg, 'number', 'min="0" step="100" placeholder="Bedienungsanleitung"')}</div>` : ''}
+   ${p.eye.basket === null ? `<label class="check"><input type="checkbox" id="pBasket" ${p.basket ? 'checked' : ''}> mit Rettungskorb (Festpunkt unter dem Korb)</label>` : ''}
+   <div class="row2">${fld('pDlkAng', 'Steigung (°)', p.ang, 'number', 'min="-15" max="80" step="1"')}${fld('pDlkLen', 'Ausgefahrene Länge (m)', p.len, 'number', 'min="6" max="42" step="0.5"')}</div>
+   <div class="field"><label for="pDlkDir">Leiter zeigt nach</label><select id="pDlkDir"><option value="1" ${p.dir === 1 ? 'selected' : ''}>rechts</option><option value="-1" ${p.dir === -1 ? 'selected' : ''}>links</option></select></div>
+   <div class="kpi devinfo" style="margin-bottom:10px"><span>Seitenansicht · Lagerpunkt ${nf(g.pivotH, 1)} m über Grund</span>
+    <div class="ro"><span>Höhe ${g.basket ? 'Korbboden' : 'Leiterspitze'} über Grund</span><b>${nf(g.height, 1)} m</b></div>
+    <div class="ro"><span>Ausladung ab Drehkranz</span><b>${nf(g.outreach, 1)} m</b></div>
+    ${pts.map(row).join('')}
+    <p class="muted" style="margin:6px 0 4px">Beide Festpunkte sind eigene Anschlagpunkte – mit „Verbinden“ Seile, Schlingen oder Rollen anschließen. Die zulässige Last an der Spitze gilt nur innerhalb des Lastdiagramms (Ausladung, Abstützung, Neigung) – Bedienungsanleitung und Typenschild sind maßgeblich. ${esc(M.note)}</p>${M.src ? `<a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Datenblatt</a>` : ''}</div>
+   <div class="field"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="2">${esc(b.note)}</textarea></div>
+   <button class="btn dan" id="pDel">Drehleiter löschen</button>`;
 }
 function litterProps(b) {
   const ends = litterEnds(b), tot = ends.reduce((a, e) => a + (res.nodeLoad.get(e.id) || 0), 0);
@@ -1755,6 +1850,17 @@ function bindProps(o) {
   on('pHobble', 'change', e => podSet({hobble: e.target.checked}));
   on('pSideG', 'change', e => podSet({sideGuys: e.target.checked}));
   on('pFshow', 'change', e => set('fshow', e.target.value, false));
+  if (o.type === 'ladder') {
+    const dlkSet = patch => { if (!snapped) { snap(); snapped = true; } Object.assign(o, patch); changed(true); };
+    on('pDlk', 'change', e => { const k = e.target.value, M = SRHT_DLK.MODELS[k], auto = !o.name || /^Drehleiter( |$)/.test(o.name); dlkSet(Object.assign({model: k, eye: M.tip[0].k}, auto ? {name: 'Drehleiter' + (M.maker ? ' ' + M.maker : '')} : {})); });
+    on('pEye', 'change', e => dlkSet({eye: e.target.value}));
+    on('pBasket', 'change', e => dlkSet({basket: e.target.checked}));
+    on('pDlkAng', 'change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) dlkSet({ang: Math.max(-15, Math.min(80, v))}); });
+    on('pDlkDir', 'change', e => dlkSet({dir: +e.target.value}));
+    on('pDlkLen', 'change', e => { const v = parseFloat(e.target.value); if (v > 0) dlkSet({len: Math.max(6, Math.min(42, v))}); });
+    on('pTipKg', 'change', e => dlkSet({tipKg: +e.target.value || undefined}));
+    on('pTurnKg', 'change', e => dlkSet({turnKg: +e.target.value || undefined}));
+  }
   on('pDel', 'click', delSel);
   on('pFail', 'change', e => set('failed', e.target.checked || '', true));
   on('bAnim', 'click', () => startAnim(sel));
@@ -1882,7 +1988,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1999,7 +2105,7 @@ setTimeout(offerTour, 400);
 function exportSvg() {
   if (!sc.nodes.length) { toast('Der Plan ist leer'); return; }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const n of sc.nodes) { const w2 = n.type === 'obstacle' ? +n.w || 0 : 0, h2 = n.type === 'obstacle' ? +n.h || 0 : n.type === 'pod' ? (SRHT_POD.geom(n).h || 0) : 0; x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + w2); y0 = Math.min(y0, n.y - h2); y1 = Math.max(y1, n.y); }
+  for (const n of sc.nodes) { const w2 = n.type === 'obstacle' ? +n.w || 0 : 0, h2 = n.type === 'obstacle' ? +n.h || 0 : n.type === 'pod' ? (SRHT_POD.geom(n).h || 0) : 0; x0 = Math.min(x0, n.x - (n.type === 'ladder' ? 7.5 : 0)); x1 = Math.max(x1, n.x + w2 + (n.type === 'ladder' ? 7.5 : 0)); y0 = Math.min(y0, n.y - h2); y1 = Math.max(y1, n.y); }
   const W = 1600, H = Math.round(Math.max(700, Math.min(2600, W * (Math.max(y1 - y0, 1) + 1.5) / (Math.max(x1 - x0, 1) + 2)))), head = 64, foot = 40, v = {};
   fitView(v, W, H, sc.nodes, {bare: true});
   let body = renderSVG(v, W, H, {grid: true});
@@ -2048,7 +2154,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.35.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.36.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -2105,6 +2211,7 @@ const DB_CATS = [
   {k: 'kara', name: 'Karabiner', type: 'karabiner', list: () => KARA},
   {k: 'plate', name: 'Riggingplatten', type: 'ring', list: () => PLATES},
   {k: 'pod', name: 'Hochpunkte', type: 'pod', list: () => window.SRHT_POD ? [Object.assign({}, SRHT_POD.VORTEX, {podCat: true})] : []},
+  {k: 'dlk', name: 'Drehleitern', type: 'ladder', list: () => window.SRHT_DLK ? Object.entries(SRHT_DLK.MODELS).filter(([k]) => k !== 'generic').map(([id, m]) => Object.assign({id}, m)) : []},
   {k: 'knot', name: 'Knoten', type: 'knot', list: () => Object.entries(KNOTS).map(([id, k]) => Object.assign({id, maker: 'Knoten'}, k))}
 ];
 let dbCat = 'all';
@@ -2123,6 +2230,7 @@ function dbRows(c, d) {
   if (c === 'kara') { add('Material / Form', d.material + ' · ' + d.shape); add('Längsachse', d.major && d.major + ' kN'); add('Querachse', d.minor && d.minor + ' kN'); add('Schnapper offen', d.open && d.open + ' kN'); add('Öffnung', d.gate && d.gate + ' mm'); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'plate') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll && d.wll + ' kN'); add('Ösen', d.holes); add('Maße', d.dims); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'pod') { add('Aufbauten', Object.values(SRHT_POD.CFG).map(x => x.name).join(' · ')); add('Freigaben', d.ratings); }
+  if (c === 'dlk') { add('Spitze / Korb', d.tip.map(e => e.name.replace(/^Lastöse /, '') + ': ' + e.kg + ' kg').join(' · ')); add('Drehkranz', d.turn.name.replace(/^Lastöse /, '') + ': ' + d.turn.kg + ' kg'); add('Hinweis', d.note); }
   if (c === 'knot') { add('Verwendung', d.role); add('Knotenfestigkeit', d.eff + ' % der Seilbruchlast'); }
   return R;
 }
@@ -2152,13 +2260,13 @@ function renderDb() {
 function addFromDb(type, id) {
   const r = stage.getBoundingClientRect(), n = makeNode(type, snapV(view.cx), snapV(view.cy));
   if (type === 'knot') { n.knot = id; n.name = KNOTS[id].name; }
-  else if (type !== 'pod') {
+  else if (type !== 'pod' && type !== 'ladder') {
     const M = (CAT[type] || []).find(d => d.id === id);
     if (M) { n.model = id; n.name = M.name; if (type === 'karabiner') { if (M.special) n.kAxis = 'multi'; n.mbs = M[n.kAxis || 'major']; } else if (M.mbs) n.mbs = M.mbs;
       if (type === 'device') { if (M.pulley) n.hasPulley = true; if (M.motor) n.motor = true; if (M.tackle) Object.assign(n, {tackle: true, ma: M.ma, maReal: M.maReal}); }
       if (type === 'pulley' && M.pcd) n.pcd = true; if (M.prusik) { delete n.mbs; n.wraps = 3; } }
   }
-  snap(); sc.nodes.push(n); sel = {n: n.id}; location.hash = '#plan'; changed(); toast(`${n.name} in die Mitte der Ansicht gesetzt – mit „Verbinden“ einbinden`);
+  snap(); sc.nodes.push(n); if (type === 'ladder') { if (id && SRHT_DLK.MODELS[id]) { n.model = id; n.eye = SRHT_DLK.MODELS[id].tip[0].k; n.name = 'Drehleiter ' + (SRHT_DLK.MODELS[id].maker || ''); } n.y = snapV(view.cy - 10); makeLadder(n); } sel = {n: n.id}; location.hash = '#plan'; changed(); toast(`${n.name} in die Mitte der Ansicht gesetzt – mit „Verbinden“ einbinden`);
 }
 $('#dbQ').addEventListener('input', () => renderDb());
 $('#dbMaker').addEventListener('change', () => renderDb());

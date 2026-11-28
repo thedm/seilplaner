@@ -12,6 +12,11 @@
   const POD = (typeof self !== 'undefined' && self.SRHT_POD) || (typeof window !== 'undefined' && window.SRHT_POD) || (typeof require === 'function' ? require('./pod.js') : null);
   // Hochpunkt (Arizona Vortex): Kopf so setzen, dass die Füße auf Höhe ground stehen
   const V = (id, x, ground, o) => { const n = Object.assign({ id, type: 'pod', x, y: 0, model: 'azv', foot: 'flat', hobble: true, dir: 1 }, POD ? POD.CFG[o.cfg || 'tripod'].def : {}, o); n.name = n.name || 'Arizona Vortex – ' + (POD ? POD.CFG[n.cfg].name : ''); if (POD) { n.y = Math.round((ground + POD.geom(n).h) * 100) / 100; const r = POD.rating(n); if (r.mbs) n.mbs = r.mbs; } return n; };
+  const DLK = (typeof self !== 'undefined' && self.SRHT_DLK) || (typeof window !== 'undefined' && window.SRHT_DLK) || (typeof require === 'function' ? require('./dlk.js') : null);
+  // Drehleiter mit beiden Festpunkten (Spitze/Korb und Drehkranz) – Lage aus der Geometrie
+  const DL = (id, x, y, o) => { const b = Object.assign({ id, type: 'ladder', x, y }, o), g = DLK.geom(b), r = v => Math.round(v * 1000) / 1000, p = g.p;
+    return [b, N(id + 't', 'ladderPt', r(g.tipPt[0]), r(g.tipPt[1]), { parent: id, side: 'tip', fixed: true, wll: p.tipKg, name: p.basket ? 'Festpunkt unter dem Korb' : 'Festpunkt Leiterspitze' }),
+      N(id + 'd', 'ladderPt', r(g.turnPt[0]), r(g.turnPt[1]), { parent: id, side: 'turn', fixed: true, wll: p.turnKg, name: 'Festpunkt Drehkranz' })]; };
   const VZ = 'Arizona Vortex aus Einzelteilen (Beine, Köpfe, Füße in den Eigenschaften des Hochpunkts). Beinlängen sind Modellwerte, maßgeblich ist die Gebrauchsanleitung. ';
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
@@ -394,6 +399,27 @@
       S('h1', 'r', 'th', { kind: 'sling', name: 'Hängegeschirr Kopfende', mbs: 22 }),
       S('h2', 'r', 'tf', { kind: 'sling', name: 'Hängegeschirr Fußende', mbs: 22 })
     ], 'Schwerlasttrage (350 kg) waagerecht am Hängegeschirr. Kopf- und Fußende sind eigene Anschlagpunkte; die Kraft verteilt sich nach Lage und Winkel der Geschirrstränge. Neigung der Trage in den Eigenschaften einstellen. Gerät nach Arbeitslast auswählen – viele Abseilgeräte sind nur bis ca. 250–280 kg zugelassen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
+    'Drehleiter – Ablassen aus dem Korb in einen Schacht': () => { const L = DL('dl', 0, 0, { model: 'magirus', eye: 'rc400', ang: 65, len: 16, dir: 1, name: 'Drehleiter Magirus' }), tp = L[1], tn = L[2]; return base('Drehleiter – Ablassen aus dem Korb in einen Schacht', L.concat([
+      N('d1', 'device', tp.x, Math.round((tp.y - 0.8) * 100) / 100, { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20, mode: 'auto' }),
+      N('k1', 'karabiner', Math.round((tp.x + 0.7) * 100) / 100, Math.round((tp.y - 0.4) * 100) / 100, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
+      N('b1', 'brake', Math.round((tp.x + 1.1) * 100) / 100, Math.round((tp.y - 1.6) * 100) / 100, { name: 'Bremshand' }),
+      N('d2', 'device', 2.2, 3.1, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
+      N('b2', 'brake', 2.6, 2.4, { name: 'Bremshand Sicherung' }),
+      N('e2', 'karabiner', 5.1, 0.25, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('l1', 'person', tp.x, -7, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -12, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 17, h: 10 }),
+      N('o2', 'obstacle', 10, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 6, h: 10 }),
+      N('n1', 'note', -14, 15, { name: 'Hauptseil vom Festpunkt unter dem Korb senkrecht in den Schacht, Sicherung vom Festpunkt am Drehkranz über die Schachtkante.' })
+    ]), [
+      S('s0', tp.id, 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
+      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
+      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 30 }),
+      S('s3', tn.id, 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
+      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+    ], 'Drehleiter als Hochpunkt über einem Schacht (Steigung 65°, 16 m ausgefahren). Festpunkt unter dem Korbboden (Magirus RC400: 400 kg), Festpunkt am untersten Leiterteil (4000 kg). Steigung, Länge und Lastöse in den Eigenschaften der Drehleiter einstellen. Zulässige Lasten nach Herstellerdatenblatt – maßgeblich sind Bedienungsanleitung und Lastdiagramm des Fahrzeugs. Werte sind Beispiele.'); },
     'Leer': () => base('Neues Szenario', [], [])
   };
   // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)
@@ -401,7 +427,8 @@
     { name: 'Grundlagen', items: ['Ablassen über Kante mit Sicherung', 'Flaschenzug 3:1 (Z-System) über Kante', 'Y-Verankerung (Lastverteilung)', 'Seilbahn mit Durchhang', 'Seilzugang mit Auffanggerät', 'Schwerlasttrage – Ablassen mit Hängegeschirr'] },
     { name: 'AGBF-Grundvarianten (2019)', match: /^AGBF / },
     { name: 'Geräte und Zugsysteme', items: ['Maschinelle Zugeinrichtung über Kante (ActSafe RCX)', 'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben'] },
-    { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ }
+    { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ },
+    { name: 'Drehleiter', match: /^Drehleiter/ }
   ];
   Object.defineProperty(T, 'folders', { value: FOLDERS, enumerable: false });
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;

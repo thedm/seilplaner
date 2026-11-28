@@ -1,7 +1,18 @@
 {
-  "version": "1.35.0",
-  "date": "2026-11-27",
+  "version": "1.36.0",
+  "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.36.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neues Sonderobjekt „Drehleiter“ (Palette und Gerätedatenbank): Steigung (−15 bis 80°) und ausgefahrene Länge einstellbar, Leiter nach rechts oder links.",
+        "Zwei Festpunkte: Lastöse an der Leiterspitze bzw. unter dem Korb und Lastöse am Drehkranz (unterstes Leiterteil) – laufen beim Verstellen der Leiter mit.",
+        "Zulässige Lasten nach Herstellerdatenblatt: Magirus (Korb RC300/RC400/RC500: 300/400/500 kg, oberstes Leiterteil 500 kg, Drehkranz 4000 kg), Rosenbauer L32A-XS (Spitze bis 650 kg, Drehkranz 4 t) oder eigene Angaben.",
+        "Prüfung: Kraft an den Lastösen gegen die zulässige Last, Hinweis bei Schrägzug an der Spitze und bei Steigung über 75°.",
+        "Neue Vorlage „Drehleiter – Ablassen aus dem Korb in einen Schacht“ (Ordner Drehleiter)."
+      ]
+    },
     {
       "version": "1.35.0",
       "date": "2026-11-28",

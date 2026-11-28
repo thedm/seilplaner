@@ -20,16 +20,18 @@
     pod:       { name: 'Hochpunkt (Multipod)', fixed: true, mbs: null },
     knot:      { name: 'Knoten', fixed: false, mbs: null },
     litterEnd: { name: 'Anschlagpunkt Trage', fixed: false, mbs: null },
+    ladder:    { name: 'Drehleiter',    fixed: false, mbs: null },
+    ladderPt:  { name: 'Festpunkt Drehleiter', fixed: true, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
   };
-  const NONMECH = new Set(['note', 'hazard', 'obstacle']);
+  const NONMECH = new Set(['note', 'hazard', 'obstacle', 'ladder']);
   const isMass = t => t === 'load' || t === 'person';
   const isRedirect = t => t === 'pulley' || t === 'karabiner' || t === 'pod';
   // Knoten: Seilverbindung (z. B. Doppelter Spierenstich) läuft wie ein durchgehendes Seil, Schlaufenknoten (Schmetterling) trennt die Seilkräfte wie eine Klemme
   const isRedirN = n => !!n && (isRedirect(n.type) || (n.type === 'knot' && n.knot === 'dfish'));
-  const isFixed = n => n.type === 'anchor' || n.type === 'pod' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
+  const isFixed = n => n.type === 'anchor' || n.type === 'pod' || n.type === 'ladderPt' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
 
   function rref(M, tol) {
