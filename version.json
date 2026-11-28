@@ -1,7 +1,14 @@
 {
-  "version": "1.30.2",
+  "version": "1.30.3",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.30.3",
+      "date": "2026-11-28",
+      "items": [
+        "Liegen beim Setzen eines Knotens, Geräts, einer Rolle usw. mehrere Seile nah beieinander, fragt ein Dialog, auf welches Seil das Element kommt (Seil wird beim Darüberfahren markiert); alternativ frei platzieren"
+      ]
+    },
     {
       "version": "1.30.2",
       "date": "2026-11-28",

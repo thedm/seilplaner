@@ -405,6 +405,11 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  </div>
  <div class="foot"><button class="btn" id="ropeSel">Seil im Plan auswählen</button><button class="btn pri" id="ropeOk">Fertig</button></div>
 </div></div>
+<div id="pickDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="box" style="max-width:440px">
+ <div class="head"><h2 id="pickTitle">Auf welches Seil?</h2></div>
+ <div class="body"><p class="muted" style="margin:0 0 10px">An dieser Stelle liegen mehrere Seile. Das markierte Seil wird geteilt und das Element darauf gesetzt.</p><div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div></div>
+ <div class="foot"><button class="btn" id="pickCancel">Abbrechen</button></div>
+</div></div>
 <div id="shareDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><div class="box" style="max-width:560px">
  <div class="head"><h2 id="shareTitle">System teilen</h2></div>
  <div class="body">
@@ -423,13 +428,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.30.2"></script>
-<script src="solver.js?v=1.30.2"></script>
-<script src="sim.js?v=1.30.2"></script>
-<script src="templates.js?v=1.30.2"></script>
-<script src="devices.js?v=1.30.2"></script>
-<script src="qr.js?v=1.30.2"></script>
-<script src="share.js?v=1.30.2"></script>
+<script src="pod.js?v=1.30.3"></script>
+<script src="solver.js?v=1.30.3"></script>
+<script src="sim.js?v=1.30.3"></script>
+<script src="templates.js?v=1.30.3"></script>
+<script src="devices.js?v=1.30.3"></script>
+<script src="qr.js?v=1.30.3"></script>
+<script src="share.js?v=1.30.3"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1046,6 +1051,35 @@ function addNode(type, x, y) {
   sc.nodes.push(n); sel = {n: n.id}; changed();
 }
 // Element auf ein vorhandenes Seil setzen: Abschnitt wird an der Stelle geteilt
+function segsAt(p, tol = 16) { // alle Seile in Reichweite, nächstes zuerst
+  const byId = new Map(sc.nodes.map(n => [n.id, n])), out = [];
+  for (const s of sc.segments) {
+    if (s.kind === 'sling' || s.guy) continue;
+    const a = byId.get(s.a), b = byId.get(s.b); if (!a || !b) continue;
+    const [x1, y1] = W2S(a.x, a.y), [x2, y2] = W2S(b.x, b.y), L2 = (x2 - x1) ** 2 + (y2 - y1) ** 2; if (L2 < 1) continue;
+    const t = Math.max(0, Math.min(1, ((p[0] - x1) * (x2 - x1) + (p[1] - y1) * (y2 - y1)) / L2));
+    const d = Math.hypot(x1 + t * (x2 - x1) - p[0], y1 + t * (y2 - y1) - p[1]);
+    if (d < tol && t > 0.04 && t < 0.96) out.push({s, t, d, a, b});
+  }
+  return out.sort((x, y) => x.d - y.d);
+}
+// Mehrere Seile an der Stelle: auswählen lassen, auf welches Seil das Element kommt
+function placeOnRope(t, p, w) {
+  const hits = SPLIT.has(t) ? segsAt(p, 18) : [];
+  if (hits.length <= 1) { if (hits[0]) splitPlace(t, hits[0]); else addNode(t, snapV(w[0]), snapV(w[1])); return; }
+  const dlg = $('#pickDlg'), list = $('#pickList');
+  $('#pickTitle').textContent = `${TYPES[t].name} – auf welches Seil?`;
+  list.innerHTML = hits.map((h, i) => { const s = h.s; return `<button class="btn pickRope" data-i="${i}" style="justify-content:flex-start;gap:10px;width:100%;text-align:left">${ropeSwatch(s.color || 'a', s.pat, s.slack, false, s.color2)}<span><b>${esc(s.name || 'Seil')}</b><br><span class="muted" style="font-size:13px">${esc(label(h.a))} → ${esc(label(h.b))}${s.slack ? ' · unbelastet' : ''}</span></span></button>`; }).join('') + `<button class="btn pickRope" data-i="-1" style="width:100%">Frei platzieren (auf keinem Seil)</button>`;
+  const mark = id => { svg.querySelectorAll('.pickHi').forEach(e => e.remove()); if (!id) return; const h = hits.find(x => x.s.id === id); if (!h) return; const [x1, y1] = W2S(h.a.x, h.a.y), [x2, y2] = W2S(h.b.x, h.b.y); svg.insertAdjacentHTML('beforeend', `<line class="pickHi" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" opacity=".45" pointer-events="none"/>`); };
+  const close = () => { dlg.classList.remove('on'); mark(null); };
+  list.querySelectorAll('.pickRope').forEach(b => {
+    const i = +b.dataset.i;
+    b.onmouseenter = b.onfocus = () => mark(i >= 0 ? hits[i].s.id : null);
+    b.onclick = () => { close(); if (i >= 0) splitPlace(t, hits[i]); else addNode(t, snapV(w[0]), snapV(w[1])); };
+  });
+  $('#pickCancel').onclick = close;
+  dlg.classList.add('on'); mark(hits[0].s.id); list.querySelector('button').focus();
+}
 function segAt(p, tol = 16) {
   const byId = new Map(sc.nodes.map(n => [n.id, n])); let best = null;
   for (const s of sc.segments) {
@@ -1172,7 +1206,7 @@ function up(e) {
   if (drag.kind === 'node' && drag.moved) changed();
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
-    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); const hit = SPLIT.has(t) ? segAt(p) : null; if (hit) splitPlace(t, hit); else addNode(t, snapV(w[0]), snapV(w[1])); setTool('select'); }
+    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); placeOnRope(t, p, w); setTool('select'); }
     else if (tool === 'connect') { pending = null; cursor = null; draw(); }
     else { sel = null; renderProps(); draw(); syncTools(); }
   }
@@ -1185,6 +1219,7 @@ svg.addEventListener('wheel', e => {
   const w2 = S2W(...p); view.cx += w[0] - w2[0]; view.cy += w[1] - w2[1]; draw();
 }, {passive: false});
 document.addEventListener('keydown', e => {
+  if ($('#pickDlg').classList.contains('on')) { if (e.key === 'Escape') $('#pickCancel').click(); return; }
   if ($('#ropeDlg').classList.contains('on')) { if (e.key === 'Escape') $('#ropeOk').click(); return; }
   if (anim) { if (e.key === 'Escape') stopAnim(); return; }
   if (e.target.matches('input,textarea,select')) return;
@@ -1728,7 +1763,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.30.2';
+const APP_VERSION = '1.30.3';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1820,7 +1855,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.30.2): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.30.3): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
