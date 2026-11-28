@@ -395,7 +395,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
      <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
      <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
-     <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak; <b>Rosenbauer</b> – L32A-XS, HR-500 MF</li>
+     <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak, Verbindungsmittel Tragenrettung, Maggi Rig; <b>Rosenbauer</b> – L32A-XS, HR-500 MF</li>
      <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
      <li><b>Skylotec</b> – Sirius, ActSafe (ACX, RCX, ICX, PMX, TCX)</li>
      <li><b>EDER Maschinenbau</b> – EDER-ASCENDER (EPC 240-11, EPC 130-11)</li>
@@ -459,14 +459,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.36.1"></script>
-<script src="dlk.js?v=1.36.1"></script>
-<script src="solver.js?v=1.36.1"></script>
-<script src="sim.js?v=1.36.1"></script>
-<script src="templates.js?v=1.36.1"></script>
-<script src="devices.js?v=1.36.1"></script>
-<script src="qr.js?v=1.36.1"></script>
-<script src="share.js?v=1.36.1"></script>
+<script src="pod.js?v=1.37.0"></script>
+<script src="dlk.js?v=1.37.0"></script>
+<script src="solver.js?v=1.37.0"></script>
+<script src="sim.js?v=1.37.0"></script>
+<script src="templates.js?v=1.37.0"></script>
+<script src="devices.js?v=1.37.0"></script>
+<script src="qr.js?v=1.37.0"></script>
+<script src="share.js?v=1.37.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -477,6 +477,7 @@ const KNOTS = {
   dfish: {name: 'Doppelter Spierenstich', eff: 65, role: 'Verbindung zweier Seile (Seilverlängerung) – Seil läuft durch, beide Seiten tragen dieselbe Kraft',
     note: 'Übliche Angaben 65–70 %, in Rettungsseil-Tests bis 79 % der Seilbruchlast. Nicht über Rollen oder durch Geräte führen; nach Belastung schwer zu lösen.', src: 'https://verticalsection.caves.org/nh/59/Rescue%20Knot%20Efficiency%20Revisited.pdf'}
 };
+const LANY = window.SRHT_LANYARDS || [];
 const TPL = window.SRHT_TEMPLATES, DEV = window.SRHT_DEVICES || [], CLAMPS = window.SRHT_CLAMPS || [], ARR = window.SRHT_ARRESTERS || [], ABS = window.SRHT_ABSORBERS || [], KARA = window.SRHT_KARABINERS || [], PLATES = window.SRHT_PLATES || [], PULLEYS = window.SRHT_PULLEYS || [], CAT = {device: DEV, grab: CLAMPS, arrester: ARR, karabiner: KARA, ring: PLATES, pulley: PULLEYS}, devModel = n => (CAT[n.type] || []).find(d => d.id === n.model);
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -506,7 +507,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
   return `<svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true" style="display:block${slack ? ';opacity:.5' : ''}">${sling ? `<line x1="2" y1="6" x2="28" y2="6" stroke="${col}" stroke-width="3.5" stroke-dasharray="7 3"/>` : ropeLine(2, 6, 28, 6, col, pat || '', 4, '', color2 && pat ? COLORS[color2] : null)}</svg>`;
 }
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
-const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'pod', 'ladder', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'lanyard', 'pod', 'ladder', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
 const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod', 'knot']); // lassen sich auf ein vorhandenes Seil setzen
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90], heavy: ['Schwerlasttrage', 350]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
@@ -576,14 +577,16 @@ function ladderCarry(pt, dx, dy, moved) {
   const R = 3, near = n => Math.hypot(n.x - pt.x, n.y - pt.y) <= R, byId = new Map(sc.nodes.map(n => [n.id, n]));
   const stay = n => !n || n === pt || moved.has(n.id) || n.type === 'anchor' || n.type === 'pod' || n.type === 'ladderPt' || n.type === 'litterEnd' || NONMECH.has(n.type);
   const nb = id => sc.segments.filter(x => x.a === id || x.b === id).map(x => byId.get(x.a === id ? x.b : x.a));
+  const viaLany = (c, o) => sc.segments.some(x => x.lanyard && ((x.a === c.id && x.b === o.id) || (x.b === c.id && x.a === o.id)));
   const grp = [], seen = new Set([pt.id]), q = [pt];
-  while (q.length) { const c = q.shift(); for (const o of nb(c.id)) { if (!o || seen.has(o.id)) continue; seen.add(o.id); if (stay(o) || !near(o)) continue; grp.push(o); q.push(o); } }
+  while (q.length) { const c = q.shift(); for (const o of nb(c.id)) { if (!o || seen.has(o.id)) continue; if (stay(o) || !(near(o) || viaLany(c, o))) continue; seen.add(o.id); grp.push(o); q.push(o); } }
   const r = v => Math.round(v * 1000) / 1000;
   for (const n of grp) { n.x = r(n.x + dx); n.y = r(n.y + dy); moved.add(n.id); }
   // darunter hängende Lasten/Personen seitlich mitnehmen, damit das Seil senkrecht bleibt
   for (const c of [pt, ...grp]) for (const o of nb(c.id)) {
-    if (stay(o) || grp.includes(o) || !isMass(o.type) || o.y >= c.y) continue;
-    o.x = r(o.x + dx); moved.add(o.id);
+    if (stay(o) || grp.includes(o) || !isMass(o.type) || o.y >= (c === pt ? c.y : c.y - dy)) continue; // Lage vor dem Verschieben vergleichen
+    const sling = sc.segments.some(x => x.kind === 'sling' && ((x.a === c.id && x.b === o.id) || (x.b === c.id && x.a === o.id)));
+    o.x = r(o.x + dx); if (sling) o.y = r(o.y + dy); moved.add(o.id); // an Schlinge: starr mit, am Seil: nur seitlich
   }
 }
 function syncLadders() { for (const b of sc.nodes) if (b.type === 'ladder') syncLadder(b); }
@@ -627,6 +630,51 @@ function ladderFrame(b, P, v, opt = {}) {
   o += '</g>';
   return o;
 }
+/* ---------- Verbindungsmittel mit fester Länge (Riggingplatte – Doppelstrang – zwei Karabiner) ---------- */
+const lanyOf = x => x && x.lanyard ? LANY.find(l => l.id === x.lanyard) : null;
+function addLanyard(id, w, p) {
+  const L = LANY.find(l => l.id === id) || LANY[0]; if (!L) return;
+  snap();
+  let host = null, best = 26;
+  if (p) for (const n of sc.nodes) { if (!MECH(n) || isMass(n.type)) continue; const [sx, sy] = W2S(n.x, n.y), d = Math.hypot(sx - p[0], sy - p[1]); if (d < best) { best = d; host = n; } }
+  const x = host ? host.x : snapV(w[0]), y = host ? Math.round((host.y - 0.3) * 100) / 100 : snapV(w[1]);
+  const plate = {id: uid('n'), type: 'ring', x, y, name: 'Riggingplatte Verbindungsmittel ' + L.short, lanyard: L.id};
+  const kara = {id: uid('n'), type: 'karabiner', x, y: Math.round((y - L.len) * 100) / 100, name: '2 Karabiner Verbindungsmittel ' + L.short, lanyard: L.id, twin: true};
+  const seg = {id: uid('s'), a: plate.id, b: kara.id, kind: 'sling', name: L.name, lanyard: L.id, twin: true};
+  sc.nodes.push(plate, kara); sc.segments.push(seg);
+  if (host) sc.segments.push({id: uid('s'), a: host.id, b: plate.id, kind: 'sling', name: host.type === 'ladderPt' ? 'Adapter Leiterspitze' : 'Anschlag Verbindungsmittel'});
+  sel = {s: seg.id}; changed();
+  toast(`${L.name} eingesetzt${host ? ' an „' + label(host) + '“' : ''}`);
+}
+// Länge herstellen: Karabiner-Ende auf der Verbindungslinie auf die Nennlänge setzen (Riggingplatte bleibt)
+function fitLanyard(s) {
+  const L = lanyOf(s); if (!L) return;
+  const a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); if (!a || !b) return;
+  const top = a.lanyard ? a : b, bot = top === a ? b : a, dx = bot.x - top.x, dy = bot.y - top.y, d = Math.hypot(dx, dy);
+  const ux = d > 0.05 ? dx / d : 0, uy = d > 0.05 ? dy / d : -1;
+  const nx = Math.round((top.x + ux * L.len) * 100) / 100, ny = Math.round((top.y + uy * L.len) * 100) / 100, ddx = nx - bot.x, ddy = ny - bot.y;
+  bot.x = nx; bot.y = ny;
+  // was unten am Karabiner hängt (Tragenaufhängung, Lastverteiler, Last), wandert mit
+  const fixedish = n => isFixed(n) || n.type === 'ladderPt' || n.type === 'anchor' || n.type === 'pod' || !MECH(n);
+  const seen = new Set([top.id, bot.id]), q = [bot];
+  while (q.length) { const c = q.shift(); for (const x of sc.segments) { if (x.a !== c.id && x.b !== c.id) continue; const o = sc.nodes.find(n => n.id === (x.a === c.id ? x.b : x.a)); if (!o || seen.has(o.id) || fixedish(o) || o.y > c.y + 0.05) continue; seen.add(o.id); o.x = Math.round((o.x + ddx) * 100) / 100; o.y = Math.round((o.y + ddy) * 100) / 100; if (!isMass(o.type)) q.push(o); } }
+}
+// Verbindungsmittel: zwei Seilstränge in gemeinsamem Mantel
+function twinLine(x1, y1, x2, y2) {
+  const l = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / l * 2.6, ny = (x2 - x1) / l * 2.6, f = v => v.toFixed(1);
+  return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="var(--sling)" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>` + [1, -1].map(k => `<line x1="${f(x1 + k * nx)}" y1="${f(y1 + k * ny)}" x2="${f(x2 + k * nx)}" y2="${f(y2 + k * ny)}" stroke="var(--sling)" stroke-width="2.4" stroke-linecap="round"/>`).join('');
+}
+function lanyardProps(s) {
+  const L = lanyOf(s), a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b), d = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  const T = res.tension.get(s.id) || 0, G = +sc.settings.g || 9.81, u = T / (L.wllKg * G);
+  return `<div class="field"><label for="pLany">Verbindungsmittel</label><select id="pLany">${LANY.map(l => `<option value="${l.id}" ${l.id === L.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+   <div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(L.build)}</span>
+    <div class="ro"><span>Nennlänge / gezeichnet</span><b>${nf(L.len, 1)} m / <span style="color:${Math.abs(d - L.len) > 0.15 ? 'var(--warn)' : 'inherit'}">${nf(d, 2)} m</span></b></div>
+    <div class="ro"><span>Max. Last</span><b>${L.wllKg} kg (${nf(L.wllKg * G / 1000)} kN) · <span style="color:${u > 1 ? 'var(--bad)' : u > 0.9 ? 'var(--warn)' : 'var(--ok)'}">${Math.round(u * 100)} %</span></b></div>
+    <div class="ro"><span>Norm</span><b>${esc(L.norms)}</b></div>
+    <p class="muted" style="margin:6px 0 4px">${esc(L.notes)} Bei der Einzelfehler-Prüfung gelten Seilstränge und Karabinerpaar als redundant.</p><a href="${esc(L.src)}" target="_blank" rel="noopener" style="font-size:14px">Gebrauchsanleitung</a></div>
+   ${Math.abs(d - L.len) > 0.05 ? '<button class="btn" id="pLanyFit" type="button">Auf Nennlänge ausrichten</button>' : ''}`;
+}
 function changed(full = true) { if (anim) return; syncLitters(); syncLadders(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
@@ -658,6 +706,7 @@ function sym(t, n) {
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
     case 'arrester': return `<rect x="-9" y="-13" width="18" height="26" rx="9" fill="var(--bg)" stroke="var(--belay)" stroke-width="3"/><circle cy="-3" r="4.5" fill="none" stroke="var(--belay)" stroke-width="2"/><path d="M-3 6l3 4 3-4" fill="none" stroke="var(--belay)" stroke-width="2"/>`;
     case 'ladder': return n ? '' : `<path d="M-16 12H8l4-5H16V12" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle cx="-10" cy="14" r="2.6" fill="var(--ink)"/><circle cx="8" cy="14" r="2.6" fill="var(--ink)"/><path d="M-8 7L12 -13M-5 9L15 -11" stroke="var(--ink)" stroke-width="2"/><path d="M-3 4l3 3M1 0l3 3M5 -4l3 3M9 -8l3 3" stroke="var(--ink)" stroke-width="1.3"/>`;
+    case 'lanyard': return `<rect x="-6" y="-15" width="12" height="6" rx="2" fill="var(--ink)"/><path d="M-2 -9C-4 0 -4 4 -3 8M2 -9C4 0 4 4 3 8" stroke="var(--sling)" stroke-width="3" fill="none"/><path d="M-7 8a3 4 0 1 0 6 0M1 8a3 4 0 1 0 6 0" stroke="var(--ink)" stroke-width="2" fill="none"/>`;
     case 'ladderPt': return `<circle r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3.2"/><circle r="2.4" fill="var(--acc)"/>`;
     case 'litterEnd': return `<circle r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.8"/><circle r="2" fill="var(--ink)"/>`;
     case 'knot': return n && n.knot === 'dfish' ? `<rect x="-14" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><rect x="2" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><path d="M-11 -2.5h6M-11 2.5h6M5 -2.5h6M5 2.5h6" stroke="var(--ink)" stroke-width="1.4"/>` : `<path d="M0 -1C-9 -16 -16 -4 -7 1C-14 6 -9 15 0 4C9 15 14 6 7 1C16 -4 9 -16 0 -1Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><circle cy="1" r="2.6" fill="var(--ink)"/>`;
@@ -871,6 +920,15 @@ function geoWarnings() {
       if (!sc.segments.some(x => x.slack)) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Maschinelle Zugeinrichtung ohne Sicherungsseil – Personen immer zusätzlich an einem unabhängigen Sicherungsseil sichern.`});
     }
   }
+  // Verbindungsmittel: Nennlänge und max. Last
+  if (res) for (const x of sc.segments) {
+    const L = lanyOf(x); if (!L) continue;
+    const a = byId.get(x.a), b = byId.get(x.b); if (!a || !b) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y), T = res.tension.get(x.id) || 0, lim = L.wllKg * (+sc.settings.g || 9.81), nm = x.name || L.name;
+    if (Math.abs(d - L.len) > 0.15) out.push({lvl: 'warn', seg: x.id, msg: `${nm}: feste Länge ${nf(L.len, 1)} m, gezeichnet ${nf(d, 2)} m – Lage anpassen („Auf Nennlänge ausrichten“) oder anderes Stück wählen.`});
+    if (T > lim) out.push({lvl: 'err', seg: x.id, msg: `${nm}: ${nf(T / 1000)} kN über der max. Last von ${L.wllKg} kg (${nf(lim / 1000)} kN).`});
+    else if (T > 0.9 * lim) out.push({lvl: 'warn', seg: x.id, msg: `${nm}: ${nf(T / 1000)} kN – über 90 % der max. Last von ${L.wllKg} kg.`});
+  }
   // Drehleiter: Kraft an den Lastösen gegen die zulässige Last, Steigung, Schrägzug an der Spitze
   if (window.SRHT_DLK && res) for (const b of sc.nodes.filter(x => x.type === 'ladder')) {
     const g = SRHT_DLK.geom(b), G = +sc.settings.g || 9.81, bn = label(b);
@@ -974,7 +1032,7 @@ function renderSVG(v, w, h, opt = {}) {
     const dash = unl && !pat ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
     const isSel = SEL && SEL.s === s.id;
     if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
-    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${pat ? ropeLine(x1, y1, x2, y2, col, pat, 4.5, unl ? 'opacity=".45"' : '', s.color2 ? COLORS[s.color2] : null) : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/>`}</g>`;
+    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${pat ? ropeLine(x1, y1, x2, y2, col, pat, 4.5, unl ? 'opacity=".45"' : '', s.color2 ? COLORS[s.color2] : null) : s.lanyard ? twinLine(x1, y1, x2, y2) : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/>`}</g>`;
     if (showF && res && s.fshow !== 'off' && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo || s.fshow === 'on')) {
       const t = res.tension.get(s.id) || 0;
       if (unl) continue;
@@ -1061,7 +1119,7 @@ function draw() {
 new ResizeObserver(() => { if ($('#v-plan').classList.contains('on')) draw(); }).observe(stage);
 
 /* ---------- Palette & Werkzeuge ---------- */
-$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`).join('');
+$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(t === 'lanyard' ? 'Verbindungsmittel' : TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`).join('');
 function setTool(t) {
   tool = t; pending = null;
   document.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
@@ -1070,7 +1128,7 @@ function setTool(t) {
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
+  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'lanyard' ? 'Verbindungsmittel (Magirus Tragenrettung): auf einen Festpunkt (z. B. Leiterspitze) oder die Fläche tippen – Riggingplatte oben, Karabiner 3 m darunter. Länge 3 oder 6 m in den Eigenschaften.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -1375,7 +1433,8 @@ svg.addEventListener('pointermove', e => {
   if (drag.kind === 'rope' && drag.moved) { drag.p = p; drag.target = ropeDropTarget(p, drag.seg); draw(); drawRopeDrag(drag); return; }
   if (drag.kind === 'node' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
-    const w = S2W(...p); drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
+    const w = S2W(...p), ox = drag.n.x, oy = drag.n.y; drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
+    if (drag.n.lanyard && drag.n.type === 'ring') for (const x of sc.segments) if (x.lanyard && (x.a === drag.n.id || x.b === drag.n.id)) { const o = sc.nodes.find(q => q.id === (x.a === drag.n.id ? x.b : x.a)); if (o) { o.x = Math.round((o.x + drag.n.x - ox) * 100) / 100; o.y = Math.round((o.y + drag.n.y - oy) * 100) / 100; } } // Verbindungsmittel als Ganzes verschieben
     syncLitters(); syncLadders(); res = solve(sc); draw();
   } else if (drag.kind === 'pan' && drag.moved) {
     view.cx = drag.v.cx - (p[0] - drag.start[0]) / view.s; view.cy = drag.v.cy + (p[1] - drag.start[1]) / view.s; draw();
@@ -1394,7 +1453,7 @@ function up(e) {
   }
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
-    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); placeOnRope(t, p, w); setTool('select'); }
+    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); if (t === 'lanyard') addLanyard('magVmt3', w, p); else placeOnRope(t, p, w); setTool('select'); }
     else if (tool === 'connect') { pending = null; cursor = null; draw(); }
     else { sel = null; renderProps(); draw(); syncTools(); }
   }
@@ -1458,7 +1517,8 @@ function runSpof() {
   const crit = [];
   for (const c of cands) {
     const t = JSON.parse(JSON.stringify(base));
-    (c.k === 'n' ? t.nodes : t.segments).find(x => x.id === c.id).failed = true;
+    const tx = (c.k === 'n' ? t.nodes : t.segments).find(x => x.id === c.id); if (tx.twin) continue; // doppelt ausgeführt (Verbindungsmittel: zwei Stränge, zwei Karabiner)
+    tx.failed = true;
     if (!solve(t).held) crit.push(c);
   }
   spof = {total: cands.length, crit}; renderRes();
@@ -1503,7 +1563,7 @@ function renderProps() {
     const canFix = n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake' && n.type !== 'pod';
     P.innerHTML = `<h3>${esc(TYPES[n.type].name)}</h3>
      ${fld('pName', 'Bezeichnung', n.name)}
-     <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t)).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
+     <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t) && TYPES[t]).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : n.type === 'pod' ? '' : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>${n.role === 'heavy' ? litterProps(n) : ''}` : ''}
      ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : n.type === 'ring' ? plateProps(n) : n.type === 'pulley' ? pulleyProps(n) : n.type === 'pod' ? podProps(n) : n.type === 'knot' ? knotProps(n) : ''}
@@ -1531,6 +1591,7 @@ function renderProps() {
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
      ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
+     ${s.lanyard && lanyOf(s) ? lanyardProps(s) : ''}
      ${a.type === 'pod' || b.type === 'pod' ? `<label class="check"><input type="checkbox" id="pGuy" ${s.guy ? 'checked' : ''}> Abspannung des Hochpunkts (Kraft aus der Statik des Hochpunkts)</label>` : ''}
      <div class="field"><label for="pFshow">Kraftanzeige an diesem Abschnitt</label><select id="pFshow"><option value="" ${!s.fshow ? 'selected' : ''}>automatisch (bei ausreichender Länge)</option><option value="on" ${s.fshow === 'on' ? 'selected' : ''}>immer anzeigen</option><option value="off" ${s.fshow === 'off' ? 'selected' : ''}>ausblenden</option></select></div>
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${s.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
@@ -1869,6 +1930,10 @@ function bindProps(o) {
   on('pHobble', 'change', e => podSet({hobble: e.target.checked}));
   on('pSideG', 'change', e => podSet({sideGuys: e.target.checked}));
   on('pFshow', 'change', e => set('fshow', e.target.value, false));
+  if (o.lanyard && o.a) {
+    on('pLany', 'change', e => { if (!snapped) { snap(); snapped = true; } const L = LANY.find(l => l.id === e.target.value); o.lanyard = L.id; o.name = L.name; for (const id of [o.a, o.b]) { const n = sc.nodes.find(x => x.id === id); if (n && n.lanyard) { n.lanyard = L.id; n.name = n.name.replace(/\d+ m$/, L.short); } } fitLanyard(o); changed(true); });
+    on('pLanyFit', 'click', () => { if (!snapped) { snap(); snapped = true; } fitLanyard(o); changed(true); });
+  }
   if (o.type === 'ladder') {
     const dlkSet = patch => { if (!snapped) { snap(); snapped = true; } Object.assign(o, patch); changed(true); };
     on('pDlk', 'change', e => { const k = e.target.value, M = SRHT_DLK.MODELS[k], auto = !o.name || /^Drehleiter( |$)/.test(o.name); dlkSet(Object.assign({model: k, eye: M.tip[0].k}, auto ? {name: 'Drehleiter' + (M.maker ? ' ' + M.maker : '')} : {})); });
@@ -2007,7 +2072,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.36.1';
+const APP_VERSION = '1.37.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2173,7 +2238,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.36.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.37.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -2230,6 +2295,7 @@ const DB_CATS = [
   {k: 'kara', name: 'Karabiner', type: 'karabiner', list: () => KARA},
   {k: 'plate', name: 'Riggingplatten', type: 'ring', list: () => PLATES},
   {k: 'pod', name: 'Hochpunkte', type: 'pod', list: () => window.SRHT_POD ? [Object.assign({}, SRHT_POD.VORTEX, {podCat: true})] : []},
+  {k: 'lany', name: 'Verbindungsmittel', type: 'lanyard', list: () => LANY},
   {k: 'dlk', name: 'Drehleitern', type: 'ladder', list: () => window.SRHT_DLK ? Object.entries(SRHT_DLK.MODELS).filter(([k]) => k !== 'generic').map(([id, m]) => Object.assign({id}, m)) : []},
   {k: 'knot', name: 'Knoten', type: 'knot', list: () => Object.entries(KNOTS).map(([id, k]) => Object.assign({id, maker: 'Knoten'}, k))}
 ];
@@ -2249,6 +2315,7 @@ function dbRows(c, d) {
   if (c === 'kara') { add('Material / Form', d.material + ' · ' + d.shape); add('Längsachse', d.major && d.major + ' kN'); add('Querachse', d.minor && d.minor + ' kN'); add('Schnapper offen', d.open && d.open + ' kN'); add('Öffnung', d.gate && d.gate + ' mm'); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'plate') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll && d.wll + ' kN'); add('Ösen', d.holes); add('Maße', d.dims); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'pod') { add('Aufbauten', Object.values(SRHT_POD.CFG).map(x => x.name).join(' · ')); add('Freigaben', d.ratings); }
+  if (c === 'lany') { add('Länge', d.len + ' m'); add('Max. Last', d.wllKg + ' kg'); add('Aufbau', d.build); }
   if (c === 'dlk') { add('Spitze / Korb', d.tip.map(e => e.name.replace(/^Lastöse /, '') + ': ' + e.kg + ' kg').join(' · ')); add('Drehkranz', d.turn.name.replace(/^Lastöse /, '') + ': ' + d.turn.kg + ' kg'); add('Hinweis', d.note); }
   if (c === 'knot') { add('Verwendung', d.role); add('Knotenfestigkeit', d.eff + ' % der Seilbruchlast'); }
   return R;
@@ -2277,6 +2344,7 @@ function renderDb() {
   $('#dbList').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.add.split('|'); addFromDb(t, id); });
 }
 function addFromDb(type, id) {
+  if (type === 'lanyard') { location.hash = '#plan'; addLanyard(id, [snapV(view.cx), snapV(view.cy)]); return; }
   const r = stage.getBoundingClientRect(), n = makeNode(type, snapV(view.cx), snapV(view.cy));
   if (type === 'knot') { n.knot = id; n.name = KNOTS[id].name; }
   else if (type !== 'pod' && type !== 'ladder') {

@@ -321,6 +321,17 @@
     { id: 'turn', name: 'Edelrid TURN (älteres Modell)', maker: 'Edelrid', mbs: 30, wll: null, rope: [null, 13], sheave: 'Ø 29 mm (Lauffläche 19 mm)', bearing: null, eff: null, weight: 94,
       norms: 'EN 12278', notes: 'Kleine, einfache Umlenkrolle für Flaschenzüge und Seilbahnen mit Textilseilen und mittleren Lasten; schwenkbare Seitenteile.', src: 'https://sportfits.eu/products/edelrid-turn-umlenkrolle' }
   ];
-  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P, pulleys: U });
-  else { root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; root.SRHT_PULLEYS = U; }
+  // Verbindungsmittel mit fester Länge (Riggingplatte – zwei vernähte Seile im gemeinsamen Mantel – zwei Karabiner)
+  const L = [
+    { id: 'magVmt3', name: 'Magirus Verbindungsmittel Tragenrettung – Zwischenstück 3 m', short: '3 m', maker: 'Magirus', len: 3, wllKg: 500, mbs: null,
+      norms: 'EN 795 Typ B, CEN/TS 16415', build: 'Riggingplatte, zwei vernähte Seilstränge in gemeinsamem Mantel, zwei vernähte Karabiner',
+      notes: 'Hergestellt von Edelrid für Magirus. In sich redundant: zwei Seilstränge und zwei Karabiner. Für Leiterspitze/Safety Peak, Kran- und Doppelkranhaken, Tragenrettung (waagerecht/senkrecht). Beide Karabiner immer gemeinsam einhängen – einfaches oder falsches Einhängen ist Fehlanwendung; Querbelastung der Karabiner vermeiden. Teil des Verbindungsmittel-Sets (Art.-Nr. 579806461: 2× 3 m, 1× 6 m, Tragenaufhängung, Adapter Leiterspitze und Kranhaken, Rettungsdreieck).',
+      src: 'https://avs.edelrid.com/images/attribut/54740_GAL_Verbindungsmittel_Tragenrettung_II_ANSICHT_DINA4.pdf' },
+    { id: 'magVmt6', name: 'Magirus Verbindungsmittel Tragenrettung – Zwischenstück 6 m', short: '6 m', maker: 'Magirus', len: 6, wllKg: 500, mbs: null,
+      norms: 'EN 795 Typ B, CEN/TS 16415', build: 'Riggingplatte, zwei vernähte Seilstränge in gemeinsamem Mantel, zwei vernähte Karabiner',
+      notes: 'Hergestellt von Edelrid für Magirus. In sich redundant: zwei Seilstränge und zwei Karabiner. Kombinierbar mit dem 3-m-Stück (z. B. 3 + 6 m). Beide Karabiner immer gemeinsam einhängen; Querbelastung der Karabiner vermeiden.',
+      src: 'https://avs.edelrid.com/images/attribut/54740_GAL_Verbindungsmittel_Tragenrettung_II_ANSICHT_DINA4.pdf' }
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(D, { clamps: C, arresters: A, absorbers: F, karabiners: K, plates: P, pulleys: U, lanyards: L });
+  else { root.SRHT_LANYARDS = L; root.SRHT_DEVICES = D; root.SRHT_CLAMPS = C; root.SRHT_ARRESTERS = A; root.SRHT_ABSORBERS = F; root.SRHT_KARABINERS = K; root.SRHT_PLATES = P; root.SRHT_PULLEYS = U; }
 })(this);

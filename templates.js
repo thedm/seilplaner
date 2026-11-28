@@ -420,6 +420,17 @@
       S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
       S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
     ], 'Drehleiter als Hochpunkt über einem Schacht (Steigung 65°, 16 m ausgefahren). Festpunkt unter dem Korbboden (Magirus RC400: 400 kg), Festpunkt am untersten Leiterteil (4000 kg). Steigung, Länge und Lastöse in den Eigenschaften der Drehleiter einstellen. Zulässige Lasten nach Herstellerdatenblatt – maßgeblich sind Bedienungsanleitung und Lastdiagramm des Fahrzeugs. Werte sind Beispiele.'); },
+    'Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)': () => { const L = DL('dl', 0, 0, { model: 'magirus', eye: 'top', ang: 55, len: 14, dir: 1, name: 'Drehleiter Magirus' }), tp = L[1], r = v => Math.round(v * 100) / 100; return base('Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)', L.concat([
+      N('vp', 'ring', tp.x, r(tp.y - 0.3), { name: 'Riggingplatte Verbindungsmittel 6 m', lanyard: 'magVmt6' }),
+      N('vk', 'karabiner', tp.x, r(tp.y - 6.3), { name: '2 Karabiner Verbindungsmittel 6 m', lanyard: 'magVmt6', twin: true }),
+      N('t', 'person', tp.x, r(tp.y - 7.2), { name: 'Patient in Trage', role: 'patient', mass: 100 }),
+      N('o1', 'obstacle', 10, 9, { name: 'Gebäude', art: 'Gebäude', w: 8, h: 9 }),
+      N('n1', 'note', 11, 17, { name: 'Trage hängt über die Tragenaufhängung am Verbindungsmittel (6 m) an der Leiterspitze. Rettung durch Bewegen der Leiter; Verbindungsmittel ist in sich redundant (zwei Stränge, zwei Karabiner).' })
+    ]), [
+      S('a1', tp.id, 'vp', { kind: 'sling', name: 'Adapter Leiterspitze' }),
+      S('v1', 'vp', 'vk', { kind: 'sling', name: 'Magirus Verbindungsmittel Tragenrettung – Zwischenstück 6 m', lanyard: 'magVmt6', twin: true }),
+      S('v2', 'vk', 't', { kind: 'sling', name: 'Tragenaufhängung' })
+    ], 'Drehleiter Magirus ohne Korb, Lastöse am obersten Leiterteil (500 kg), Magirus Verbindungsmittel Tragenrettung 6 m (max. 500 kg, EN 795 Typ B). Länge des Verbindungsmittels in den Eigenschaften der Verbindung zwischen 3 und 6 m wechseln. Werte sind Beispiele.'); },
     'Leer': () => base('Neues Szenario', [], [])
   };
   // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)

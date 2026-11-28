@@ -1,7 +1,18 @@
 {
-  "version": "1.36.1",
+  "version": "1.37.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.37.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neu: Magirus Verbindungsmittel Tragenrettung (Edelrid) als Zwischenstück 3 m und 6 m – Riggingplatte, zwei vernähte Seilstränge im gemeinsamen Mantel, zwei Karabiner; max. 500 kg, EN 795 Typ B.",
+        "Einsetzen über die Palette („Verbindungsmittel“) oder die Gerätedatenbank; auf einen Festpunkt getippt (z. B. Leiterspitze) wird es dort angeschlagen.",
+        "Feste Länge: Warnung bei abweichender Zeichnung, Knopf „Auf Nennlänge ausrichten“, Wechsel 3 m ↔ 6 m nimmt die angehängte Last mit; Verschieben der Riggingplatte bewegt das ganze Verbindungsmittel.",
+        "Einzelfehler-Prüfung: Seilstränge und Karabinerpaar gelten als redundant; Prüfung der max. Last.",
+        "Drehleiter: an Schlingen hängende Lasten bewegen sich beim Verstellen starr mit. Neue Vorlage „Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)“."
+      ]
+    },
     {
       "version": "1.36.1",
       "date": "2026-11-28",
