@@ -60,6 +60,11 @@ main{min-height:0;position:relative}
 .pal{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;min-height:62px;padding:6px 6px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;box-shadow:0 1px 3px #0002;line-height:1.1}
 .pal[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .pal svg{width:34px;height:30px}
+.pal.cat{position:relative;min-width:60px;max-width:84px;min-height:54px;padding:4px 5px 3px;font-size:12px;line-height:1.1;text-align:center;white-space:normal}.pal.cat svg{width:28px;height:24px}.pal.cat .caret{position:absolute;top:3px;right:5px;font-size:10px;color:var(--mute)}
+.pal.cat[aria-expanded=true]{border-color:var(--acc);background:var(--grid2)}
+.palSub{position:absolute;left:66px;right:auto;max-width:calc(100% - 76px);bottom:76px;display:none;gap:6px;overflow-x:auto;padding:6px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #0003}
+.palSub.on{display:flex}
+.palSub .subT{flex:none;align-self:center;font-size:12px;font-weight:700;color:var(--mute);writing-mode:vertical-rl;transform:rotate(180deg);padding:0 2px}
 .connbar{grid-column:1;grid-row:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
 .connbar .chip{min-height:40px;box-shadow:none}
 .chip{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px #0002}
@@ -194,6 +199,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .tools .tb{flex:none;width:max(26px,min(46px,calc((100% - 36px) / 10)));height:auto;aspect-ratio:1}
  .tools .tb svg{width:max(17px,min(22px,62%));height:auto}
  .palette{left:10px}
+ .palSub{left:10px;max-width:calc(100% - 20px)}
  .scale{top:auto;bottom:86px}
  .phase{top:auto;bottom:118px;right:10px}
  .legend{top:64px;right:10px;max-width:calc(100% - 20px)}
@@ -213,6 +219,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .animBar[hidden],.animBlock[hidden]{display:none}
 .animBar .animBtns{display:flex;gap:8px}.animBar .btn{min-height:40px;padding:6px 12px}
 .animBar .ok{color:var(--ok)}.animBar .bad{color:var(--bad)}
+body.animating .palSub{display:none}
 body.animating .tools,body.animating .palette,body.animating .phase,body.animating .infoTab{opacity:.35}
 /* Vollbild Planer */
 .tb .fsOut,body.fs .tb .fsIn{display:none}body.fs .tb .fsOut{display:inline}
@@ -231,6 +238,7 @@ body.fs .sheetHead{display:none!important}
 body.fs .fsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
 body.fs .fsHead .btn{min-height:40px;min-width:44px;padding:4px 10px}
 body.fs.info .fsShade{display:block;position:fixed;inset:0;z-index:24;background:#0003}
+body.fs .palSub{max-width:100%}
 body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));border-radius:0}
 @media(prefers-reduced-motion:reduce){body.fs #panel{transition:none}}
 @media print{:root{color-scheme:light!important}header,nav,.btns,.noprint{display:none!important}body{overflow:visible;display:block;height:auto}.view{position:static}.view:not(#v-bericht){display:none!important}#v-bericht{display:block!important}.scrollv{overflow:visible}}
@@ -277,7 +285,8 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <div class="scale" id="scale"></div>
   <details class="legend" id="legend"><summary>Legende Seile</summary><ul id="legendList"></ul></details>
   <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select>
-  <div class="palette" id="palette" aria-label="Geräte und Elemente"></div>
+  <div class="palette" id="palette" aria-label="Geräte und Elemente nach Kategorien"></div>
+  <div class="palSub" id="palSub" role="menu" aria-label="Elemente der Kategorie"></div>
   <button id="infoTab" class="infoTab" aria-controls="panel" aria-expanded="false" title="Infoterminal: Ergebnis, Warnungen und Eigenschaften"><i></i><span>Info</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   <div id="animBlock" class="animBlock" hidden></div>
   <div id="animBar" class="animBar" hidden role="status"><div id="animTxt"></div><div class="animBtns"><button class="btn" id="animRe" title="Animation wiederholen">⟲ Wiederholen</button><button class="btn pri" id="animEnd" title="Animation beenden (Esc)">Beenden</button></div></div>
@@ -461,14 +470,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.41.1"></script>
-<script src="dlk.js?v=1.41.1"></script>
-<script src="solver.js?v=1.41.1"></script>
-<script src="sim.js?v=1.41.1"></script>
-<script src="templates.js?v=1.41.1"></script>
-<script src="devices.js?v=1.41.1"></script>
-<script src="qr.js?v=1.41.1"></script>
-<script src="share.js?v=1.41.1"></script>
+<script src="pod.js?v=1.42.0"></script>
+<script src="dlk.js?v=1.42.0"></script>
+<script src="solver.js?v=1.42.0"></script>
+<script src="sim.js?v=1.42.0"></script>
+<script src="templates.js?v=1.42.0"></script>
+<script src="devices.js?v=1.42.0"></script>
+<script src="qr.js?v=1.42.0"></script>
+<script src="share.js?v=1.42.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1160,10 +1169,33 @@ function draw() {
 new ResizeObserver(() => { if ($('#v-plan').classList.contains('on')) draw(); }).observe(stage);
 
 /* ---------- Palette & Werkzeuge ---------- */
-$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(t === 'lanyard' ? 'Verbindungsmittel' : t === 'tmb' ? 'Teleskopmast' : t === 'egs' ? 'EGS (THW)' : TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`).join('');
+// Untere Leiste: Kategorien, die Elemente erscheinen beim Antippen in einer Leiste darüber
+const PAL_CATS = [
+  ['anschlag', 'Anschlagen', ['anchor', 'ring', 'lanyard']],
+  ['umlenk', 'Umlenken', ['pulley', 'karabiner']],
+  ['klemme', 'Klemmen & Knoten', ['grab', 'knot']],
+  ['geraet', 'Geräte', ['device', 'arrester']],
+  ['hoch', 'Hochpunkte', ['pod', 'egs']],
+  ['hub', 'Hubrettungs\u00admittel', ['ladder', 'tmb']],
+  ['last', 'Last & Person', ['person', 'load']],
+  ['bed', 'Bedienung', ['haul', 'brake', 'end']],
+  ['umg', 'Umgebung', ['obstacle', 'hazard', 'note']]
+];
+const palIcon = t => `<svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>`;
+const palBtn = t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(t === 'lanyard' ? 'Verbindungsmittel' : t === 'tmb' ? 'Teleskopmast' : t === 'egs' ? 'EGS (THW)' : TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`;
+let palOpen = null;
+$('#palette').innerHTML = PAL_CATS.map(([k, name, ts]) => `<button class="pal cat" data-cat="${k}" aria-expanded="false" aria-haspopup="menu">${palIcon(ts[0])}${esc(name)}<span class="caret" aria-hidden="true">▴</span></button>`).join('');
+function palShow(k) {
+  palOpen = k; const c = PAL_CATS.find(x => x[0] === k), box = $('#palSub');
+  document.querySelectorAll('.pal.cat').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.cat === k)));
+  if (!c) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  box.innerHTML = `<span class="subT">${esc(c[1].replace(/\u00ad/g, ''))}</span>` + c[2].map(palBtn).join(''); box.classList.add('on');
+  box.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(tool === 'place:' + b.dataset.t)));
+}
 function setTool(t) {
   tool = t; pending = null; if (t !== 'select') nextPod = null;
-  document.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
+  document.querySelectorAll('.pal[data-t]').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
+  document.querySelectorAll('.pal.cat').forEach(b => b.setAttribute('aria-pressed', String(PAL_CATS.some(c => c[0] === b.dataset.cat && c[2].some(x => t === 'place:' + x)))));
   $('#tSel').setAttribute('aria-pressed', String(t === 'select'));
   $('#tCon').setAttribute('aria-pressed', String(t === 'connect'));
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
@@ -1173,7 +1205,9 @@ function setTool(t) {
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
-$('#palette').addEventListener('click', e => { const b = e.target.closest('.pal'); if (b) setTool(tool === 'place:' + b.dataset.t ? 'select' : 'place:' + b.dataset.t); });
+$('#palette').addEventListener('click', e => { const b = e.target.closest('.pal.cat'); if (b) palShow(palOpen === b.dataset.cat ? null : b.dataset.cat); });
+$('#palSub').addEventListener('click', e => { const b = e.target.closest('.pal[data-t]'); if (!b) return; setTool(tool === 'place:' + b.dataset.t ? 'select' : 'place:' + b.dataset.t); palShow(null); });
+document.addEventListener('pointerdown', e => { if (palOpen && !e.target.closest('#palSub') && !e.target.closest('#palette')) palShow(null); });
 $('#tSel').onclick = () => setTool('select');
 $('#tCon').onclick = () => setTool(tool === 'connect' ? 'select' : 'connect');
 $('#connbar').addEventListener('click', e => {
@@ -2172,7 +2206,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.41.1';
+const APP_VERSION = '1.42.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2211,7 +2245,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) 
 const TOUR = [
   {t: 'Willkommen!', x: 'Der SRHT Seilplaner hilft, Seilsysteme der Speziellen Rettung aus Höhen und Tiefen zu planen, Kräfte abzuschätzen und die Redundanz zu prüfen. Diese Tour zeigt dir die wichtigsten Bereiche.'},
   {sel: '#stage', t: 'Die Zeichenfläche', x: 'Hier entsteht dein System – in der Seitenansicht. Verschieben durch Ziehen auf freier Fläche, zoomen mit Mausrad oder zwei Fingern. Elemente lassen sich mit der Maus oder dem Finger verschieben.'},
-  {sel: '#palette', t: 'Elemente setzen', x: 'Element in der Leiste antippen, dann in die Fläche tippen. Tippst du auf ein Seil, wird das Element direkt eingebaut – z. B. eine Umlenkrolle, ein Knoten oder ein Gerät. Liegen mehrere Seile nah beieinander, fragt der Planer nach.'},
+  {sel: '#palette', t: 'Elemente setzen', x: 'Unten eine Kategorie antippen (z. B. Umlenken oder Hubrettungsmittel), darin das Element wählen und dann in die Fläche tippen. Tippst du auf ein Seil, wird das Element direkt eingebaut – z. B. eine Umlenkrolle, ein Knoten oder ein Gerät. Liegen mehrere Seile nah beieinander, fragt der Planer nach.'},
   {sel: '#tCon', t: 'Seile und Schlingen verbinden', x: 'Mit „Verbinden“ nacheinander die Elemente antippen – das Seil läuft von Element zu Element weiter. Ein Tipp auf freie Fläche beendet das Seil. Seile lassen sich später auch auf eine Rolle oder ein Gerät ziehen.'},
   {sel: '#panel', t: 'Eigenschaften', x: 'Ein Element oder Seil antippen: hier wählst du Modell, Bruchlast, Seil-Ø, Farbe und Muster – und siehst die Herstellerdaten. Elemente aus der Gerätedatenbank bringen ihre Werte automatisch mit.', m: 'Auf schmalen Bildschirmen: die Leiste unten antippen, um Ergebnis und Eigenschaften aufzuklappen.'},
   {sel: '#phaseSel', t: 'Modus: Halten, Ablassen, Aufziehen', x: 'Der Modus bestimmt, wie Geräte, Flaschenzüge und Zugmannschaft arbeiten – und damit die Kräfte im System.'},
@@ -2338,7 +2372,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.41.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.42.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

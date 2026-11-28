@@ -1,7 +1,14 @@
 {
-  "version": "1.41.1",
+  "version": "1.42.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.42.0",
+      "date": "2026-11-28",
+      "items": [
+        "Untere Leiste nach Kategorien geordnet: Anschlagen, Umlenken, Klemmen & Knoten, Geräte, Hochpunkte, Hubrettungsmittel (Drehleiter, Teleskopmast), Last & Person, Bedienung, Umgebung. Antippen öffnet die Elemente der Kategorie in einer Leiste darüber."
+      ]
+    },
     {
       "version": "1.41.1",
       "date": "2026-11-28",
