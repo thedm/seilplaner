@@ -24,7 +24,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 - index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
 - sim.js – Bewegungssimulation für die animierte Ausfallprüfung (Position Based Dynamics, qualitativ)
 - solver.js – Statik-Löser und Schnellrechner
-- devices.js – Gerätekatalog (Abseil-/Sicherungsgeräte, vorkonfektionierte Flaschenzüge, maschinelle Zugeinrichtungen, Seilklemmen, Auffanggeräte, Karabiner, Riggingplatten) (Herstellerangaben)
+- devices.js – Gerätekatalog (Abseil-/Sicherungsgeräte, vorkonfektionierte Flaschenzüge, maschinelle Zugeinrichtungen, manuelle Winden (Harken LokHead, Access Winch, Rigging Winch 200/500), Seilklemmen, Auffanggeräte, Karabiner, Riggingplatten) (Herstellerangaben)
 - pod.js – Hochpunkte (Arizona Vortex): Einzelteile, Geometrie, Statik am Kopf (Beine/Abspannungen), Herstellerfreigaben, Stückliste
 - templates.js – Vorlagen (Ablassen, Z-System 3:1, Y-Verankerung, Seilbahn, Seilzugang) sowie die taktischen Grundvarianten 1–6b nach AGBF-Empfehlung SRHT (Anhang 2), schematisch
 - version.json – aktuelle Version und Changelog

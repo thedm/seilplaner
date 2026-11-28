@@ -1,7 +1,15 @@
 {
-  "version": "1.44.0",
+  "version": "1.45.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.45.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neue manuelle Winden von Harken (Gerät → Modell): LokHead Winch (220 kg Personen / 500 kg Material, EN 1496), Access Winch (500 kg, EN 13157), Rigging Winch 500 und 200 (nur Material).",
+        "Winden heben, senken und halten wie maschinelle Zugeinrichtungen; Prüfung der Arbeitslast getrennt nach Personen und Material, Fehler bei Personen an reinen Materialwinden, Warnung ohne Sicherungsseil."
+      ]
+    },
     {
       "version": "1.44.0",
       "date": "2026-11-28",

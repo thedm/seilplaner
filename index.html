@@ -405,7 +405,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
      <li><b>Petzl</b> – RESCUE, I’D, Maestro, HUIT, HUIT ANTIBRULURE, JAG SYSTEM, TWIN RELEASE, Basic, Croll, Rescucender, Ascension, ASAP, ASAP Lock, ASAP’SORBER, Am’D, William, OK, Vulcan, Oxan, Omni, PAW</li>
      <li><b>Bornack</b> – Radeberger Haken (RHS)</li>
      <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid, Rescue 8</li>
-     <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto, Rescue 8; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
+     <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto, Rescue 8; <b>Harken</b> – Wingman, Origin, Industrial Purchase System, LokHead, Access Winch, Rigging Winch</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
      <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak, Verbindungsmittel Tragenrettung, Maggi Rig; <b>Rosenbauer</b> – L32A-XS, HR-500 MF; <b>Bronto Skylift</b> – Bronto, F32TLK, F32RLX, F40RLX, F51RLX, F53RL</li>
      <li><b>Kong</b> – Kong Rescue 8</li>
@@ -473,14 +473,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.44.0"></script>
-<script src="dlk.js?v=1.44.0"></script>
-<script src="solver.js?v=1.44.0"></script>
-<script src="sim.js?v=1.44.0"></script>
-<script src="templates.js?v=1.44.0"></script>
-<script src="devices.js?v=1.44.0"></script>
-<script src="qr.js?v=1.44.0"></script>
-<script src="share.js?v=1.44.0"></script>
+<script src="pod.js?v=1.45.0"></script>
+<script src="dlk.js?v=1.45.0"></script>
+<script src="solver.js?v=1.45.0"></script>
+<script src="sim.js?v=1.45.0"></script>
+<script src="templates.js?v=1.45.0"></script>
+<script src="devices.js?v=1.45.0"></script>
+<script src="qr.js?v=1.45.0"></script>
+<script src="share.js?v=1.45.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -956,7 +956,8 @@ function geoWarnings() {
     if (M.noCE) out.push({lvl: 'warn', node: n.id, msg: `${nm}: ${M.name} besitzt keine CE-Kennzeichnung. Einsatz nur nach eigener Gefährdungsbeurteilung und gemäß den Vorgaben der Organisation; nicht als PSA nach EN zertifiziert.`});
     if (M.autoLock === false && !M.motor && !M.tackle) out.push({lvl: 'info', node: n.id, msg: `${nm}: nicht selbstsichernd – die Bremshand muss das Seil ständig führen (ggf. Absicherung durch Prusik oder Fremdsicherung).`});
     if (M.wllkN && tin > M.wllkN * 1000 + 1) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Flaschenzug ${kN(tin)} überschreitet die Arbeitslast ${nf(M.wllkN, 0)} kN (${M.name}).`});
-    if (M.wll && kg > M.wll + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Gerät ${nf(kg, 0)} kg überschreitet die max. Arbeitslast ${M.wll} kg (${M.name}).`});
+    const wllEff = M.wllGoods && !sc.nodes.some(p => p.type === 'person') ? M.wllGoods : M.wll; // Material ohne Personen: höhere Arbeitslast
+    if (wllEff && kg > wllEff + 0.5) out.push({lvl: 'err', node: n.id, msg: `${nm}: Last am Gerät ${nf(kg, 0)} kg überschreitet die max. Arbeitslast ${wllEff} kg${M.wllGoods ? (wllEff === M.wll ? ' für Personen' : ' für Material') : ''} (${M.name}).`});
     else if (M.wll1 && kg > M.wll1 + 0.5) out.push({lvl: 'info', node: n.id, msg: `${nm}: ${nf(kg, 0)} kg liegt über der Einpersonenlast ${M.wll1} kg – nur im Rettungseinsatz nach Gebrauchsanleitung zulässig.`});
     const B = M.brake, lowering = (res.devInfo.get(n.id) || {}).mode === '';
     if (M.handWarn && lowering && di) { const hand = (res.tension.get(di.out) || 0) / 1000; if (hand > M.handWarn) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Handkraft an der Bremshand ca. ${nf(hand)} kN (≈ ${nf(hand * 1000 / (+sc.settings.g || 9.81), 0)} kg) – auf Dauer kaum zu halten. ${M.id === 'hms' ? 'Doppelten Halbmastwurf' : M.eight ? (M.ears ? 'Zusätzliche Reibung (Seil über die Ohren legen, Bremsseil über einen Karabiner umlenken)' : 'Zusätzliche Reibung (Bremsseil über einen Karabiner umlenken)') : 'Zusätzliche Reibung (Umlenkkarabiner, Bremsseil umlenken)'} oder ein selbstsicherndes Abseilgerät verwenden.`}); }
@@ -969,8 +970,9 @@ function geoWarnings() {
     for (const x of ropes) { const d = x.dia ?? 11; if (d < M.rope[0] || d > M.rope[1]) out.push({lvl: 'warn', seg: x.id, msg: `${x.name || 'Seil'} (Ø ${nf(d, 1)} mm) passt nicht zu ${M.name} (${M.rope[0] === M.rope[1] ? nf(M.rope[0], 1) : nf(M.rope[0], 1) + '–' + nf(M.rope[1], 1)} mm).`}); }
     if (M.motor) {
       const persons = sc.nodes.filter(p => p.type === 'person').reduce((a, p) => a + (p.role === 'both' ? 2 : 1), 0);
+      if (M.goodsOnly && persons > 0) out.push({lvl: 'err', node: n.id, msg: `${nm}: nur für Material zugelassen (EN 13157) – keine Personen an dieser Winde.`});
       if (M.persons && persons > M.persons) out.push({lvl: 'warn', node: n.id, msg: `${nm}: zugelassen für max. ${M.persons} Person${M.persons > 1 ? 'en' : ''} – im Szenario sind ${persons} Personen am System.`});
-      if (!sc.segments.some(x => x.slack)) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Maschinelle Zugeinrichtung ohne Sicherungsseil – Personen immer zusätzlich an einem unabhängigen Sicherungsseil sichern.`});
+      if (!sc.segments.some(x => x.slack)) out.push({lvl: 'warn', node: n.id, msg: `${nm}: ${M.manual ? 'Winde' : 'Maschinelle Zugeinrichtung'} ohne Sicherungsseil – Personen immer zusätzlich an einem unabhängigen Sicherungsseil sichern.`});
     }
   }
   // Verbindungsmittel: Nennlänge und max. Last
@@ -1899,11 +1901,12 @@ function devProps(n) {
      <div class="ro"><span>Länge / Hub</span><b>${esc(M.length)}</b></div>
      ${M.weight ? `<div class="ro"><span>Gewicht</span><b>${wt(M.weight)}</b></div>` : ''}
      <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
-     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite / Datenblatt</a></div>` : M && M.motor ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · maschinelle Zugeinrichtung</span>
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite / Datenblatt</a></div>` : M && M.motor ? `<div class="kpi devinfo" style="margin-bottom:10px"><span>${esc(M.maker)} · ${M.manual ? 'manuelle Winde (Handkurbel)' : 'maschinelle Zugeinrichtung'}</span>
      <div class="ro"><span>Seil-Ø</span><b>${M.rope[0] === M.rope[1] ? mm(M.rope[0]) : mm(M.rope[0]) + '–' + mm(M.rope[1])} mm</b></div>
-     <div class="ro"><span>Arbeitslast (WLL)</span><b>${M.wll} kg · max. ${M.persons} Person${M.persons > 1 ? 'en' : ''}</b></div>
+     <div class="ro"><span>Arbeitslast (WLL)</span><b>${M.goodsOnly ? M.wll + ' kg · nur Material' : M.wllGoods ? M.wll + ' kg Personen · ' + M.wllGoods + ' kg Material' : M.wll + ' kg' + (M.persons ? ' · max. ' + M.persons + ' Person' + (M.persons > 1 ? 'en' : '') : '')}</b></div>
+     ${M.mbs ? `<div class="ro"><span>Bruchlast</span><b>${nf(M.mbs, 1)} kN</b></div>` : ''}
      <div class="ro"><span>Antrieb</span><b>${esc(M.drive)}</b></div>
-     <div class="ro"><span>Geschwindigkeit</span><b>${M.up ? 'auf bis ' + M.up + ' m/min' + (M.upFull ? ' (' + M.upFull + ' m/min bei ' + M.wll + ' kg)' : '') : ''}${M.down ? ' · ab bis ' + M.down + ' m/min' : ''}</b></div>
+     ${M.up || M.down ? '' : '<!--'}<div class="ro"><span>Geschwindigkeit</span><b>${M.up ? 'auf bis ' + M.up + ' m/min' + (M.upFull ? ' (' + M.upFull + ' m/min bei ' + M.wll + ' kg)' : '') : ''}${M.down ? ' · ab bis ' + M.down + ' m/min' : ''}</b></div>${M.up || M.down ? '' : '-->'}
      ${M.remote ? `<div class="ro"><span>Fernbedienung</span><b>bis ${M.remote} m</b></div>` : ''}
      ${M.range ? `<div class="ro"><span>Reichweite</span><b>${esc(M.range)}</b></div>` : ''}
      ${M.weight ? `<div class="ro"><span>Gewicht</span><b>${wt(M.weight)}</b></div>` : ''}
@@ -2221,7 +2224,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.44.0';
+const APP_VERSION = '1.45.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2387,7 +2390,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.44.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.45.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
