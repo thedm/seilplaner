@@ -134,6 +134,11 @@
   ];
   /* Seilklemmen / Steigklemmen. rope = Seil-Ø nach EN 567, rope2 = Seil-Ø für EN 12841 (Arbeit/Rettung), falls abweichend. */
   const C = [
+    { id: 'prusikAramid30', name: 'Edelrid ARAMID CORD SLING 6 mm, 30 cm (Prusikschlinge)', maker: 'Edelrid', kind: 'Prusikschlinge (Klemmknoten)', rope: [8, 11], rope2: null, wll: null, mbs: 22, weight: null, pulley: false, prusik: true,
+      slip: { 3: 2.8, 4: 5.2 }, slipMax: { 3: 3.1, 4: 9.7 },
+      norms: 'Schlinge: EN 354, EN 566, UIAA – Mindestbruchkraft 22 kN (als vernähte Schlinge, nicht im Klemmknoten)',
+      notes: 'Vernähte Rundschlinge aus Aramid; die 30-cm-Variante eignet sich laut Edelrid als Prusikschlinge. Wird als Prusik (3 oder 4 Wicklungen) um das Seil gelegt und klemmt unter Last – wirkt wie eine Seilklemme, rutscht aber bei Überlast kontrolliert (Energieaufnahme, Rutschspur). Rutschwerte aus Zugversuchen von Over the Edge Rescue mit Edelrid-6-mm-Reepschnur auf 8-mm-Seil: 3 Wicklungen erster Rutsch Ø 2,8 kN (rutschte weiter), 4 Wicklungen erster Rutsch Ø 5,2 kN, Höchstkraft Ø 9,7 kN. Auf dickeren, steiferen oder nassen/vereisten Seilen und mit Aramid kann das Klemmverhalten deutlich abweichen – vor dem Einsatz am verwendeten Seil prüfen. Nach starkem Rutschen (Hitze, Glasur) Schlinge und Seil aussondern.',
+      src: 'https://edelrid.com/ch-en/professional/anchor-devices-shop/aramid-cord-sling-6mm', src2: 'https://overtheedgerescue.com/rope-rescue/jigger-progress-capture-testing/' },
     { id: 'uniclamp', name: 'Mittelmann Rettungsklemme uni (UniClamp)', maker: 'Mittelmann', kind: 'Rettungsklemme, aufklappbar',
       rope: [8, 16], rope2: null, wll: 140, mbs: null, weight: 380, pulley: false,
       norms: 'DIN EN 567:2013',

@@ -1,7 +1,16 @@
 {
-  "version": "1.33.0",
+  "version": "1.34.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.34.0",
+      "date": "2026-11-28",
+      "items": [
+        "Seilklemmen: Prusikschlinge Edelrid ARAMID CORD SLING 6 mm, 30 cm (Bruchlast Schlinge 22 kN, EN 354/566) – um das Seil gelegt wie eine Seilklemme, wählbar mit 3 oder 4 Wicklungen",
+        "Rutschprüfung nach Messwerten (Edelrid 6 mm auf 8 mm Seil): Rutschbeginn ≈ 2,8 kN (3 Wicklungen) bzw. ≈ 5,2 kN (4 Wicklungen) – Warnung ab 60 %, Fehler oberhalb",
+        "Eigenes Symbol (Wicklungen) und Eintrag in der Gerätedatenbank"
+      ]
+    },
     {
       "version": "1.33.0",
       "date": "2026-11-28",
