@@ -1,7 +1,14 @@
 {
-  "version": "1.42.1",
+  "version": "1.42.2",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.42.2",
+      "date": "2026-11-28",
+      "items": [
+        "Deutlicher Hinweis in Haftungsausschluss, README und Bericht: Das Projekt beruht zu einem sehr großen Teil auf KI-Arbeit (Code, Rechenmodell, Gerätedaten, Vorlagen, Texte) – alle Angaben unabhängig prüfen. Das Hinweisfenster erscheint deshalb beim nächsten Start erneut."
+      ]
+    },
     {
       "version": "1.42.1",
       "date": "2026-11-28",

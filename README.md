@@ -4,6 +4,22 @@
 
 Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (SRHT).
 
+> ## ⚠️ Mit KI erstellt
+> **Dieses Projekt fußt auf sehr viel KI-Arbeit.** Programmcode, Rechen- und Simulationsmodell,
+> die Recherche und Zusammenstellung der Gerätedaten, die Vorlagen und die Texte wurden überwiegend
+> von einer künstlichen Intelligenz (Claude, Anthropic) erzeugt und nur teilweise von Menschen geprüft.
+> KI kann Fehler machen, Werte falsch übernehmen oder Zusammenhänge falsch darstellen – auch wenn das
+> Ergebnis plausibel aussieht. **Alle Angaben und Ergebnisse müssen unabhängig geprüft werden.**
+>
+> Der SRHT Seilplaner ist eine Planungs- und Ausbildungshilfe, keine Freigabe eines Seilsystems.
+> Maßgeblich sind Ausbildung, Gebrauchsanleitungen der Hersteller, Dienstvorschriften und die Beurteilung vor Ort.
+
+## Haftungsausschluss
+- Das Projekt beruht zu einem sehr großen Teil auf KI-Arbeit (siehe oben) und ist nicht von Fachleuten vollständig geprüft oder freigegeben.
+- Das Rechenmodell ist vereinfacht (statisch, Zeichenebene, ideale Rollen, keine Dynamik- und Sturzlasten, keine Seildehnung).
+- Gerätedaten stammen aus öffentlich zugänglichen Herstellerangaben und können unvollständig, veraltet oder falsch übernommen sein. Maßgeblich ist immer die Gebrauchsanleitung des eingesetzten Geräts.
+- Die Nutzung erfolgt auf eigene Verantwortung. Eine Haftung für Schäden aus der Nutzung der App oder der angezeigten Ergebnisse ist ausgeschlossen, soweit gesetzlich zulässig.
+
 ## Dateien
 - index.html – App (Zeichenfläche, Rechner, Szenarien, Bericht)
 - sim.js – Bewegungssimulation für die animierte Ausfallprüfung (Position Based Dynamics, qualitativ)
