@@ -1,7 +1,15 @@
 {
-  "version": "1.30.0",
+  "version": "1.30.1",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.30.1",
+      "date": "2026-11-28",
+      "items": [
+        "Deutlich näher heranzoomen (bis ca. 7-fach gegenüber vorher, 20-cm-Raster dann ca. 3 cm auf dem Bildschirm)",
+        "Maßstab passt sich an: 10 m bis 5 cm"
+      ]
+    },
     {
       "version": "1.30.0",
       "date": "2026-11-28",

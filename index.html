@@ -423,13 +423,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.30.0"></script>
-<script src="solver.js?v=1.30.0"></script>
-<script src="sim.js?v=1.30.0"></script>
-<script src="templates.js?v=1.30.0"></script>
-<script src="devices.js?v=1.30.0"></script>
-<script src="qr.js?v=1.30.0"></script>
-<script src="share.js?v=1.30.0"></script>
+<script src="pod.js?v=1.30.1"></script>
+<script src="solver.js?v=1.30.1"></script>
+<script src="sim.js?v=1.30.1"></script>
+<script src="templates.js?v=1.30.1"></script>
+<script src="devices.js?v=1.30.1"></script>
+<script src="qr.js?v=1.30.1"></script>
+<script src="share.js?v=1.30.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -499,6 +499,7 @@ function changed(full = true) { if (anim) return; if (typeof spof !== 'undefined
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
 function S2W(px, py) { const r = stage.getBoundingClientRect(); return [(px - r.width / 2) / view.s + view.cx, -(py - r.height / 2) / view.s + view.cy]; }
+const ZMAX = 1600; // max. Zoom: 1600 px je Meter (20-cm-Raster = 320 px)
 function fitView(v, w, h, nodes, opt = {}) {
   if (!nodes.length) { v.cx = 0; v.cy = -3; v.s = 40; return; }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -893,8 +894,8 @@ function draw() {
   const r = stage.getBoundingClientRect();
   svg.innerHTML = renderSVG(view, r.width, r.height, {live: true, cursor});
   // Maßstab
-  const m = view.s < 12 ? 10 : view.s < 30 ? 5 : 1;
-  $('#scale').innerHTML = `<svg width="${m * view.s + 4}" height="8" style="vertical-align:middle"><path d="M2 1v6M${m * view.s + 2} 1v6M2 4H${m * view.s + 2}" stroke="currentColor" stroke-width="1.5"/></svg> ${m} m`;
+  const m = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05].find(k => k * view.s <= 170) || 0.05;
+  $('#scale').innerHTML = `<svg width="${m * view.s + 4}" height="8" style="vertical-align:middle"><path d="M2 1v6M${m * view.s + 2} 1v6M2 4H${m * view.s + 2}" stroke="currentColor" stroke-width="1.5"/></svg> ${m >= 1 ? m + ' m' : Math.round(m * 100) + ' cm'}`;
 }
 new ResizeObserver(() => { if ($('#v-plan').classList.contains('on')) draw(); }).observe(stage);
 
@@ -1139,7 +1140,7 @@ svg.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.kind === 'pinch' && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    view.s = Math.max(4, Math.min(220, drag.s * d / drag.d));
+    view.s = Math.max(4, Math.min(ZMAX, drag.s * d / drag.d));
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w = S2W(...m);
     view.cx += drag.c[0] - w[0]; view.cy += drag.c[1] - w[1]; draw(); return;
   }
@@ -1173,7 +1174,7 @@ function up(e) {
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 svg.addEventListener('wheel', e => {
   e.preventDefault(); const p = local(e), w = S2W(...p);
-  view.s = Math.max(4, Math.min(220, view.s * Math.exp(-e.deltaY * 0.0015)));
+  view.s = Math.max(4, Math.min(ZMAX, view.s * Math.exp(-e.deltaY * 0.0015)));
   const w2 = S2W(...p); view.cx += w[0] - w2[0]; view.cy += w[1] - w2[1]; draw();
 }, {passive: false});
 document.addEventListener('keydown', e => {
@@ -1720,7 +1721,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.30.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1812,7 +1813,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.30.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.30.1): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
