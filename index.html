@@ -251,6 +251,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <button class="tb" id="tFit" title="Ansicht einpassen (alles zeigen)" aria-label="Ansicht einpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.5 10.5h6M10.5 7.5v6" stroke-width="2"/></svg></button>
    <button class="tb" id="tFull" title="Vollbild: nur Zeichenfläche und Werkzeuge" aria-label="Vollbild" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="fsIn" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fsOut" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
    <button class="tb" id="tShare" title="Per Link / QR-Code teilen" aria-label="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg></button>
+   <button class="tb" id="tSvg" title="Plan als SVG exportieren" aria-label="Als SVG exportieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.3 14.4 12 17l2.7-2.6"/></svg></button>
    <button class="tb" id="tAnim" title="Ausfall animieren: ausgewähltes Element – oder Element antippen" aria-label="Ausfall animieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg></button>
    <button class="tb" id="tFail" title="Ausfall simulieren: Element antippen" aria-label="Ausfall simulieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
    <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
@@ -340,7 +341,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <h2 style="font-size:26px;margin:22px 0 10px">Gespeichert</h2>
    <div class="list" id="saved"></div>
    <h2 style="font-size:26px;margin:22px 0 10px">Austausch</h2>
-   <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="bShare">Per Link / QR teilen</button><button class="btn" id="bExp">Als Datei exportieren</button><button class="btn" id="bCopy">JSON kopieren</button><label class="btn" style="display:flex;align-items:center">Datei importieren<input id="fImp" type="file" accept=".json,application/json" hidden></label></div>
+   <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="bShare">Per Link / QR teilen</button><button class="btn" id="bSvg">Plan als SVG</button><button class="btn" id="bExp">Als Datei exportieren</button><button class="btn" id="bCopy">JSON kopieren</button><label class="btn" style="display:flex;align-items:center">Datei importieren<input id="fImp" type="file" accept=".json,application/json" hidden></label></div>
    <div class="field"><label for="tImp">oder JSON hier einfügen</label><textarea id="tImp" rows="3"></textarea></div>
    <button class="btn" id="bImp">Eingefügtes laden</button>
    <p style="margin-top:22px"><a href="#" data-legal>Haftungsausschluss, Marken und Urheberrechte</a></p>
@@ -421,13 +422,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.28.4"></script>
-<script src="solver.js?v=1.28.4"></script>
-<script src="sim.js?v=1.28.4"></script>
-<script src="templates.js?v=1.28.4"></script>
-<script src="devices.js?v=1.28.4"></script>
-<script src="qr.js?v=1.28.4"></script>
-<script src="share.js?v=1.28.4"></script>
+<script src="pod.js?v=1.28.5"></script>
+<script src="solver.js?v=1.28.5"></script>
+<script src="sim.js?v=1.28.5"></script>
+<script src="templates.js?v=1.28.5"></script>
+<script src="devices.js?v=1.28.5"></script>
+<script src="qr.js?v=1.28.5"></script>
+<script src="share.js?v=1.28.5"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1659,7 +1660,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.28.4';
+const APP_VERSION = '1.28.5';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1697,6 +1698,38 @@ let skipLegal = false; try { skipLegal = localStorage.getItem('srht.legal') === 
 if (!skipLegal) showLegal();
 
 
+
+/* ---------- Export als SVG (Vektorgrafik, helles Farbschema) ---------- */
+function exportSvg() {
+  if (!sc.nodes.length) { toast('Der Plan ist leer'); return; }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const n of sc.nodes) { const w2 = n.type === 'obstacle' ? +n.w || 0 : 0, h2 = n.type === 'obstacle' ? +n.h || 0 : n.type === 'pod' ? (SRHT_POD.geom(n).h || 0) : 0; x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + w2); y0 = Math.min(y0, n.y - h2); y1 = Math.max(y1, n.y); }
+  const W = 1600, H = Math.round(Math.max(700, Math.min(2600, W * (Math.max(y1 - y0, 1) + 1.5) / (Math.max(x1 - x0, 1) + 2)))), head = 64, foot = 40, v = {};
+  fitView(v, W, H, sc.nodes, {bare: true});
+  let body = renderSVG(v, W, H, {grid: true});
+  // CSS-Variablen in feste (helle) Farben auflösen, damit die Datei überall gleich aussieht
+  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;color-scheme:light'; document.body.appendChild(probe);
+  const cache = {}, resolve = name => { if (!(name in cache)) { probe.style.color = `var(${name})`; cache[name] = getComputedStyle(probe).color || '#000'; } return cache[name]; };
+  body = body.replace(/var\((--[a-z0-9-]+)\)/gi, (_, nm) => resolve(nm)); probe.remove();
+  const bg = 'rgb(255, 255, 255)', ink = '#14171a', mute = '#5d656d', title = sc.meta.title || 'Seilsystem';
+  const meta = [sc.meta.date, sc.meta.place, sc.meta.lead].filter(Boolean).map(esc).join(' · ');
+  const mode = {hold: 'Halten', lower: 'Ablassen', raise: 'Aufziehen'}[sc.settings.phase] || '';
+  const out = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H + head + foot}" viewBox="0 ${-head} ${W} ${H + head + foot}" font-family="Barlow, 'Segoe UI', Roboto, Arial, sans-serif">
+<title>${esc(title)}</title>
+<rect x="0" y="${-head}" width="${W}" height="${H + head + foot}" fill="${bg}"/>
+<text x="24" y="${-head + 36}" font-size="28" font-weight="700" fill="${ink}">${esc(title)}</text>
+<text x="${W - 24}" y="${-head + 36}" font-size="16" text-anchor="end" fill="${mute}">${meta}${meta && mode ? ' · ' : ''}${mode ? 'Modus: ' + mode : ''}</text>
+<g>${body}</g>
+<text x="24" y="${H + 26}" font-size="13" fill="${mute}">SRHT Seilplaner v${APP_VERSION} · Planungshilfe ohne Gewähr – ersetzt nicht die Prüfung durch Fachkundige · ${new Date().toLocaleDateString('de-DE')}</text>
+</svg>`;
+  const blob = new Blob([out], {type: 'image/svg+xml'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname().replace(/\.srht\.json$/, '') + '.svg';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Plan als SVG exportiert');
+}
+$('#tSvg').onclick = $('#bSvg').onclick = () => exportSvg();
+
 /* ---------- Teilen per Link + QR (alles lokal) ---------- */
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -1719,7 +1752,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.28.4): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.28.5): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

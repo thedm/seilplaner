@@ -1,7 +1,14 @@
 {
-  "version": "1.28.4",
+  "version": "1.28.5",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.5",
+      "date": "2026-11-28",
+      "items": [
+        "Plan als SVG exportieren (Werkzeugleiste und Szenarien › Austausch): ganzer Plan mit Kräften als skalierbare Vektorgrafik, Titel, Datum/Ort/Modus und Versionshinweis; immer im hellen Farbschema, ohne Abhängigkeit von der App"
+      ]
+    },
     {
       "version": "1.28.4",
       "date": "2026-11-27",
