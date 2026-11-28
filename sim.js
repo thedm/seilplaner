@@ -26,7 +26,7 @@
     const isGuy = s => s.guy && [s.a, s.b].some(id => byId.get(id).type === 'pod');
     const ropes = segs.filter(s => s.kind !== 'sling' && !isGuy(s));
     const at = id => ropes.filter(s => s.a === id || s.b === id);
-    const joins = id => { const n = byId.get(id); return REDIR.has(n.type) && !(n.type === 'pulley' && n.pcd) && at(id).length === 2; };
+    const joins = id => { const n = byId.get(id); return (REDIR.has(n.type) || (n.type === 'knot' && n.knot === 'dfish')) && !(n.type === 'pulley' && n.pcd) && at(id).length === 2; };
     const other = (s, id) => (s.a === id ? s.b : s.a);
     const seen = new Set(), chains = [];
     const len = (a, b) => Math.hypot(P.get(a).x - P.get(b).x, P.get(a).y - P.get(b).y);

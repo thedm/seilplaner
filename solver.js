@@ -18,6 +18,7 @@
     brake:     { name: 'Bremshand / Seilreserve', fixed: true, mbs: null },
     end:       { name: 'Seilende (frei)', fixed: false, mbs: null },
     pod:       { name: 'Hochpunkt (Multipod)', fixed: true, mbs: null },
+    knot:      { name: 'Knoten', fixed: false, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
@@ -25,6 +26,8 @@
   const NONMECH = new Set(['note', 'hazard', 'obstacle']);
   const isMass = t => t === 'load' || t === 'person';
   const isRedirect = t => t === 'pulley' || t === 'karabiner' || t === 'pod';
+  // Knoten: Seilverbindung (z. B. Doppelter Spierenstich) läuft wie ein durchgehendes Seil, Schlaufenknoten (Schmetterling) trennt die Seilkräfte wie eine Klemme
+  const isRedirN = n => !!n && (isRedirect(n.type) || (n.type === 'knot' && n.knot === 'dfish'));
   const isFixed = n => n.type === 'anchor' || n.type === 'pod' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
 
@@ -131,7 +134,7 @@
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
       // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
-      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirect(o.type)) return o; const nx = ropesAt(o.id).filter(x => x !== cur); if (nx.length !== 1) return o; at = o.id; cur = nx[0]; } return other(cur, at); };
+      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirN(o)) return o; const nx = ropesAt(o.id).filter(x => x !== cur); if (nx.length !== 1) return o; at = o.id; cur = nx[0]; } return other(cur, at); };
       let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => chainEnd(s, n.id).type === 'brake') || ropes.find(s => chainEnd(s, n.id).type === 'haul');
       if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
       if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
@@ -150,11 +153,11 @@
     // Ausnahme: Rolle mit Rücklaufsperre klemmt das Seil (im Modus Halten oder nach einem Ausfall).
     const origRopes = id => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id)).length;
     for (const n of nodes) {
-      if (!isRedirect(n.type) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
+      if (!isRedirN(n) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
       const cur = ropesAt(n.id);
       if (cur.length === 1 && origRopes(n.id) >= 2) {
         zero.add(cur[0].id);
-        warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Seil hat nur noch einen Strang – es rutscht über die Umlenkung durch und trägt nicht.` });
+        warnings.push({ lvl: 'warn', node: n.id, msg: n.type === 'knot' ? `${label(n)}: Seilverbindung hat nur noch ein Seil – das Seil endet hier und trägt nicht.` : `${label(n)}: Seil hat nur noch einen Strang – es rutscht über die Umlenkung durch und trägt nicht.` });
       }
     }
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
@@ -167,7 +170,7 @@
       par.set(ra, [rb, k * wb / wa]);
     };
     for (const n of nodes) {
-      if (!isRedirect(n.type)) continue;
+      if (!isRedirN(n)) continue;
       if ((phase === 'hold' || anyFail) && n.type === 'pulley' && n.pcd) continue; // Rücklaufsperre hält (auch nach einem Ausfall): Stränge getrennt
       const ropes = ropesAt(n.id);
       if (ropes.length < 2) continue;

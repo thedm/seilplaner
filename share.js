@@ -4,7 +4,7 @@
    Die Tabellen unten sind eingefroren: nur am Ende ergänzen, nie umsortieren, sonst brechen alte Links. */
 (function (root) {
   'use strict';
-  const TYPES = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'end', 'note', 'hazard', 'obstacle', 'pod'];
+  const TYPES = ['anchor', 'pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'load', 'person', 'haul', 'brake', 'end', 'note', 'hazard', 'obstacle', 'pod', 'knot'];
   const KINDS = ['rope', 'sling'];
   const KEYS = { name: 'N', model: 'M', fixed: 'F', ratio: 'R', mode: 'O', mbs: 'B', role: 'L', mass: 'G', art: 'A', note: 'Z', pcd: 'P', absorber: 'S', motor: 'W', tackle: 'T', ma: 'X', maReal: 'Y', hasPulley: 'H', w: 'J', h: 'K', r: 'Q', dia: 'D', slack: 'U', color: 'C', color2: 'V', pat: 'E', kAxis: 'I' };
   const ENUM = { // Wertelisten für bestimmte Schlüssel

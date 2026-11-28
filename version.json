@@ -1,7 +1,18 @@
 {
-  "version": "1.29.0",
+  "version": "1.30.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.30.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neues Element „Knoten“ – lässt sich frei setzen oder direkt auf ein Seil tippen",
+        "Alpiner Schmetterling: fester Einhängepunkt in Seilmitte als Alternative zur Seilklemme; die Seilstücke links und rechts tragen unabhängige Kräfte",
+        "Doppelter Spierenstich: verbindet zwei Seile, die Kraft läuft durch; fällt ein Seil aus, endet das Seil am Knoten",
+        "Knotenfestigkeit als Anteil der Seilbruchlast (Schmetterling 61 %, Spierenstich 65 %, anpassbar) fließt in Sicherheitsfaktor und Warnungen ein",
+        "Hinweise: leere Schmetterlingsschlaufe, zusätzliche Einhängungen am Spierenstich, Seilverbindung direkt an Rolle oder Gerät"
+      ]
+    },
     {
       "version": "1.29.0",
       "date": "2026-11-28",
