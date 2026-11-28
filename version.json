@@ -1,7 +1,16 @@
 {
-  "version": "1.28.6",
+  "version": "1.28.7",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.28.7",
+      "date": "2026-11-28",
+      "items": [
+        "Rollen-Katalog erweitert: Rock Exotica Omni-Block 1.1″, 1.1″ Double, 1.5″, 1.5″ Shackle Top, 1.5″ Stahlrolle, 1.5″ Double, 2.0″, 2.0″ One-Way, 2.0″ Double, 2.6″ sowie Petzl RESCUE S, RESCUE M und RESCUE (P50A)",
+        "Auswahl nach Hersteller und Baureihe gruppiert; eigene Symbole für Wirbelrollen und Doppelrollen; Wirkungsgrad laut Hersteller wird angezeigt",
+        "Hinweis auf den Rückruf der Omni-Block 1.1″ (Fertigung 02/2020–10/2022) und zur Freilaufrolle"
+      ]
+    },
     {
       "version": "1.28.6",
       "date": "2026-11-28",
