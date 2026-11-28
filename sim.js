@@ -22,6 +22,25 @@
       const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;
       P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) ? 0 : 1 / m, mass: MASSY.has(n.type) });
     }
+    // Kippende Hochpunkte (opt.tip): Kopf und Füße werden ein beweglicher starrer Körper (Seitenansicht).
+    // Fuß lose: steht auf dem Boden (Reibung), kann abheben und wegrutschen. Fuß fest verankert: bleibt am Ort, der Hochpunkt dreht um ihn.
+    const POD = root.SRHT_POD || (typeof require === 'function' ? (() => { try { return require('./pod.js'); } catch (e) { return null; } })() : null);
+    const rigidPod = [], podFeet = new Map(), feetP = [];
+    for (const n of nodes) {
+      if (n.type !== 'pod' || !(opt.tip && opt.tip.has(n.id)) || !POD) continue;
+      const gm = POD.geom(n); if (gm.err) continue;
+      const fix = !!POD.par(n).footFix, hp = P.get(n.id), uniq = [];
+      hp.w = 1 / (n.model === 'egs' ? 60 : 25);
+      const legs = gm.legs.map(l => {
+        const fx = n.x + l.foot[0], fy = n.y + l.foot[1];
+        let u = uniq.find(f => Math.abs(f.x - fx) < 0.05 && Math.abs(f.y - fy) < 0.05);
+        if (!u) { u = { id: '__f' + n.id + '_' + uniq.length, x: fx, y: fy, px: fx, py: fy, w: fix ? 0 : 1 / 10, foot: true, fy0: fy }; uniq.push(u); P.set(u.id, u); feetP.push(u); }
+        return { id: u.id, x: fx, y: fy };
+      });
+      const pts = [hp, ...uniq];
+      for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) rigidPod.push({ seq: [pts[a].id, pts[b].id], L: Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y), rigid: true });
+      podFeet.set(n.id, legs);
+    }
     // Seilzüge bilden: Seilabschnitte über Umlenkungen zu einem durchlaufenden Seil verbinden
     const isGuy = s => s.guy && [s.a, s.b].some(id => byId.get(id).type === 'pod');
     const ropes = segs.filter(s => s.kind !== 'sling' && !isGuy(s));
@@ -57,6 +76,7 @@
       if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); if (!isRed(n)) return false; return multiAt(id) ? origRopes(id, col(s0)) >= 2 && at(id).filter(x => col(x) === col(s0)).length < 2 : origRopes(id) >= 2 && at(id).length < 2; })) continue;
       chains.push({ seq, L: L * (slack ? 1.02 : 1) });
     }
+    chains.push(...rigidPod);
     for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
     // Schwerlasttrage: starrer Körper (Kopf-/Fußende und Mitte über feste Abstände gekoppelt)
     for (const b of nodes.filter(n => n.type === 'person' && n.role === 'heavy')) {
@@ -83,9 +103,17 @@
       const lam = C / den;
       q.forEach((p, i) => { p.x -= lam * p.w * gr[i][0]; p.y -= lam * p.w * gr[i][1]; });
     };
+    // Füße: stehen sie nicht auf einem Hindernis, gilt ihre Ausgangshöhe als ebener Boden
+    for (const f of feetP) f.floor = obst.some(o => Math.abs(o.y1 - f.fy0) < 0.2 && f.x >= o.x0 - 0.05 && f.x <= o.x1 + 0.05) ? null : f.fy0;
     const collide = p => {
       if (!p.w) return;
       if (p.y < ground) { p.y = ground; p.px = p.x; p.py = p.y; }
+      if (p.foot) {
+        const top = p.floor != null ? p.floor : null;
+        if (top != null && p.y < top) { p.y = top; p.py = top; }
+        const onObst = obst.find(o => p.x > o.x0 && p.x < o.x1 && p.y <= o.y1 + 1e-3 && p.y > o.y1 - 0.3);
+        if ((top != null && p.y <= top + 1e-3) || onObst) { if (onObst && p.y < onObst.y1) { p.y = onObst.y1; p.py = p.y; } p.x = p.px + (p.x - p.px) * 0.15; } // Haftreibung am Boden
+      }
       for (const o of obst) {
         if (p.x > o.x0 && p.x < o.x1 && p.y > o.y0 && p.y < o.y1) {
           const d = [p.x - o.x0, o.x1 - p.x, p.y - o.y0, o.y1 - p.y], k = d.indexOf(Math.min(...d));
@@ -119,7 +147,7 @@
     const last = frames[frames.length - 1], first = frames[0];
     const moved = new Map(list.filter(p => p.mass).map(p => [p.id, Math.hypot((last[p.id] || [0, 0])[0] - (first[p.id] || [0, 0])[0], (last[p.id] || [0, 0])[1] - (first[p.id] || [0, 0])[1])]));
     const hitGround = list.some(p => p.mass && Math.abs(p.y - ground) < 1e-6);
-    return { frames, fps, ground, drop, trail, moved, hitGround };
+    return { frames, fps, ground, drop, trail, moved, hitGround, podFeet };
   }
   const api = { simulate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

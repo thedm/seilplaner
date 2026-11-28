@@ -79,7 +79,7 @@
   const egsLeg = p => 0.2 + (+p.stiel || 3) + 0.05 + Math.max(0.05, Math.min(0.4, +p.spin || 0.2));
   const deg = a => a * Math.PI / 180;
   const num = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v;
-  const DEF = { cfg: 'tripod', dir: 1, aOut: 2, aHoles: 5, eOut: 3, eHoles: 3, spread: 2.6, tilt: 0, foot: 'flat', hobble: true, sideGuys: true, stiel: 3, spin: 0.2 };
+  const DEF = { cfg: 'tripod', dir: 1, aOut: 2, aHoles: 5, eOut: 3, eHoles: 3, spread: 2.6, tilt: 0, foot: 'flat', hobble: true, sideGuys: true, stiel: 3, spin: 0.2, footFix: false };
   const par = n => { const c = CFG[n.cfg] ? n.cfg : 'tripod', D = Object.assign({}, DEF, CFG[c].def, { cfg: c }), o = {}; for (const k in D) o[k] = n[k] === undefined || n[k] === '' ? D[k] : n[k]; o.cfg = c; o.dir = +o.dir < 0 ? -1 : 1; return o; };
 
   // Geometrie: Füße relativ zum Kopf (x vorn = dir, y nach oben, z quer)
@@ -148,6 +148,9 @@
     let cols;
     if (g.cfg === 'aframe') cols = [{ k: 'pair', u: (() => { const v = [g.legs[0].u[0], g.legs[0].u[1], 0], l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l, 0]; })() }];
     else cols = g.legs.map((l, i) => ({ k: i, u: l.u }));
+    // Füße fest im Boden verankert: Beine können auch Zug abgeben (Fuß hält gegen Abheben) – Vorzeichen frei
+    const fix = !!par(n).footFix;
+    if (fix) cols = cols.concat(cols.map(c => ({ k: c.k, u: c.u.map(v => -v), neg: true })));
     const dims = g.planar ? 2 : 3, b = Rv.slice(0, dims).map(v => -v);
     const build = list => Array.from({ length: dims }, (_, i) => list.map(c => c.u[i]));
     // zuerst nur die Beine; Abspannungen tragen erst, wenn die Beine allein nicht reichen
@@ -158,10 +161,12 @@
     }
     const rest = Math.hypot(...res);
     all.forEach((c, j) => {
+      const v = c.neg ? -x[j] : x[j];
       if (c.k === 'guy') out.guys.set(c.id, x[j]);
-      else if (c.k === 'pair') { const f = x[j] * g.legs[0].L / (2 * g.Pa); out.legs = g.legs.map(l => ({ name: l.name, C: f, L: l.L })); }
-      else out.legs[c.k] = { name: g.legs[c.k].name, C: x[j], L: g.legs[c.k].L };
+      else if (c.k === 'pair') { const f = v * g.legs[0].L / (2 * g.Pa), prev = out.legs.length ? out.legs[0].C : 0; out.legs = g.legs.map(l => ({ name: l.name, C: prev + f, L: l.L })); }
+      else { const prev = out.legs[c.k] ? out.legs[c.k].C : 0; out.legs[c.k] = { name: g.legs[c.k].name, C: prev + v, L: g.legs[c.k].L }; }
     });
+    if (fix) { const t = out.legs.filter(l => l && l.C < -50); if (t.length) out.msgs.push({ lvl: 'warn', msg: `${t.map(l => l.name).join(', ')} auf Zug (${(Math.max(...t.map(l => -l.C)) / 1000).toFixed(2).replace('.', ',')} kN) – die Fußverankerung muss diese Kraft gegen Herausziehen halten.` }); }
     for (const q of gu) if (!out.guys.has(q.id)) out.guys.set(q.id, 0);
     out.rest = rest; out.R = Rm;
     if (Rm > 50 && rest > Math.max(5, Rm * 0.01)) { // < 50 N: praktisch unbelastet
@@ -173,7 +178,7 @@
     }
     // Fußschub (Rutschgefahr) und Abspannwinkel
     out.legs.forEach((l, i) => { const f = g.legs[i].foot, hz = Math.hypot(f[0], f[2]) / l.L, vt = Math.abs(f[1]) / l.L; l.H = l.C * hz; l.V = l.C * vt; });
-    if (!['gin', 'aframe'].includes(g.cfg) && !par(n).hobble && out.legs.some(l => l.V > 1 && l.H / l.V > 0.35)) out.msgs.push({ lvl: 'warn', msg: 'Füße können wegrutschen (Schub > 35 % der Aufstandskraft) – Füße mit Hobble-Gurten sichern.' });
+    if (!fix && !['gin', 'aframe'].includes(g.cfg) && !par(n).hobble && out.legs.some(l => l.V > 1 && l.H / l.V > 0.35)) out.msgs.push({ lvl: 'warn', msg: 'Füße können wegrutschen (Schub > 35 % der Aufstandskraft) – Füße mit Hobble-Gurten sichern.' });
     if (g.cfg === 'gin' || g.cfg === 'aframe') {
       const ax = g.legs[0].u.map(c => -c), axl = Math.hypot(ax[0], ax[1]); // Kopf → Fuß (in der Ebene)
       const ang = v => Math.acos(Math.max(-1, Math.min(1, (v[0] * ax[0] + v[1] * ax[1]) / (Math.hypot(v[0], v[1]) * axl || 1)))) * 180 / Math.PI;

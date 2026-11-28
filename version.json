@@ -1,7 +1,16 @@
 {
-  "version": "1.39.0",
+  "version": "1.40.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.40.0",
+      "date": "2026-11-28",
+      "items": [
+        "Ausfall-Animation: Versagt die Abspannung eines Hochpunkts (Arizona Vortex, THW-EGS), kippt Dreibein, A-Frame, Mastkran oder Gin Pole sichtbar um – Kopf und Beine bewegen sich als starrer Körper, statt einfach zu verschwinden.",
+        "Neue Option „Füße fest im Boden verankert“ (Erdnägel, Bodenanker, verschraubt) für alle Hochpunkte: Lose Füße können abheben und rutschen, verankerte Füße bleiben am Ort.",
+        "Statik mit verankerten Füßen: Beine dürfen Zug aufnehmen – ein Dreibein kippt dann nicht mehr über einen Fuß, mit Hinweis auf die Zugkraft an der Verankerung. A-Frame, Mastkran und Gin Pole drehen weiterhin um den Fuß und brauchen die Abspannung."
+      ]
+    },
     {
       "version": "1.39.0",
       "date": "2026-11-28",

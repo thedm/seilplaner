@@ -460,14 +460,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.39.0"></script>
-<script src="dlk.js?v=1.39.0"></script>
-<script src="solver.js?v=1.39.0"></script>
-<script src="sim.js?v=1.39.0"></script>
-<script src="templates.js?v=1.39.0"></script>
-<script src="devices.js?v=1.39.0"></script>
-<script src="qr.js?v=1.39.0"></script>
-<script src="share.js?v=1.39.0"></script>
+<script src="pod.js?v=1.40.0"></script>
+<script src="dlk.js?v=1.40.0"></script>
+<script src="solver.js?v=1.40.0"></script>
+<script src="sim.js?v=1.40.0"></script>
+<script src="templates.js?v=1.40.0"></script>
+<script src="devices.js?v=1.40.0"></script>
+<script src="qr.js?v=1.40.0"></script>
+<script src="share.js?v=1.40.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -742,8 +742,10 @@ function podFrame(n, P, v, opt = {}) {
   let o = `<g data-n="${esc(n.id)}"${n.failed ? ' opacity=".35"' : ''}>`, lab = '';
   const order = g.legs.map((l, i) => i).sort((a, b) => (g.legs[a].foot[2] || 0) - (g.legs[b].foot[2] || 0));
   const drawn = new Map();
+  // Animation (Kippen): Füße aus der Bewegungssimulation
+  const footW = i => n._feetNow ? n._feetNow[i] : [n.x + g.legs[i].foot[0], n.y + g.legs[i].foot[1]];
   for (const i of order) {
-    const l = g.legs[i], [fx, fy] = P(n.x + l.foot[0], n.y + l.foot[1]), back = (l.foot[2] || 0) !== 0 && g.cfg !== 'sidea';
+    const l = g.legs[i], [fx, fy] = P(...footW(i)), back = (l.foot[2] || 0) !== 0 && g.cfg !== 'sidea';
     const nOut = i === 2 && g.cfg === 'easel' ? +p.eOut : +p.aOut, k = SRHT_POD.isEgs(n) ? 1 : Math.min(1, (0.12 + 0.95 * nOut) / l.L), mx = fx + (hx - fx) * k, my = fy + (hy - fy) * k;
     const key = `${fx.toFixed(0)},${fy.toFixed(0)}`;
     if (!drawn.has(key)) {
@@ -780,6 +782,7 @@ function podProps(n) {
    <div class="row2">${fld('pSpread', p.cfg === 'tripod' ? 'Fußabstand (m)' : 'Spreizung der Beine (m)', p.spread, 'number', 'min="0.3" step="0.1"')}${p.cfg === 'aframe' ? fld('pTilt', 'Neigung zur Last (°)', p.tilt, 'number', 'min="-40" max="40" step="1"') : ''}</div>
    <div class="row2">${opts('pDir', 'Ausrichtung', p.dir, dirTxt)}<div></div></div>
    <label class="check"><input type="checkbox" id="pHobble" ${p.hobble ? 'checked' : ''}> Dreibocksicherung (Kette) zwischen den Füßen eingelegt</label>
+   <label class="check"><input type="checkbox" id="pFootFix" ${p.footFix ? 'checked' : ''}> Füße fest im Boden verankert (z. B. Erdnägel, Bodenanker, verschraubt)</label>${p.footFix ? `<p class="muted" style="margin:0 0 8px">${['gin', 'aframe'].includes(p.cfg) ? 'Verankerte Füße halten gegen Abheben und Wegrutschen – um den Fuß kippen kann der Mast trotzdem, die Abspannung bleibt nötig.' : 'Verankerte Füße halten auch Zug: Der Hochpunkt kippt nicht über einen Fuß, die Verankerung muss die Zugkraft im Bein aufnehmen.'}</p>` : ''}
    <p class="muted" style="margin:2px 0 10px">${p.cfg === 'aframe' ? 'Mastkran: Ausladung etwa ein Fünftel bis ein Drittel der Höhe; nach hinten mit dem Sicherungsseil an einem sicheren Anschlagpunkt (Fahrzeug, Erdanker) abspannen – mit <b>Verbinden</b> vom Kopf zu einem Anschlagpunkt ziehen.' : 'Dreibock: Kraft muss innerhalb des Fußdreiecks bleiben; Last senkrecht unter dem Kopf.'} Anschlag am Einsteckring bzw. Dreibockkopfteil; Seil über eine angeschlagene Rolle führen.</p>
    ${g.err ? `<p style="color:var(--bad)"><b>${esc(g.err)}</b></p>` : `<div class="ro"><span>Kopfhöhe über den Füßen</span><b>${nf(g.h, 2)} m</b></div><div class="ro"><span>Beinlänge (Kopfteil bis Fußplatte)</span><b>${nf(g.La, 2)} m</b></div>`}
    ${legsTxt}${guyTxt}
@@ -794,6 +797,7 @@ function podProps(n) {
    <div class="row2">${p.cfg !== 'gin' ? fld('pSpread', p.cfg === 'tripod' ? 'Fußabstand / Hobble (m)' : p.cfg === 'sidea' ? 'Fußabstand in der Ebene (m)' : 'Spreizung A-Frame (m)', p.spread, 'number', 'min="0.3" step="0.1"') : ''}${['aframe', 'easel', 'gin'].includes(p.cfg) ? fld('pTilt', 'Neigung zur Kante (°)', p.tilt, 'number', 'min="-60" max="60" step="1"') : ''}</div>
    <div class="row2">${opts('pDir', 'Ausrichtung', p.dir, dirTxt)}${opts('pFoot', 'Füße', p.foot, [['flat', 'flach (Omni) – Beton, Industrie'], ['raptor', 'Raptor (Kralle) – Fels, Gelände']])}</div>
    ${['tripod', 'easel', 'sidea'].includes(p.cfg) ? `<label class="check"><input type="checkbox" id="pHobble" ${p.hobble ? 'checked' : ''}> Füße mit Hobble-Gurten gesichert</label>` : ''}
+   <label class="check"><input type="checkbox" id="pFootFix" ${p.footFix ? 'checked' : ''}> Füße fest im Boden verankert (z. B. Erdnägel, Bodenanker, verschraubt)</label>${p.footFix ? `<p class="muted" style="margin:0 0 8px">${['gin', 'aframe'].includes(p.cfg) ? 'Verankerte Füße halten gegen Abheben und Wegrutschen – um den Fuß kippen kann der Mast trotzdem, die Abspannung bleibt nötig.' : 'Verankerte Füße halten auch Zug: Der Hochpunkt kippt nicht über einen Fuß, die Verankerung muss die Zugkraft im Bein aufnehmen.'}</p>` : ''}
    ${['gin', 'sidea'].includes(p.cfg) ? `<label class="check"><input type="checkbox" id="pSideG" ${p.sideGuys ? 'checked' : ''}> seitliche Abspannungen quer zur Zeichenebene vorhanden</label>` : ''}
    <p class="muted" style="margin:2px 0 10px">${p.cfg === 'gin' || p.cfg === 'aframe' ? 'Abspannung in der Zeichenebene: mit <b>Verbinden</b> vom Hochpunkt zu einem Anschlagpunkt ziehen (wird automatisch als Abspannung markiert).' : p.cfg === 'easel' ? 'Liegt die Kraft außerhalb der Aufstandsfläche, eine Rückabspannung zu einem Anschlagpunkt ziehen.' : 'Kraft muss innerhalb des Fußdreiecks bleiben; sonst abspannen.'} Das Seil kann über die Kopfrolle laufen oder an einer angeschlagenen Rolle.</p>
    ${g.err ? `<p style="color:var(--bad)"><b>${esc(g.err)}</b></p>` : `<div class="ro"><span>Kopfhöhe über den Füßen</span><b>${nf(g.h, 2)} m</b></div>`}
@@ -1190,8 +1194,12 @@ function startAnim(which) {
   let post = solve(base);
   if (post.pods) for (const [id, p] of post.pods) if (!p.ok) { const pn = base.nodes.find(x => x.id === id); if (pn && !pn.failed) { pn.failed = true; pn.tipped = true; } }
   if (base.nodes.some(x => x.tipped)) { post = solve(base); post.held = false; for (const x of base.nodes.filter(x => x.tipped)) post.warnings.push({lvl: 'err', node: x.id, msg: `${label(x)} kippt um – Systemversagen.`}); }
-  const sim = window.SRHT_SIM.simulate(base, {phase: phaseOf(), bridge: window.SRHT.bridgeFailed});
-  const animSc = JSON.parse(JSON.stringify(window.SRHT.bridgeFailed(base)));
+  // kippende Hochpunkte bleiben in der Bewegungssimulation erhalten und fallen um (statt zu verschwinden)
+  const tip = new Set(base.nodes.filter(x => x.tipped).map(x => x.id)), simBase = JSON.parse(JSON.stringify(base));
+  for (const x of simBase.nodes) if (tip.has(x.id)) x.failed = false;
+  const sim = window.SRHT_SIM.simulate(simBase, {phase: phaseOf(), bridge: window.SRHT.bridgeFailed, tip});
+  const animSc = JSON.parse(JSON.stringify(window.SRHT.bridgeFailed(simBase)));
+  for (const x of animSc.nodes) if (sim.podFeet && sim.podFeet.has(x.id)) x._legs = sim.podFeet.get(x.id);
   anim = {orig: sc, origRes: res, origF: showF, origView: Object.assign({}, view), animSc, post, sim, raf: 0, sel};
   sc = animSc; res = anim.origRes; showF = false;
   document.body.classList.add('animating'); setInfo(false); $('#panel').classList.remove('open'); $('#panel').inert = true;
@@ -1215,6 +1223,7 @@ function playAnim() {
 function animFrame(k) {
   const fr = anim.sim.frames[k];
   for (const nd of anim.animSc.nodes) { const p = fr[nd.id]; if (p) { nd.x = p[0]; nd.y = p[1]; } }
+  for (const nd of anim.animSc.nodes) if (nd._legs) nd._feetNow = nd._legs.map(l => fr[l.id] || [l.x, l.y]);
   draw(); animOverlay(k);
 }
 function animOverlay(k) {
@@ -1986,6 +1995,7 @@ function bindProps(o) {
   on('pDir', 'change', e => podSet({dir: +e.target.value}));
   on('pFoot', 'change', e => podSet({foot: e.target.value}));
   on('pHobble', 'change', e => podSet({hobble: e.target.checked}));
+  on('pFootFix', 'change', e => podSet({footFix: e.target.checked}));
   on('pSideG', 'change', e => podSet({sideGuys: e.target.checked}));
   on('pFshow', 'change', e => set('fshow', e.target.value, false));
   if (o.lanyard && o.a) {
@@ -2134,7 +2144,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.39.0';
+const APP_VERSION = '1.40.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2300,7 +2310,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.39.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.40.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
