@@ -1,7 +1,16 @@
 {
-  "version": "1.42.2",
+  "version": "1.43.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.43.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neue Abseil-/Sicherungsgeräte: HMS-Karabiner mit Halbmastwurf und mit doppeltem Halbmastwurf (Gerät → Modell).",
+        "Bremsverhältnis als Annahme vorbelegt (HMS 8 : 1, doppelter HMS 15 : 1, anpassbar); Bruchlast des HMS-Karabiners 22 kN (EN 362 Typ H).",
+        "Prüfungen: nicht selbstsichernd, Hinweis auf die Annahme beim Bremsverhältnis und Warnung, wenn die Handkraft an der Bremshand über ca. 0,2 kN (≈ 20 kg) liegt – mit Empfehlung doppelter HMS bzw. zusätzliche Reibung."
+      ]
+    },
     {
       "version": "1.42.2",
       "date": "2026-11-28",
