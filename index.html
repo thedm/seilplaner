@@ -156,6 +156,12 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #dlg .box{background:var(--bg);border-radius:12px;padding:18px;max-width:440px;width:100%;display:grid;gap:12px}
 .modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
 .modal.on{display:grid}
+#tour{position:fixed;inset:0;z-index:60}#tour[hidden]{display:none}
+.tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,14,18,.62);transition:all .25s ease;pointer-events:none;outline:3px solid var(--acc);outline-offset:2px}
+.tourHole.none{left:50%!important;top:40%!important;width:0!important;height:0!important;outline:none}
+.tourPop{position:fixed;width:min(380px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px 16px 12px;transition:top .25s ease,left .25s ease}
+.tourPop h3{margin:2px 0 6px;font-size:21px}.tourPop p{margin:0 0 12px;line-height:1.45}.tourStep{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.tourBtns{display:flex;gap:8px;align-items:center}.tourBtns .btn{min-height:40px;padding:6px 14px}
 .dbBar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.dbBar input{flex:1 1 260px;min-height:44px}.dbBar select{flex:0 1 220px;min-height:44px}
 .dbChips{display:flex;gap:6px;flex-wrap:wrap}.dbChips button{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .dbChips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.dbChips small{opacity:.7;font-weight:500;margin-left:4px}
@@ -234,6 +240,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
 <header>
  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><circle cx="15" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="11" r="1.8" fill="#fff"/><path d="M9 11v14M21 11v8" stroke="#fff" stroke-width="2.6"/><rect x="17.5" y="19" width="7" height="6" rx="1.5" fill="#fff"/></svg><span>SRHT Seilplaner</span></div>
  <button class="ver" id="verBtn" title="Auf neue Version prüfen"></button>
+ <button class="ver" id="tourBtn" title="Tutorial starten" aria-label="Tutorial starten" style="min-width:36px;font-weight:800">?</button>
  <button class="ver theme" id="themeBtn" title="Darstellung wechseln: automatisch / hell / dunkel" aria-label="Darstellung"></button>
  <input id="scTitle" type="text" aria-label="Titel des Szenarios">
  <nav aria-label="Bereiche">
@@ -422,6 +429,12 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  </div>
  <div class="foot"><button class="btn" id="ropeSel">Seil im Plan auswählen</button><button class="btn pri" id="ropeOk">Fertig</button></div>
 </div></div>
+<div id="tourAsk" class="modal" role="dialog" aria-modal="true" aria-labelledby="tourAskT"><div class="box" style="max-width:460px">
+ <div class="head"><h2 id="tourAskT">Willkommen im SRHT Seilplaner</h2></div>
+ <div class="body"><p style="margin:0 0 8px">Möchtest du eine kurze Einführung? In etwa zwei Minuten zeigen wir dir Schritt für Schritt die wichtigsten Bereiche: Elemente setzen, Seile verbinden, Kräfte ablesen, Ausfälle prüfen, Teilen und die Gerätedatenbank.</p><p class="muted" style="margin:0">Du kannst das Tutorial jederzeit über <b>?</b> oben in der Kopfzeile erneut starten.</p></div>
+ <div class="foot"><button class="btn" id="tourNever">Nicht mehr anzeigen</button><button class="btn" id="tourLater">Später</button><button class="btn pri" id="tourGo">Tutorial starten</button></div>
+</div></div>
+<div id="tour" hidden><div class="tourHole" id="tourHole"></div><div class="tourPop" id="tourPop" role="dialog" aria-live="polite" aria-labelledby="tourT"><div class="tourStep" id="tourStep"></div><h3 id="tourT"></h3><p id="tourX"></p><div class="tourBtns"><button class="btn" id="tourEnd">Beenden</button><span style="flex:1"></span><button class="btn" id="tourPrev">Zurück</button><button class="btn pri" id="tourNext">Weiter</button></div></div></div>
 <div id="pickDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="box" style="max-width:440px">
  <div class="head"><h2 id="pickTitle">Auf welches Seil?</h2></div>
  <div class="body"><p class="muted" style="margin:0 0 10px">An dieser Stelle liegen mehrere Seile. Das markierte Seil wird geteilt und das Element darauf gesetzt.</p><div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div></div>
@@ -445,13 +458,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.32.0"></script>
-<script src="solver.js?v=1.32.0"></script>
-<script src="sim.js?v=1.32.0"></script>
-<script src="templates.js?v=1.32.0"></script>
-<script src="devices.js?v=1.32.0"></script>
-<script src="qr.js?v=1.32.0"></script>
-<script src="share.js?v=1.32.0"></script>
+<script src="pod.js?v=1.33.0"></script>
+<script src="solver.js?v=1.33.0"></script>
+<script src="sim.js?v=1.33.0"></script>
+<script src="templates.js?v=1.33.0"></script>
+<script src="devices.js?v=1.33.0"></script>
+<script src="qr.js?v=1.33.0"></script>
+<script src="share.js?v=1.33.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1812,7 +1825,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1846,8 +1859,82 @@ const LEGAL_V = 'v7';
 function showLegal() { $('#legal').classList.add('on'); try { $('#legalSkip').checked = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {} setTimeout(() => $('#legalOk').focus(), 50); }
 $('#legalOk').onclick = () => { try { localStorage.setItem('srht.legal', $('#legalSkip').checked ? LEGAL_V : ''); } catch (e) {} $('#legal').classList.remove('on'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) { e.preventDefault(); showLegal(); } });
+
+/* ---------- Tutorial (durchklickbare Einführung) ---------- */
+const TOUR = [
+  {t: 'Willkommen!', x: 'Der SRHT Seilplaner hilft, Seilsysteme der Speziellen Rettung aus Höhen und Tiefen zu planen, Kräfte abzuschätzen und die Redundanz zu prüfen. Diese Tour zeigt dir die wichtigsten Bereiche.'},
+  {sel: '#stage', t: 'Die Zeichenfläche', x: 'Hier entsteht dein System – in der Seitenansicht. Verschieben durch Ziehen auf freier Fläche, zoomen mit Mausrad oder zwei Fingern. Elemente lassen sich mit der Maus oder dem Finger verschieben.'},
+  {sel: '#palette', t: 'Elemente setzen', x: 'Element in der Leiste antippen, dann in die Fläche tippen. Tippst du auf ein Seil, wird das Element direkt eingebaut – z. B. eine Umlenkrolle, ein Knoten oder ein Gerät. Liegen mehrere Seile nah beieinander, fragt der Planer nach.'},
+  {sel: '#tCon', t: 'Seile und Schlingen verbinden', x: 'Mit „Verbinden“ nacheinander die Elemente antippen – das Seil läuft von Element zu Element weiter. Ein Tipp auf freie Fläche beendet das Seil. Seile lassen sich später auch auf eine Rolle oder ein Gerät ziehen.'},
+  {sel: '#panel', t: 'Eigenschaften', x: 'Ein Element oder Seil antippen: hier wählst du Modell, Bruchlast, Seil-Ø, Farbe und Muster – und siehst die Herstellerdaten. Elemente aus der Gerätedatenbank bringen ihre Werte automatisch mit.', m: 'Auf schmalen Bildschirmen: die Leiste unten antippen, um Ergebnis und Eigenschaften aufzuklappen.'},
+  {sel: '#phaseSel', t: 'Modus: Halten, Ablassen, Aufziehen', x: 'Der Modus bestimmt, wie Geräte, Flaschenzüge und Zugmannschaft arbeiten – und damit die Kräfte im System.'},
+  {sel: '#resSec', alt: '#panel', t: 'Ergebnis', m: 'Auf schmalen Bildschirmen steckt das Ergebnis in der Leiste unten – die Kurzfassung ist immer sichtbar.', x: 'Gesamtlast, größte Anschlagkraft, Zugkraft und der kleinste Sicherheitsfaktor. Darunter Warnungen und Hinweise – z. B. zu Seildurchmesser, Arbeitslast oder Gleichgewicht.'},
+  {sel: '#tFail', t: 'Ausfall simulieren', x: 'Element oder Seil antippen, um es ausfallen zu lassen. Der Planer prüft sofort, ob die Redundanz hält. Die Einzelfehler-Prüfung im Ergebnis testet alle Elemente nacheinander.'},
+  {sel: '#tAnim', t: 'Ausfall animieren', x: 'Zeigt in einer kurzen Animation, wie sich das System beim Versagen eines Elements bewegt – erst die Animation, danach das Ergebnis.'},
+  {sel: '#tShare', t: 'Teilen und exportieren', x: 'Teilen per Link oder QR-Code (ohne Server), daneben Export als SVG-Grafik. Ausdrucken lässt sich alles über den Bericht.'},
+  {sel: '#tFull', t: 'Vollbild', x: 'Nur Zeichenfläche und Werkzeuge – das Infoterminal gleitet über die Lasche am Rand herein.'},
+  {sel: 'nav a[data-v="szenarien"]', t: 'Szenarien und Vorlagen', x: 'Pläne speichern, laden, exportieren – und Vorlagen in Ordnern: Grundlagen, AGBF-Grundvarianten (2019), Zugsysteme und Hochpunkte (Arizona Vortex).'},
+  {sel: 'nav a[data-v="geraete"]', t: 'Gerätedatenbank', x: 'Alle hinterlegten Geräte mit Herstellerangaben – durchsuchbar und mit „Im Plan einsetzen“ direkt übernehmbar.'},
+  {sel: 'nav a[data-v="bericht"]', t: 'Bericht', x: 'Druckfertige Übersicht mit Plan, Kräften, Elementen und Prüfergebnissen – z. B. für die Einsatz- oder Übungsdokumentation.'},
+  {sel: '#tourBtn', t: 'Fertig!', x: 'Über dieses Fragezeichen startest du das Tutorial jederzeit erneut. Viel Erfolg beim Planen – und denk daran: der Planer ersetzt nicht die Prüfung durch Fachkundige.'}
+];
+let tourI = -1;
+function tourShow(i) {
+  tourI = Math.max(0, Math.min(TOUR.length - 1, i));
+  const st = TOUR[tourI], hole = $('#tourHole'), pop = $('#tourPop');
+  $('#tourStep').textContent = `Schritt ${tourI + 1} von ${TOUR.length}`;
+  const narrow = matchMedia('(max-width: 900px)').matches;
+  $('#tourT').textContent = st.t; $('#tourX').textContent = st.x + (narrow && st.m ? ' ' + st.m : '');
+  $('#tourPrev').disabled = tourI === 0; $('#tourNext').textContent = tourI === TOUR.length - 1 ? 'Fertig' : 'Weiter';
+  const vis = q => { const e = q && document.querySelector(q), b = e && e.getBoundingClientRect(); return b && b.width >= 2 && b.height >= 2 && b.bottom > 0 && b.top < innerHeight ? b : null; };
+  let r = vis(st.sel) || vis(st.alt);
+  const pad = 6, vw = innerWidth, vh = innerHeight;
+  if (r) {
+    const R = {l: Math.max(4, r.left - pad), t: Math.max(4, r.top - pad), w: Math.min(vw - 8, r.width + 2 * pad), h: Math.min(vh - 8, r.height + 2 * pad)};
+    hole.classList.remove('none'); Object.assign(hole.style, {left: R.l + 'px', top: R.t + 'px', width: R.w + 'px', height: R.h + 'px'});
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let top = R.t + R.h + 12; if (top + ph > vh - 8) top = R.t - ph - 12;
+    if (top < 8) { top = Math.min(vh - ph - 8, Math.max(8, R.t + R.h / 2 - ph / 2)); }
+    let left = R.l + R.w / 2 - pw / 2;
+    if (R.h > vh * 0.5 && R.w < vw * 0.6) left = R.l + R.w + 12 + pw <= vw ? R.l + R.w + 12 : R.l - pw - 12; // hohe Bereiche (Seitenleiste): daneben
+    left = Math.max(8, Math.min(vw - pw - 8, left));
+    Object.assign(pop.style, {left: left + 'px', top: top + 'px'});
+  } else {
+    hole.classList.add('none'); hole.style.cssText = '';
+    Object.assign(pop.style, {left: Math.max(8, (vw - pop.offsetWidth) / 2) + 'px', top: Math.max(8, (vh - pop.offsetHeight) / 2) + 'px'});
+  }
+  $('#tourNext').focus();
+}
+function tourStart() {
+  $('#tourAsk').classList.remove('on'); $('#legal').classList.remove('on');
+  if (document.body.classList.contains('fs')) setFs(false);
+  if (location.hash !== '#plan') location.hash = '#plan';
+  $('#tour').hidden = false; setTimeout(() => tourShow(0), 60);
+}
+function tourEnd() { $('#tour').hidden = true; tourI = -1; try { localStorage.setItem('srht.tour', 'done'); } catch (e) {} }
+$('#tourNext').onclick = () => tourI >= TOUR.length - 1 ? tourEnd() : tourShow(tourI + 1);
+$('#tourPrev').onclick = () => tourShow(tourI - 1);
+$('#tourEnd').onclick = tourEnd;
+$('#tourBtn').onclick = tourStart;
+$('#tourGo').onclick = tourStart;
+$('#tourLater').onclick = () => $('#tourAsk').classList.remove('on');
+$('#tourNever').onclick = () => { $('#tourAsk').classList.remove('on'); try { localStorage.setItem('srht.tour', 'never'); } catch (e) {} };
+addEventListener('resize', () => { if (tourI >= 0) tourShow(tourI); });
+document.addEventListener('keydown', e => {
+  if (tourI < 0) return;
+  if (e.key === 'Escape') { tourEnd(); e.preventDefault(); e.stopImmediatePropagation(); }
+  else if (e.key === 'ArrowRight' || e.key === 'Enter') { $('#tourNext').click(); e.preventDefault(); e.stopImmediatePropagation(); }
+  else if (e.key === 'ArrowLeft') { tourShow(tourI - 1); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+function offerTour() {
+  let st = null; try { st = localStorage.getItem('srht.tour'); } catch (e) {}
+  if (st || /^#s=/.test(location.hash)) return;
+  if ($('#legal').classList.contains('on')) { $('#legalOk').addEventListener('click', () => setTimeout(offerTour, 150), {once: true}); return; }
+  $('#tourAsk').classList.add('on'); setTimeout(() => $('#tourGo').focus(), 50);
+}
 let skipLegal = false; try { skipLegal = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {}
 if (!skipLegal) showLegal();
+setTimeout(offerTour, 400);
 
 
 
@@ -1904,7 +1991,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.32.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.33.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

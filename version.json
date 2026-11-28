@@ -1,7 +1,16 @@
 {
-  "version": "1.32.0",
+  "version": "1.33.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.33.0",
+      "date": "2026-11-28",
+      "items": [
+        "Tutorial: Beim ersten Öffnen (nach dem Hinweisfenster) wird eine durchklickbare Einführung in 15 Schritten angeboten – Zeichenfläche, Elemente, Verbinden, Eigenschaften, Modus, Ergebnis, Ausfall/Animation, Teilen, Vollbild, Szenarien, Gerätedatenbank und Bericht",
+        "Hervorhebung des jeweiligen Bereichs, Bedienung auch per Pfeiltasten/Enter/Esc; auf dem Handy mit passenden Hinweisen",
+        "Neuer Knopf „?“ in der Kopfzeile startet das Tutorial jederzeit erneut"
+      ]
+    },
     {
       "version": "1.32.0",
       "date": "2026-11-28",
