@@ -395,7 +395,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
      <li><b>Edelrid</b> – PIKE RESCUE, WARP, PUCK, NEELIX, FLUX, SPOC, TURN, Megawatt, KAA, Hand Cruiser, Fuse, Defuser, Strike, Magnum, Big Bo, Bulletproof, Bruce, Cupid</li>
      <li><b>CMC Rescue</b> / <b>Harken</b> – Clutch, Capto; <b>Harken</b> – Wingman, Origin, Industrial Purchase System</li>
      <li><b>Rock Exotica</b> – AZTEK, Kootenay Ultra, Omni-Block; <b>CMC</b> / <b>Rock Exotica</b> – Arizona Vortex (AZ Vortex, Vortex Multipod)</li>
-     <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak, Verbindungsmittel Tragenrettung, Maggi Rig; <b>Rosenbauer</b> – L32A-XS, HR-500 MF</li>
+     <li><b>Magirus</b> – Magirus, M32L-AS, M39L, RC300/RC400/RC500, Safety Peak, Verbindungsmittel Tragenrettung, Maggi Rig; <b>Rosenbauer</b> – L32A-XS, HR-500 MF; <b>Bronto Skylift</b> – Bronto, F32TLK, F32RLX, F40RLX, F51RLX, F53RL</li>
      <li><b>Climbing Technology</b> – Sparrow, Cric, Quick’Up</li>
      <li><b>Skylotec</b> – Sirius, ActSafe (ACX, RCX, ICX, PMX, TCX)</li>
      <li><b>EDER Maschinenbau</b> – EDER-ASCENDER (EPC 240-11, EPC 130-11)</li>
@@ -459,14 +459,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.37.0"></script>
-<script src="dlk.js?v=1.37.0"></script>
-<script src="solver.js?v=1.37.0"></script>
-<script src="sim.js?v=1.37.0"></script>
-<script src="templates.js?v=1.37.0"></script>
-<script src="devices.js?v=1.37.0"></script>
-<script src="qr.js?v=1.37.0"></script>
-<script src="share.js?v=1.37.0"></script>
+<script src="pod.js?v=1.38.0"></script>
+<script src="dlk.js?v=1.38.0"></script>
+<script src="solver.js?v=1.38.0"></script>
+<script src="sim.js?v=1.38.0"></script>
+<script src="templates.js?v=1.38.0"></script>
+<script src="devices.js?v=1.38.0"></script>
+<script src="qr.js?v=1.38.0"></script>
+<script src="share.js?v=1.38.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -507,7 +507,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
   return `<svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true" style="display:block${slack ? ';opacity:.5' : ''}">${sling ? `<line x1="2" y1="6" x2="28" y2="6" stroke="${col}" stroke-width="3.5" stroke-dasharray="7 3"/>` : ropeLine(2, 6, 28, 6, col, pat || '', 4, '', color2 && pat ? COLORS[color2] : null)}</svg>`;
 }
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
-const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'lanyard', 'pod', 'ladder', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
+const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'lanyard', 'pod', 'ladder', 'tmb', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
 const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod', 'knot']); // lassen sich auf ein vorhandenes Seil setzen
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90], heavy: ['Schwerlasttrage', 350]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
@@ -558,17 +558,18 @@ function litterFrame(b, P, v) {
 }
 /* ---------- Drehleiter: Fahrzeug mit Leiterpark, zwei Festpunkte (Leiterspitze/Korb, Drehkranz) ---------- */
 function ladderPts(b) { return sc.nodes.filter(e => e.type === 'ladderPt' && e.parent === b.id); }
-const DLK_NAME = {tip: 'Festpunkt Leiterspitze', tipB: 'Festpunkt unter dem Korb', turn: 'Festpunkt Drehkranz'};
+const DLK_NAME = {tip: 'Festpunkt Leiterspitze', tipB: 'Festpunkt unter dem Korb', turn: 'Festpunkt Drehkranz', boom: 'Festpunkt Hauptausleger'};
 function syncLadder(b) {
   if (!window.SRHT_DLK) return;
-  const g = SRHT_DLK.geom(b), p = g.p, r = v => Math.round(v * 1000) / 1000;
+  const g = SRHT_DLK.geom(b), p = g.p, r = v => Math.round(v * 1000) / 1000, sec = p.M.second.side;
   const moved = new Set();
   for (const e of ladderPts(b)) {
-    const tip = e.side === 'tip', q = tip ? g.tipPt : g.turnPt, kg = tip ? p.tipKg : p.turnKg;
+    if (e.side !== 'tip' && e.side !== sec) e.side = sec; // Fahrzeugart gewechselt: zweiter Festpunkt behält seine Verbindungen
+    const tip = e.side === 'tip', q = g.pts[e.side], kg = tip ? p.tipKg : p.secKg;
     const dx = r(q[0]) - e.x, dy = r(q[1]) - e.y;
     if ((Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6)) ladderCarry(e, dx, dy, moved);
     e.x = r(q[0]); e.y = r(q[1]); e.fixed = true; if (kg) e.wll = kg; else delete e.wll;
-    if (!e.name || Object.values(DLK_NAME).includes(e.name)) e.name = tip ? (p.basket ? DLK_NAME.tipB : DLK_NAME.tip) : DLK_NAME.turn;
+    if (!e.name || Object.values(DLK_NAME).includes(e.name)) e.name = tip ? (p.basket ? DLK_NAME.tipB : DLK_NAME.tip) : DLK_NAME[sec];
   }
 }
 // Am Festpunkt hängende Ausrüstung bewegt sich mit der Leiter: alles, was über Seile/Schlingen am Festpunkt hängt und
@@ -591,9 +592,10 @@ function ladderCarry(pt, dx, dy, moved) {
 }
 function syncLadders() { for (const b of sc.nodes) if (b.type === 'ladder') syncLadder(b); }
 function makeLadder(b) {
-  const D = SRHT_DLK.DEF; for (const k of ['model', 'eye', 'ang', 'len', 'dir']) if (b[k] == null) b[k] = D[k];
-  if (!b.name) b.name = 'Drehleiter';
-  for (const side of ['tip', 'turn']) if (!ladderPts(b).some(e => e.side === side)) sc.nodes.push({id: uid('n'), type: 'ladderPt', parent: b.id, side, x: b.x, y: b.y, fixed: true});
+  const D = SRHT_DLK.MODELS[b.model] && SRHT_DLK.MODELS[b.model].kind === 'tmb' ? SRHT_DLK.DEF_TMB : SRHT_DLK.DEF; for (const k of ['model', 'eye', 'ang', 'len', 'dir']) if (b[k] == null) b[k] = D[k];
+  const M = SRHT_DLK.MODELS[b.model] || SRHT_DLK.MODELS.generic;
+  if (!b.name) b.name = (M.kind === 'tmb' ? 'Teleskopmast' : 'Drehleiter') + (M.maker ? ' ' + M.maker : '');
+  for (const side of ['tip', M.second.side]) if (!ladderPts(b).some(e => e.side === side)) sc.nodes.push({id: uid('n'), type: 'ladderPt', parent: b.id, side, x: b.x, y: b.y, fixed: true});
   syncLadder(b);
 }
 function dropLadder(b) { const ids = new Set(ladderPts(b).map(e => e.id)); sc.nodes = sc.nodes.filter(x => !ids.has(x.id)); sc.segments = sc.segments.filter(x => !ids.has(x.a) && !ids.has(x.b)); }
@@ -614,19 +616,29 @@ function ladderFrame(b, P, v, opt = {}) {
   // Drehkranz
   o += box(x - 1.0, x + 1.0, y + 2.55, y + 2.9, `fill="var(--mute)" stroke="${ink}" stroke-width="2"`);
   o += `<path d="M${pt(x - 0.6, y + 2.9)}L${pt(x, y + g.pivotH + 0.25)}L${pt(x + 0.6, y + 2.9)}Z" fill="var(--mute)" stroke="${ink}" stroke-width="2"/>`;
-  // Leiterpark: zwei Holme, Sprossen, sich nach oben verjüngend
   const n = [-g.u[1], g.u[0]], at = (t, w) => [g.pivot[0] + g.u[0] * t + n[0] * w, g.pivot[1] + g.u[1] * t + n[1] * w];
-  const wid = t => 0.32 - 0.12 * t / p.len, L = p.len, A = at(0, wid(0)), B = at(L, wid(L)), C = at(L, -wid(L)), D = at(0, -wid(0));
-  o += `<path d="M${pt(...A)}L${pt(...B)}L${pt(...C)}L${pt(...D)}Z" fill="var(--warn)" fill-opacity=".18" stroke="none"/>`;
-  o += `<path d="M${pt(...A)}L${pt(...B)}M${pt(...D)}L${pt(...C)}" stroke="${ink}" stroke-width="2.4"/>`;
-  const step = v.s > 14 ? 0.5 : v.s > 6 ? 1 : 2; let rungs = '';
-  for (let t = step; t < L; t += step) rungs += `M${pt(...at(t, wid(t)))}L${pt(...at(t, -wid(t)))}`;
-  o += `<path d="${rungs}" stroke="${ink}" stroke-width="1" opacity=".55"/>`;
-  for (let k = 1; k < 4; k++) { const t = L * k / 4; o += `<path d="M${pt(...at(t, wid(t) + 0.06))}L${pt(...at(t, -wid(t) - 0.06))}" stroke="${ink}" stroke-width="2"/>`; } // Leiterteile (Überlappung angedeutet)
+  const L = p.len, quad = (t0, t1, w, extra) => `<path d="M${pt(...at(t0, w))}L${pt(...at(t1, w))}L${pt(...at(t1, -w))}L${pt(...at(t0, -w))}Z" ${extra}/>`;
+  if (g.kind === 'tmb') {
+    // Teleskopmast: Grundausleger und drei Teleskopteile, Korbarm, waagerechter Korb
+    const bl = g.baseLen, ends = [1, 2, 3].map(k => bl + (L - bl) * k / 3), ws = [0.34, 0.27, 0.21];
+    for (let k = 2; k >= 0; k--) o += quad(Math.max(0, bl - 0.6), ends[k], ws[k], `fill="var(--bg)" stroke="${ink}" stroke-width="1.8"`);
+    o += quad(-0.6, bl, 0.42, `fill="var(--mute)" fill-opacity=".35" stroke="${ink}" stroke-width="2.2"`);
+    const [ex, ey] = P(...g.tip), [jx, jy] = P(...g.jibEnd);
+    o += `<path d="M${f(ex)} ${f(ey)}L${f(jx)} ${f(jy)}" stroke="${ink}" stroke-width="${f(Math.max(4, 0.35 * v.s))}" stroke-linecap="round"/><circle cx="${f(ex)}" cy="${f(ey)}" r="4" fill="var(--bg)" stroke="${ink}" stroke-width="2"/><circle cx="${f(jx)}" cy="${f(jy)}" r="3.5" fill="var(--bg)" stroke="${ink}" stroke-width="2"/>`;
+  } else {
+    // Leiterpark: zwei Holme, Sprossen, sich nach oben verjüngend
+    const wid = t => 0.32 - 0.12 * t / p.len, A = at(0, wid(0)), B = at(L, wid(L)), C = at(L, -wid(L)), D = at(0, -wid(0));
+    o += `<path d="M${pt(...A)}L${pt(...B)}L${pt(...C)}L${pt(...D)}Z" fill="var(--warn)" fill-opacity=".18" stroke="none"/>`;
+    o += `<path d="M${pt(...A)}L${pt(...B)}M${pt(...D)}L${pt(...C)}" stroke="${ink}" stroke-width="2.4"/>`;
+    const step = v.s > 14 ? 0.5 : v.s > 6 ? 1 : 2; let rungs = '';
+    for (let t = step; t < L; t += step) rungs += `M${pt(...at(t, wid(t)))}L${pt(...at(t, -wid(t)))}`;
+    o += `<path d="${rungs}" stroke="${ink}" stroke-width="1" opacity=".55"/>`;
+    for (let k = 1; k < 4; k++) { const t = L * k / 4; o += `<path d="M${pt(...at(t, wid(t) + 0.06))}L${pt(...at(t, -wid(t) - 0.06))}" stroke="${ink}" stroke-width="2"/>`; } // Leiterteile (Überlappung angedeutet)
+  }
   const [pvx, pvy] = P(...g.pivot); o += `<circle cx="${f(pvx)}" cy="${f(pvy)}" r="4" fill="var(--bg)" stroke="${ink}" stroke-width="2"/>`;
   // Rettungskorb (Boden bleibt waagerecht)
-  if (g.basket) { const k = g.basket; o += box(Math.min(k.x0, k.x1), Math.max(k.x0, k.x1), k.y0, k.y1, `fill="var(--bg)" stroke="${ink}" stroke-width="2.2"`) + `<path d="M${pt(k.x0, k.y0 + 0.55)}L${pt(k.x1, k.y0 + 0.55)}" stroke="${ink}" stroke-width="1.2"/><path d="M${pt(g.tip[0], g.tip[1])}L${pt(k.x0 + d * 0.2, k.y0)}" stroke="${ink}" stroke-width="2"/>`; }
-  if (isSel) { const [tx, ty] = P(...g.tip); o += `<circle cx="${f(tx)}" cy="${f(ty)}" r="10" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2"/>`; }
+  if (g.basket) { const k = g.basket; o += box(Math.min(k.x0, k.x1), Math.max(k.x0, k.x1), k.y0, k.y1, `fill="var(--warn)" fill-opacity=".12" stroke="${ink}" stroke-width="2.4"`) + `<path d="M${pt(k.x0, k.y0 + 0.55)}L${pt(k.x1, k.y0 + 0.55)}" stroke="${ink}" stroke-width="1.2"/>` + (g.kind === 'dlk' ? `<path d="M${pt(g.tip[0], g.tip[1])}L${pt(k.x0 + d * 0.2, k.y0)}" stroke="${ink}" stroke-width="2"/>` : ''); }
+  if (isSel) { const [tx, ty] = P(...(g.jibEnd || g.tip)); o += `<circle cx="${f(tx)}" cy="${f(ty)}" r="10" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2"/>`; }
   o += '</g>';
   return o;
 }
@@ -706,6 +718,7 @@ function sym(t, n) {
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
     case 'arrester': return `<rect x="-9" y="-13" width="18" height="26" rx="9" fill="var(--bg)" stroke="var(--belay)" stroke-width="3"/><circle cy="-3" r="4.5" fill="none" stroke="var(--belay)" stroke-width="2"/><path d="M-3 6l3 4 3-4" fill="none" stroke="var(--belay)" stroke-width="2"/>`;
     case 'ladder': return n ? '' : `<path d="M-16 12H8l4-5H16V12" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle cx="-10" cy="14" r="2.6" fill="var(--ink)"/><circle cx="8" cy="14" r="2.6" fill="var(--ink)"/><path d="M-8 7L12 -13M-5 9L15 -11" stroke="var(--ink)" stroke-width="2"/><path d="M-3 4l3 3M1 0l3 3M5 -4l3 3M9 -8l3 3" stroke="var(--ink)" stroke-width="1.3"/>`;
+    case 'tmb': return `<path d="M-16 12H8l4-5H16V12" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle cx="-10" cy="14" r="2.6" fill="var(--ink)"/><circle cx="8" cy="14" r="2.6" fill="var(--ink)"/><path d="M-6 7L6 -7" stroke="var(--ink)" stroke-width="5"/><path d="M5 -6L11 -11" stroke="var(--ink)" stroke-width="3"/><path d="M11 -11h4" stroke="var(--ink)" stroke-width="2"/><rect x="10" y="-16" width="8" height="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/>`;
     case 'lanyard': return `<rect x="-6" y="-15" width="12" height="6" rx="2" fill="var(--ink)"/><path d="M-2 -9C-4 0 -4 4 -3 8M2 -9C4 0 4 4 3 8" stroke="var(--sling)" stroke-width="3" fill="none"/><path d="M-7 8a3 4 0 1 0 6 0M1 8a3 4 0 1 0 6 0" stroke="var(--ink)" stroke-width="2" fill="none"/>`;
     case 'ladderPt': return `<circle r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3.2"/><circle r="2.4" fill="var(--acc)"/>`;
     case 'litterEnd': return `<circle r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.8"/><circle r="2" fill="var(--ink)"/>`;
@@ -932,11 +945,11 @@ function geoWarnings() {
   // Drehleiter: Kraft an den Lastösen gegen die zulässige Last, Steigung, Schrägzug an der Spitze
   if (window.SRHT_DLK && res) for (const b of sc.nodes.filter(x => x.type === 'ladder')) {
     const g = SRHT_DLK.geom(b), G = +sc.settings.g || 9.81, bn = label(b);
-    if (g.p.ang > 75) out.push({lvl: 'warn', node: b.id, msg: `${bn}: Steigung ${nf(g.p.ang, 0)}° – über 75° (Nennwert DLK nach DIN EN 14043) nur, wenn die Leiter dafür zugelassen ist.`});
+    if (g.kind === 'dlk' && g.p.ang > 75) out.push({lvl: 'warn', node: b.id, msg: `${bn}: Steigung ${nf(g.p.ang, 0)}° – über 75° (Nennwert DLK nach DIN EN 14043) nur, wenn die Leiter dafür zugelassen ist.`});
     for (const e of ladderPts(b)) {
       if (e.failed) continue;
       const F = res.nodeLoad.get(e.id) || 0, kg = +e.wll || 0, nm = label(e); if (F < 5) continue;
-      if (!kg) { out.push({lvl: 'warn', node: e.id, msg: `${nm}: keine zulässige Last hinterlegt – Wert aus der Bedienungsanleitung bei der Drehleiter eintragen.`}); continue; }
+      if (!kg) { out.push({lvl: 'warn', node: e.id, msg: `${nm}: keine zulässige Last hinterlegt – Wert aus Bedienungsanleitung/Typenschild in den Eigenschaften des Fahrzeugs eintragen.`}); continue; }
       const lim = kg * G;
       if (F > lim) out.push({lvl: 'err', node: e.id, msg: `${nm}: ${nf(F / 1000)} kN über der zulässigen Last von ${kg} kg (${nf(lim / 1000)} kN).`});
       else if (F > 0.9 * lim) out.push({lvl: 'warn', node: e.id, msg: `${nm}: ${nf(F / 1000)} kN – über 90 % der zulässigen Last von ${kg} kg.`});
@@ -1119,7 +1132,7 @@ function draw() {
 new ResizeObserver(() => { if ($('#v-plan').classList.contains('on')) draw(); }).observe(stage);
 
 /* ---------- Palette & Werkzeuge ---------- */
-$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(t === 'lanyard' ? 'Verbindungsmittel' : TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`).join('');
+$('#palette').innerHTML = PAL.map(t => `<button class="pal" data-t="${t}" aria-pressed="false"><svg viewBox="-20 -16 40 34">${t === 'load' ? '<g transform="translate(0 -12) scale(.9)">' + sym(t) + '</g>' : t === 'anchor' ? '<g transform="translate(0 -10)">' + sym(t) + '</g>' : t === 'person' ? '<g transform="translate(0 -15) scale(.72)">' + sym(t) + '</g>' : sym(t)}</svg>${esc(t === 'lanyard' ? 'Verbindungsmittel' : t === 'tmb' ? 'Teleskopmast' : TYPES[t].name.replace('Abseil-/Sicherungsgerät', 'Gerät').replace('Hochpunkt (Multipod)', 'Hochpunkt'))}</button>`).join('');
 function setTool(t) {
   tool = t; pending = null;
   document.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
@@ -1128,7 +1141,7 @@ function setTool(t) {
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'lanyard' ? 'Verbindungsmittel (Magirus Tragenrettung): auf einen Festpunkt (z. B. Leiterspitze) oder die Fläche tippen – Riggingplatte oben, Karabiner 3 m darunter. Länge 3 oder 6 m in den Eigenschaften.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
+  hint(t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'lanyard' ? 'Verbindungsmittel (Magirus Tragenrettung): auf einen Festpunkt (z. B. Leiterspitze) oder die Fläche tippen – Riggingplatte oben, Karabiner 3 m darunter. Länge 3 oder 6 m in den Eigenschaften.' : t.slice(6) === 'tmb' ? 'Teleskopmastbühne (Bronto Skylift): auf den Boden tippen – dort steht das Fahrzeug. Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
@@ -1259,6 +1272,10 @@ function delSel() {
   }
   else sc.segments = sc.segments.filter(s => s.id !== sel.s);
   sel = null; changed();
+}
+function addVehicle(model, x, y) {
+  snap(); const n = {id: uid('n'), type: 'ladder', x, y, model};
+  sc.nodes.push(n); makeLadder(n); sel = {n: n.id}; changed();
 }
 function addNode(type, x, y) {
   snap();
@@ -1453,7 +1470,7 @@ function up(e) {
   }
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
-    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); if (t === 'lanyard') addLanyard('magVmt3', w, p); else placeOnRope(t, p, w); setTool('select'); }
+    if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); if (t === 'lanyard') addLanyard('magVmt3', w, p); else if (t === 'tmb') addVehicle('brontoTLK', snapV(w[0]), snapV(w[1])); else placeOnRope(t, p, w); setTool('select'); }
     else if (tool === 'connect') { pending = null; cursor = null; draw(); }
     else { sel = null; renderProps(); draw(); syncTools(); }
   }
@@ -1620,25 +1637,27 @@ function karaProps(n) {
    ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).filter(([k]) => M[k] != null).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
 }
 function ladderProps(b) {
-  const D = SRHT_DLK, g = D.geom(b), p = g.p, M = p.M, G = +sc.settings.g || 9.81;
+  const D = SRHT_DLK, g = D.geom(b), p = g.p, M = p.M, G = +sc.settings.g || 9.81, tmb = p.kind === 'tmb', T = tmb ? 'Teleskopmastbühne' : 'Drehleiter';
   const pts = ladderPts(b).sort((a, c) => a.side === 'tip' ? -1 : 1);
   const row = e => { const F = res.nodeLoad.get(e.id) || 0, kg = +e.wll || 0, u = kg ? F / (kg * G) : null, c = u == null ? '' : u > 1 ? 'var(--bad)' : u > 0.9 ? 'var(--warn)' : 'var(--ok)';
     return `<div class="ro"><span>${esc(label(e))}${e.failed ? ' (ausgefallen)' : ''}</span><b>${nf(F / 1000)} kN${kg ? ` von ${nf(kg * G / 1000)} kN (${kg} kg) · <span style="color:${c}">${Math.round(u * 100)} %</span>` : ' · zul. Last eintragen'}</b></div>`; };
-  return `<h3>Drehleiter</h3>
+  const grp = k => Object.entries(D.MODELS).filter(([, m]) => m.kind === k).map(([k2, m]) => `<option value="${k2}" ${k2 === (b.model || 'generic') ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+  return `<h3>${T}</h3>
    ${fld('pName', 'Bezeichnung', b.name)}
-   <div class="field"><label for="pDlk">Hersteller / Modell</label><select id="pDlk">${Object.entries(D.MODELS).map(([k, m]) => `<option value="${k}" ${k === (b.model || 'generic') ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>
+   <div class="field"><label for="pDlk">Fahrzeug / Modell</label><select id="pDlk"><optgroup label="Drehleitern">${grp('dlk')}</optgroup><optgroup label="Teleskopmastbühnen">${grp('tmb')}</optgroup></select></div>
    ${M.tip.length > 1 ? `<div class="field"><label for="pEye">Festpunkt an der Spitze</label><select id="pEye">${M.tip.map(e => `<option value="${e.k}" ${e.k === p.eye.k ? 'selected' : ''}>${esc(e.name)} – ${e.kg} kg</option>`).join('')}</select></div>` : ''}
-   ${b.model === 'generic' ? `<div class="row2">${fld('pTipKg', 'zul. Last Spitze/Korb (kg)', b.tipKg, 'number', 'min="0" step="10" placeholder="Bedienungsanleitung"')}${fld('pTurnKg', 'zul. Last Drehkranz (kg)', b.turnKg, 'number', 'min="0" step="100" placeholder="Bedienungsanleitung"')}</div>` : ''}
+   ${p.eye.kg == null || M.second.kg == null ? `<div class="row2">${p.eye.kg == null ? fld('pTipKg', 'zul. Last ' + (tmb ? 'unter dem Korb' : 'Spitze/Korb') + ' (kg)', b.tipKg, 'number', 'min="0" step="10" placeholder="Typenschild"') : ''}${M.second.kg == null ? fld('pTurnKg', 'zul. Last ' + (tmb ? 'Grundausleger' : 'Drehkranz') + ' (kg)', b.turnKg, 'number', 'min="0" step="100" placeholder="Typenschild"') : ''}</div>` : ''}
    ${p.eye.basket === null ? `<label class="check"><input type="checkbox" id="pBasket" ${p.basket ? 'checked' : ''}> mit Rettungskorb (Festpunkt unter dem Korb)</label>` : ''}
-   <div class="row2">${fld('pDlkAng', 'Steigung (°)', p.ang, 'number', 'min="-15" max="80" step="1"')}${fld('pDlkLen', 'Ausgefahrene Länge (m)', p.len, 'number', 'min="6" max="42" step="0.5"')}</div>
-   <div class="field"><label for="pDlkDir">Leiter zeigt nach</label><select id="pDlkDir"><option value="1" ${p.dir === 1 ? 'selected' : ''}>rechts</option><option value="-1" ${p.dir === -1 ? 'selected' : ''}>links</option></select></div>
-   <div class="kpi devinfo" style="margin-bottom:10px"><span>Seitenansicht · Lagerpunkt ${nf(g.pivotH, 1)} m über Grund</span>
+   <div class="row2">${fld('pDlkAng', tmb ? 'Mastneigung (°)' : 'Steigung (°)', p.ang, 'number', tmb ? 'min="-25" max="85" step="1"' : 'min="-15" max="80" step="1"')}${fld('pDlkLen', tmb ? 'Mastlänge ausgefahren (m)' : 'Ausgefahrene Länge (m)', p.len, 'number', tmb ? `min="${M.baseLen}" max="${M.maxLen}" step="0.5"` : 'min="6" max="42" step="0.5"')}</div>
+   ${tmb ? `<div class="row2">${fld('pJib', 'Korbarm-Neigung (°, + = nach oben)', p.jib, 'number', 'min="-80" max="80" step="5"')}<div></div></div>` : ''}
+   <div class="field"><label for="pDlkDir">${tmb ? 'Mast' : 'Leiter'} zeigt nach</label><select id="pDlkDir"><option value="1" ${p.dir === 1 ? 'selected' : ''}>rechts</option><option value="-1" ${p.dir === -1 ? 'selected' : ''}>links</option></select></div>
+   <div class="kpi devinfo" style="margin-bottom:10px"><span>Seitenansicht · Lagerpunkt ${nf(g.pivotH, 1)} m über Grund${tmb ? ` · Korbarm ${nf(M.jibLen, 1)} m, Grundausleger ${nf(M.baseLen, 1)} m (Modellwerte)` : ''}</span>
     <div class="ro"><span>Höhe ${g.basket ? 'Korbboden' : 'Leiterspitze'} über Grund</span><b>${nf(g.height, 1)} m</b></div>
     <div class="ro"><span>Ausladung ab Drehkranz</span><b>${nf(g.outreach, 1)} m</b></div>
     ${pts.map(row).join('')}
-    <p class="muted" style="margin:6px 0 4px">Beide Festpunkte sind eigene Anschlagpunkte – mit „Verbinden“ Seile, Schlingen oder Rollen anschließen. Die zulässige Last an der Spitze gilt nur innerhalb des Lastdiagramms (Ausladung, Abstützung, Neigung) – Bedienungsanleitung und Typenschild sind maßgeblich. ${esc(M.note)}</p>${M.src ? `<a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Datenblatt</a>` : ''}</div>
+    <p class="muted" style="margin:6px 0 4px">Beide Festpunkte sind eigene Anschlagpunkte – mit „Verbinden“ Seile, Schlingen oder Rollen anschließen. Die zulässigen Lasten gelten nur innerhalb des Lastdiagramms (Ausladung, Abstützung, Korblast) – Bedienungsanleitung und Typenschild sind maßgeblich. ${esc(M.note)}</p>${M.src ? `<a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Datenblatt</a>` : ''}${M.second.src ? ` · <a href="${esc(M.second.src)}" target="_blank" rel="noopener" style="font-size:14px">Fahrzeugdaten</a>` : ''}</div>
    <div class="field"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="2">${esc(b.note)}</textarea></div>
-   <button class="btn dan" id="pDel">Drehleiter löschen</button>`;
+   <button class="btn dan" id="pDel">${T} löschen</button>`;
 }
 function litterProps(b) {
   const ends = litterEnds(b), tot = ends.reduce((a, e) => a + (res.nodeLoad.get(e.id) || 0), 0);
@@ -1936,12 +1955,16 @@ function bindProps(o) {
   }
   if (o.type === 'ladder') {
     const dlkSet = patch => { if (!snapped) { snap(); snapped = true; } Object.assign(o, patch); changed(true); };
-    on('pDlk', 'change', e => { const k = e.target.value, M = SRHT_DLK.MODELS[k], auto = !o.name || /^Drehleiter( |$)/.test(o.name); dlkSet(Object.assign({model: k, eye: M.tip[0].k}, auto ? {name: 'Drehleiter' + (M.maker ? ' ' + M.maker : '')} : {})); });
+    on('pDlk', 'change', e => { const k = e.target.value, M = SRHT_DLK.MODELS[k], old = SRHT_DLK.MODELS[o.model] || {}, auto = !o.name || /^(Drehleiter|Teleskopmast)( |$)/.test(o.name);
+      const patch = Object.assign({model: k, eye: M.tip[0].k}, auto ? {name: (M.kind === 'tmb' ? 'Teleskopmast' : 'Drehleiter') + (M.maker ? ' ' + M.maker : '')} : {});
+      if (M.kind !== old.kind) Object.assign(patch, M.kind === 'tmb' ? {ang: SRHT_DLK.DEF_TMB.ang, len: SRHT_DLK.DEF_TMB.len, jib: 0} : {ang: SRHT_DLK.DEF.ang, len: SRHT_DLK.DEF.len});
+      dlkSet(patch); });
+    on('pJib', 'change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) dlkSet({jib: Math.max(-80, Math.min(80, v))}); });
     on('pEye', 'change', e => dlkSet({eye: e.target.value}));
     on('pBasket', 'change', e => dlkSet({basket: e.target.checked}));
-    on('pDlkAng', 'change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) dlkSet({ang: Math.max(-15, Math.min(80, v))}); });
+    on('pDlkAng', 'change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) dlkSet({ang: SRHT_DLK.par(Object.assign({}, o, {ang: v})).ang}); });
     on('pDlkDir', 'change', e => dlkSet({dir: +e.target.value}));
-    on('pDlkLen', 'change', e => { const v = parseFloat(e.target.value); if (v > 0) dlkSet({len: Math.max(6, Math.min(42, v))}); });
+    on('pDlkLen', 'change', e => { const v = parseFloat(e.target.value); if (v > 0) dlkSet({len: SRHT_DLK.par(Object.assign({}, o, {len: v})).len}); });
     on('pTipKg', 'change', e => dlkSet({tipKg: +e.target.value || undefined}));
     on('pTurnKg', 'change', e => dlkSet({turnKg: +e.target.value || undefined}));
   }
@@ -2072,7 +2095,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.37.0';
+const APP_VERSION = '1.38.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2238,7 +2261,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.37.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.38.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -2296,7 +2319,8 @@ const DB_CATS = [
   {k: 'plate', name: 'Riggingplatten', type: 'ring', list: () => PLATES},
   {k: 'pod', name: 'Hochpunkte', type: 'pod', list: () => window.SRHT_POD ? [Object.assign({}, SRHT_POD.VORTEX, {podCat: true})] : []},
   {k: 'lany', name: 'Verbindungsmittel', type: 'lanyard', list: () => LANY},
-  {k: 'dlk', name: 'Drehleitern', type: 'ladder', list: () => window.SRHT_DLK ? Object.entries(SRHT_DLK.MODELS).filter(([k]) => k !== 'generic').map(([id, m]) => Object.assign({id}, m)) : []},
+  {k: 'tmb', name: 'Teleskopmastbühnen', type: 'ladder', list: () => window.SRHT_DLK ? Object.entries(SRHT_DLK.MODELS).filter(([k, m]) => m.kind === 'tmb' && k !== 'tmbGeneric').map(([id, m]) => Object.assign({id}, m)) : []},
+  {k: 'dlk', name: 'Drehleitern', type: 'ladder', list: () => window.SRHT_DLK ? Object.entries(SRHT_DLK.MODELS).filter(([k, m]) => m.kind === 'dlk' && k !== 'generic').map(([id, m]) => Object.assign({id}, m)) : []},
   {k: 'knot', name: 'Knoten', type: 'knot', list: () => Object.entries(KNOTS).map(([id, k]) => Object.assign({id, maker: 'Knoten'}, k))}
 ];
 let dbCat = 'all';
@@ -2316,7 +2340,7 @@ function dbRows(c, d) {
   if (c === 'plate') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll && d.wll + ' kN'); add('Ösen', d.holes); add('Maße', d.dims); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'pod') { add('Aufbauten', Object.values(SRHT_POD.CFG).map(x => x.name).join(' · ')); add('Freigaben', d.ratings); }
   if (c === 'lany') { add('Länge', d.len + ' m'); add('Max. Last', d.wllKg + ' kg'); add('Aufbau', d.build); }
-  if (c === 'dlk') { add('Spitze / Korb', d.tip.map(e => e.name.replace(/^Lastöse /, '') + ': ' + e.kg + ' kg').join(' · ')); add('Drehkranz', d.turn.name.replace(/^Lastöse /, '') + ': ' + d.turn.kg + ' kg'); add('Hinweis', d.note); }
+  if (c === 'dlk' || c === 'tmb') { add(c === 'tmb' ? 'Unter dem Korb' : 'Spitze / Korb', d.tip.map(e => e.name.replace(/^Lastöse /, '') + (e.kg ? ': ' + e.kg + ' kg' : '')).join(' · ')); add(c === 'tmb' ? 'Grundausleger' : 'Drehkranz', d.second.name.replace(/^Lastöse /, '') + (d.second.kg ? ': ' + d.second.kg + ' kg' : '')); add('Hinweis', d.note); }
   if (c === 'knot') { add('Verwendung', d.role); add('Knotenfestigkeit', d.eff + ' % der Seilbruchlast'); }
   return R;
 }
@@ -2353,7 +2377,7 @@ function addFromDb(type, id) {
       if (type === 'device') { if (M.pulley) n.hasPulley = true; if (M.motor) n.motor = true; if (M.tackle) Object.assign(n, {tackle: true, ma: M.ma, maReal: M.maReal}); }
       if (type === 'pulley' && M.pcd) n.pcd = true; if (M.prusik) { delete n.mbs; n.wraps = 3; } }
   }
-  snap(); sc.nodes.push(n); if (type === 'ladder') { if (id && SRHT_DLK.MODELS[id]) { n.model = id; n.eye = SRHT_DLK.MODELS[id].tip[0].k; n.name = 'Drehleiter ' + (SRHT_DLK.MODELS[id].maker || ''); } n.y = snapV(view.cy - 10); makeLadder(n); } sel = {n: n.id}; location.hash = '#plan'; changed(); toast(`${n.name} in die Mitte der Ansicht gesetzt – mit „Verbinden“ einbinden`);
+  snap(); sc.nodes.push(n); if (type === 'ladder') { delete n.name; if (id && SRHT_DLK.MODELS[id]) { n.model = id; n.eye = SRHT_DLK.MODELS[id].tip[0].k; } n.y = snapV(view.cy - 10); makeLadder(n); } sel = {n: n.id}; location.hash = '#plan'; changed(); toast(`${n.name} in die Mitte der Ansicht gesetzt – mit „Verbinden“ einbinden`);
 }
 $('#dbQ').addEventListener('input', () => renderDb());
 $('#dbMaker').addEventListener('change', () => renderDb());

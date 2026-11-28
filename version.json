@@ -1,7 +1,18 @@
 {
-  "version": "1.37.0",
+  "version": "1.38.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.38.0",
+      "date": "2026-11-28",
+      "items": [
+        "Neu: Teleskopmastbühne (Palette „Teleskopmast“ und Gerätedatenbank) nach Bronto Skylift – F32TLK, F-RLX (F32RLX/F40RLX/F51RLX), F53RL oder eigene Angaben.",
+        "Mastneigung (−25 bis 85°, auch unter Flur), ausgefahrene Mastlänge und Korbarm-Neigung einstellbar; der Korb bleibt waagerecht.",
+        "Zwei Festpunkte: Lastöse unter dem Korb (F-RLX 500 kg, F53RL 400 kg; F32TLK: Wert vom Typenschild) und Hubeinrichtung am Hauptausleger (F32RLX/F40RLX 2000 kg). Fehlende Werte lassen sich eintragen.",
+        "Fahrzeugwechsel zwischen Drehleiter und Teleskopmast behält die angeschlossenen Verbindungen.",
+        "Neue Vorlage „Teleskopmastbühne – Ablassen aus dem Korb in einen Schacht“; Vorlagenordner „Hubrettungsfahrzeuge“."
+      ]
+    },
     {
       "version": "1.37.0",
       "date": "2026-11-28",

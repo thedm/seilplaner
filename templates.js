@@ -14,9 +14,10 @@
   const V = (id, x, ground, o) => { const n = Object.assign({ id, type: 'pod', x, y: 0, model: 'azv', foot: 'flat', hobble: true, dir: 1 }, POD ? POD.CFG[o.cfg || 'tripod'].def : {}, o); n.name = n.name || 'Arizona Vortex – ' + (POD ? POD.CFG[n.cfg].name : ''); if (POD) { n.y = Math.round((ground + POD.geom(n).h) * 100) / 100; const r = POD.rating(n); if (r.mbs) n.mbs = r.mbs; } return n; };
   const DLK = (typeof self !== 'undefined' && self.SRHT_DLK) || (typeof window !== 'undefined' && window.SRHT_DLK) || (typeof require === 'function' ? require('./dlk.js') : null);
   // Drehleiter mit beiden Festpunkten (Spitze/Korb und Drehkranz) – Lage aus der Geometrie
-  const DL = (id, x, y, o) => { const b = Object.assign({ id, type: 'ladder', x, y }, o), g = DLK.geom(b), r = v => Math.round(v * 1000) / 1000, p = g.p;
-    return [b, N(id + 't', 'ladderPt', r(g.tipPt[0]), r(g.tipPt[1]), { parent: id, side: 'tip', fixed: true, wll: p.tipKg, name: p.basket ? 'Festpunkt unter dem Korb' : 'Festpunkt Leiterspitze' }),
-      N(id + 'd', 'ladderPt', r(g.turnPt[0]), r(g.turnPt[1]), { parent: id, side: 'turn', fixed: true, wll: p.turnKg, name: 'Festpunkt Drehkranz' })]; };
+  const DL = (id, x, y, o) => { const b = Object.assign({ id, type: 'ladder', x, y }, o), g = DLK.geom(b), r = v => Math.round(v * 1000) / 1000, p = g.p, sec = p.M.second.side;
+    const secName = { turn: 'Festpunkt Drehkranz', boom: 'Festpunkt Hauptausleger' }[sec];
+    return [b, N(id + 't', 'ladderPt', r(g.pts.tip[0]), r(g.pts.tip[1]), { parent: id, side: 'tip', fixed: true, wll: p.tipKg || undefined, name: p.basket ? 'Festpunkt unter dem Korb' : 'Festpunkt Leiterspitze' }),
+      N(id + 'd', 'ladderPt', r(g.pts[sec][0]), r(g.pts[sec][1]), { parent: id, side: sec, fixed: true, wll: p.secKg || undefined, name: secName })]; };
   const VZ = 'Arizona Vortex aus Einzelteilen (Beine, Köpfe, Füße in den Eigenschaften des Hochpunkts). Beinlängen sind Modellwerte, maßgeblich ist die Gebrauchsanleitung. ';
   const T = {
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
@@ -431,6 +432,27 @@
       S('v1', 'vp', 'vk', { kind: 'sling', name: 'Magirus Verbindungsmittel Tragenrettung – Zwischenstück 6 m', lanyard: 'magVmt6', twin: true }),
       S('v2', 'vk', 't', { kind: 'sling', name: 'Tragenaufhängung' })
     ], 'Drehleiter Magirus ohne Korb, Lastöse am obersten Leiterteil (500 kg), Magirus Verbindungsmittel Tragenrettung 6 m (max. 500 kg, EN 795 Typ B). Länge des Verbindungsmittels in den Eigenschaften der Verbindung zwischen 3 und 6 m wechseln. Werte sind Beispiele.'); },
+    'Teleskopmastbühne – Ablassen aus dem Korb in einen Schacht': () => { const L = DL('tm', 0, 0, { model: 'brontoRLX', eye: 'loop500', ang: 45, len: 14, jib: 0, dir: 1, name: 'Teleskopmast Bronto Skylift' }), tp = L[1], tn = L[2], r = v => Math.round(v * 100) / 100; return base('Teleskopmastbühne – Ablassen aus dem Korb in einen Schacht', L.concat([
+      N('d1', 'device', tp.x, r(tp.y - 0.8), { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20, mode: 'auto' }),
+      N('k1', 'karabiner', r(tp.x + 0.7), r(tp.y - 0.4), { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
+      N('b1', 'brake', r(tp.x + 1.1), r(tp.y - 1.6), { name: 'Bremshand' }),
+      N('d2', 'device', r(tn.x + 0.6), r(tn.y - 0.9), { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
+      N('b2', 'brake', r(tn.x + 0.3), r(tn.y - 1.8), { name: 'Bremshand Sicherung' }),
+      N('e2', 'karabiner', 11.1, 0.25, { name: 'Kantenschutz Sicherung', fixed: true }),
+      N('l1', 'person', tp.x, -7, { name: 'Retter mit Patient', role: 'both', mass: 200 }),
+      N('o1', 'obstacle', -12, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 23, h: 10 }),
+      N('o2', 'obstacle', 16, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 6, h: 10 }),
+      N('n1', 'note', -11, 13, { name: 'Hauptseil vom Festpunkt unter dem Korb senkrecht in den Schacht, Sicherung vom Festpunkt am Hauptausleger über die Schachtkante.' })
+    ]), [
+      S('s0', tp.id, 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
+      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 30 }),
+      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
+      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 30 }),
+      S('s3', tn.id, 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
+      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+    ], 'Teleskopmastbühne (Bronto Skylift F-RLX) über einem Schacht: Mastneigung 45°, Mast 14 m, Korbarm waagerecht. Festpunkt unter dem Korb (Lastöse, F51RLX: 500 kg) und am Hauptausleger (Hubeinrichtung 2000 kg laut Datenblatt F32RLX/F40RLX). Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen. Werte vom eigenen Fahrzeug übernehmen – Werte sind Beispiele.'); },
     'Leer': () => base('Neues Szenario', [], [])
   };
   // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)
@@ -439,7 +461,7 @@
     { name: 'AGBF-Grundvarianten (2019)', match: /^AGBF / },
     { name: 'Geräte und Zugsysteme', items: ['Maschinelle Zugeinrichtung über Kante (ActSafe RCX)', 'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben'] },
     { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ },
-    { name: 'Drehleiter', match: /^Drehleiter/ }
+    { name: 'Hubrettungsfahrzeuge', match: /^(Drehleiter|Teleskopmastbühne)/ }
   ];
   Object.defineProperty(T, 'folders', { value: FOLDERS, enumerable: false });
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SRHT_TEMPLATES = T;
