@@ -1,7 +1,16 @@
 {
-  "version": "1.30.3",
+  "version": "1.31.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.31.0",
+      "date": "2026-11-28",
+      "items": [
+        "Seil nachträglich durch ein Element führen: Seil antippen und auf eine Rolle, einen Karabiner, eine Klemme, ein Gerät, einen Lastverteiler, Hochpunkt, Knoten oder Anschlag ziehen – mit Vorschau des neuen Verlaufs",
+        "Umgekehrt: Element ohne Seil (z. B. an einer Schlinge hängende Rolle) auf ein Seil ziehen – das Seil läuft dann darüber",
+        "Ein Schritt „Rückgängig“ stellt den vorherigen Zustand wieder her"
+      ]
+    },
     {
       "version": "1.30.3",
       "date": "2026-11-28",

@@ -428,13 +428,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.30.3"></script>
-<script src="solver.js?v=1.30.3"></script>
-<script src="sim.js?v=1.30.3"></script>
-<script src="templates.js?v=1.30.3"></script>
-<script src="devices.js?v=1.30.3"></script>
-<script src="qr.js?v=1.30.3"></script>
-<script src="share.js?v=1.30.3"></script>
+<script src="pod.js?v=1.31.0"></script>
+<script src="solver.js?v=1.31.0"></script>
+<script src="sim.js?v=1.31.0"></script>
+<script src="templates.js?v=1.31.0"></script>
+<script src="devices.js?v=1.31.0"></script>
+<script src="qr.js?v=1.31.0"></script>
+<script src="share.js?v=1.31.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1092,6 +1092,29 @@ function segAt(p, tol = 16) {
   }
   return best;
 }
+// Seil nachträglich durch ein vorhandenes Element führen (Rolle, Karabiner, Klemme, Gerät …)
+const THRU = new Set(['pulley', 'karabiner', 'grab', 'arrester', 'device', 'ring', 'pod', 'knot', 'anchor']);
+function routeThrough(seg, n, noSnap) {
+  if (!seg || !n || seg.a === n.id || seg.b === n.id) return false;
+  if (!noSnap) snap();
+  const base = Object.assign({}, seg); delete base.lo; delete base.fshow;
+  const s1 = Object.assign({}, base, {id: uid('s'), b: n.id}), s2 = Object.assign({}, base, {id: uid('s'), a: n.id});
+  for (const x of sc.nodes) if (x.outSeg === seg.id) x.outSeg = x.id === seg.a ? s1.id : s2.id;
+  const i = sc.segments.indexOf(seg); sc.segments.splice(i, 1, s1, s2);
+  sel = {n: n.id}; changed();
+  toast(`„${seg.name || 'Seil'}“ läuft jetzt über ${label(n)}`);
+  return true;
+}
+function ropeDropTarget(p, seg) {
+  let best = null, bd = 34;
+  for (const n of sc.nodes) { if (!THRU.has(n.type) || n.id === seg.a || n.id === seg.b) continue; const [sx, sy] = W2S(n.x, n.y), d = Math.hypot(sx - p[0], sy - p[1]); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+function drawRopeDrag(d) {
+  const a = sc.nodes.find(n => n.id === d.seg.a), b = sc.nodes.find(n => n.id === d.seg.b); if (!a || !b) return;
+  const [ax, ay] = W2S(a.x, a.y), [bx, by] = W2S(b.x, b.y), tg = d.target, [tx, ty] = tg ? W2S(tg.x, tg.y) : d.p;
+  svg.insertAdjacentHTML('beforeend', `<g pointer-events="none"><path d="M${ax} ${ay}L${tx} ${ty}L${bx} ${by}" fill="none" stroke="var(--acc)" stroke-width="4" stroke-dasharray="8 6" opacity=".85"/>${tg ? `<circle cx="${tx}" cy="${ty}" r="20" fill="none" stroke="var(--acc)" stroke-width="3"/>` : `<circle cx="${tx}" cy="${ty}" r="6" fill="var(--acc)"/>`}</g>`);
+}
 function splitPlace(type, hit) {
   snap();
   const {s, t, a, b} = hit, x = Math.round((a.x + (b.x - a.x) * t) * 100) / 100, y = Math.round((a.y + (b.y - a.y) * t) * 100) / 100;
@@ -1171,7 +1194,7 @@ svg.addEventListener('pointerdown', e => {
     drag = {kind: 'node', n, off: [n.x - w[0], n.y - w[1]], start: p, moved: false};
     sel = {n: n.id}; renderProps(); draw(); syncTools(); return;
   }
-  if (gs && tool === 'select') { sel = {s: gs.dataset.s}; renderProps(); draw(); syncTools(); drag = {kind: 'pan', start: p, v: {...view}, moved: false, keep: true}; return; }
+  if (gs && tool === 'select') { const seg = sc.segments.find(x => x.id === gs.dataset.s); sel = {s: gs.dataset.s}; renderProps(); draw(); syncTools(); drag = seg && seg.kind !== 'sling' && !seg.guy ? {kind: 'rope', seg, start: p, moved: false} : {kind: 'pan', start: p, v: {...view}, moved: false, keep: true}; return; }
   drag = {kind: 'pan', start: p, v: {...view}, moved: false};
 });
 svg.addEventListener('pointermove', e => {
@@ -1191,6 +1214,7 @@ svg.addEventListener('pointermove', e => {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     drag.obj.lo = [Math.round(drag.base[0] + p[0] - drag.start[0]), Math.round(drag.base[1] + p[1] - drag.start[1])]; draw(); return;
   }
+  if (drag.kind === 'rope' && drag.moved) { drag.p = p; drag.target = ropeDropTarget(p, drag.seg); draw(); drawRopeDrag(drag); return; }
   if (drag.kind === 'node' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const w = S2W(...p); drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
@@ -1203,7 +1227,13 @@ function up(e) {
   const p = local(e); ptrs.delete(e.pointerId);
   if (!drag) return;
   if (drag.kind === 'pinch') { if (ptrs.size < 2) drag = null; return; }
-  if (drag.kind === 'node' && drag.moved) changed();
+  if (drag.kind === 'rope') { const d = drag; drag = null; if (d.moved) { const tg = ropeDropTarget(p, d.seg); if (!tg || !routeThrough(d.seg, tg)) { draw(); toast('Seil auf eine Rolle, einen Karabiner oder ein Gerät ziehen, um es dort durchzuführen'); } } return; }
+  if (drag.kind === 'node' && drag.moved) {
+    // Element ohne Seil auf ein Seil ziehen: Seil wird durch das Element geführt
+    const n = drag.n, own = sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling');
+    if (SPLIT.has(n.type) && !own.length) { const hit = segsAt(W2S(n.x, n.y), 14).find(h => h.s.a !== n.id && h.s.b !== n.id); if (hit) { routeThrough(hit.s, n, true); drag = null; return; } }
+    changed();
+  }
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
     if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); placeOnRope(t, p, w); setTool('select'); }
@@ -1286,7 +1316,7 @@ function fld(id, lab, val, type = 'text', extra = '') { return `<div class="fiel
 function renderProps() {
   const P = $('#propSec');
   $('#panel').classList.toggle('hasSel', !!sel); renderRes();
-  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen.</p>`; return; }
+  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
   if (sel.n) {
     const n = sc.nodes.find(x => x.id === sel.n); if (!n) { sel = null; return renderProps(); }
     if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="4">${esc(n.name)}</textarea></div><button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); return; }
@@ -1763,7 +1793,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.30.3';
+const APP_VERSION = '1.31.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -1855,7 +1885,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.30.3): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.31.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
