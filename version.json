@@ -1,7 +1,16 @@
 {
-  "version": "1.34.0",
+  "version": "1.35.0",
   "date": "2026-11-27",
   "changelog": [
+    {
+      "version": "1.35.0",
+      "date": "2026-11-28",
+      "items": [
+        "Person „Schwerlasttrage“ (Standard 350 kg) in Seitenansicht mit zwei eigenen Anschlagpunkten (Kopf- und Fußende), Länge und Neigung einstellbar",
+        "Statik als starrer Körper: Kräfte verteilen sich nach Lage und Seilrichtung auf Kopf- und Fußende (Anteile in %), Animation mit starrer Trage",
+        "Verbindung Karabiner/Lastverteiler → Trage wird automatisch als Hängegeschirr (Schlinge) angelegt; neue Vorlage „Schwerlasttrage – Ablassen mit Hängegeschirr“"
+      ]
+    },
     {
       "version": "1.34.0",
       "date": "2026-11-28",

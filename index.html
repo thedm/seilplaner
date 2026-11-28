@@ -458,13 +458,13 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.34.0"></script>
-<script src="solver.js?v=1.34.0"></script>
-<script src="sim.js?v=1.34.0"></script>
-<script src="templates.js?v=1.34.0"></script>
-<script src="devices.js?v=1.34.0"></script>
-<script src="qr.js?v=1.34.0"></script>
-<script src="share.js?v=1.34.0"></script>
+<script src="pod.js?v=1.35.0"></script>
+<script src="solver.js?v=1.35.0"></script>
+<script src="sim.js?v=1.35.0"></script>
+<script src="templates.js?v=1.35.0"></script>
+<script src="devices.js?v=1.35.0"></script>
+<script src="qr.js?v=1.35.0"></script>
+<script src="share.js?v=1.35.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -506,7 +506,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
 const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'device', 'ring', 'pod', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
 const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod', 'knot']); // lassen sich auf ein vorhandenes Seil setzen
-const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90]};
+const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90], heavy: ['Schwerlasttrage', 350]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
 const OBS = ['Gebäude', 'Mauer / Wand', 'Fels / Gelände', 'Baum', 'Mast / Gerüst', 'Fahrzeug / Maschine', 'Schacht / Behälter', 'Sonstiges'];
 const MECH = n => !NONMECH.has(n.type);
@@ -529,7 +529,31 @@ function load() {
 function normGrid(s) { const st = s.settings || (s.settings = {}); if (!st.gridV) { if (st.grid == null || +st.grid === 0.5) st.grid = 0.2; st.gridV = 2; } }
 function persist() { store.set('srht.current', sc); }
 function snap() { undo.push(JSON.stringify(sc)); if (undo.length > 100) undo.shift(); redo = []; }
-function changed(full = true) { if (anim) return; if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
+/* ---------- Schwerlasttrage: Körper in der Mitte, zwei Anschlagpunkte (Kopf-/Fußende) ---------- */
+function litterEnds(b) { return sc.nodes.filter(e => e.type === 'litterEnd' && e.parent === b.id); }
+function syncLitter(b) {
+  const L = +b.len || 2.2, a = (+b.tilt || 0) * Math.PI / 180, ends = litterEnds(b);
+  for (const e of ends) { const k = e.side === 'foot' ? 1 : -1; e.x = Math.round((b.x + k * L / 2 * Math.cos(a)) * 1000) / 1000; e.y = Math.round((b.y + k * L / 2 * Math.sin(a)) * 1000) / 1000; }
+}
+function syncLitters() { for (const b of sc.nodes) if (b.type === 'person' && b.role === 'heavy') syncLitter(b); }
+function makeLitter(b) {
+  if (!b.len) b.len = 2.2; if (b.tilt == null) b.tilt = 0;
+  for (const side of ['head', 'foot']) if (!litterEnds(b).some(e => e.side === side)) sc.nodes.push({id: uid('n'), type: 'litterEnd', parent: b.id, side, x: b.x, y: b.y, name: side === 'head' ? 'Trage Kopfende' : 'Trage Fußende'});
+  syncLitter(b);
+}
+function dropLitter(b) { const ids = new Set(litterEnds(b).map(e => e.id)); sc.nodes = sc.nodes.filter(x => !ids.has(x.id)); sc.segments = sc.segments.filter(x => !ids.has(x.a) && !ids.has(x.b)); }
+function litterFrame(b, P, v) {
+  const ends = litterEnds(b); if (ends.length < 2) return '';
+  const h = ends.find(e => e.side === 'head') || ends[0], f = ends.find(e => e.side === 'foot') || ends[1];
+  const [hx, hy] = P(h.x, h.y), [fx, fy] = P(f.x, f.y), [cx, cy] = P(b.x, b.y), ang = Math.atan2(fy - hy, fx - hx) * 180 / Math.PI, Lp = Math.hypot(fx - hx, fy - hy);
+  const bad = b.failed ? ' opacity=".35"' : '';
+  return `<g data-n="${esc(b.id)}"${bad} transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(2)})">
+    <rect x="${(-Lp / 2).toFixed(1)}" y="-2" width="${Lp.toFixed(1)}" height="12" rx="6" fill="var(--acc)" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M${(-Lp / 2 + 6).toFixed(1)} 4H${(Lp / 2 - 6).toFixed(1)}" stroke="var(--ink)" stroke-width="1.4" opacity=".5"/>
+    <g transform="translate(${(-Lp / 2 + 18).toFixed(1)} -9)"><circle r="6" fill="var(--ink)"/><path d="M7 1H${Math.max(20, Lp - 46).toFixed(1)}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></g>
+  </g>`;
+}
+function changed(full = true) { if (anim) return; syncLitters(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
@@ -559,6 +583,7 @@ function sym(t, n) {
     case 'pod': return n ? `<rect x="-9" y="-8" width="18" height="12" rx="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><circle cy="5" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.2"/><circle cy="5" r="1.6" fill="var(--ink)"/>` : `<path d="M0 -13L-13 15M0 -13L13 15M0 -13L3 15" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M-16 15h6M10 15h6M0 15h6" stroke="var(--ink)" stroke-width="2.4"/><rect x="-5" y="-16" width="10" height="7" rx="2" fill="var(--acc)"/>`;
     case 'load': return `<rect x="-20" y="0" width="40" height="28" rx="4" fill="var(--ink)"/><text y="19" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${n ? esc(nf(+n.mass || 0, 0)) + ' kg' : 'kg'}</text><circle r="3.5" fill="var(--ink)"/>`;
     case 'arrester': return `<rect x="-9" y="-13" width="18" height="26" rx="9" fill="var(--bg)" stroke="var(--belay)" stroke-width="3"/><circle cy="-3" r="4.5" fill="none" stroke="var(--belay)" stroke-width="2"/><path d="M-3 6l3 4 3-4" fill="none" stroke="var(--belay)" stroke-width="2"/>`;
+    case 'litterEnd': return `<circle r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.8"/><circle r="2" fill="var(--ink)"/>`;
     case 'knot': return n && n.knot === 'dfish' ? `<rect x="-14" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><rect x="2" y="-6" width="12" height="12" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><path d="M-11 -2.5h6M-11 2.5h6M5 -2.5h6M5 2.5h6" stroke="var(--ink)" stroke-width="1.4"/>` : `<path d="M0 -1C-9 -16 -16 -4 -7 1C-14 6 -9 15 0 4C9 15 14 6 7 1C16 -4 9 -16 0 -1Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><circle cy="1" r="2.6" fill="var(--ink)"/>`;
     case 'end': return `<path d="M0 -14V2" stroke="var(--mute)" stroke-width="3" stroke-dasharray="3 3"/><circle cy="6" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><path d="M-4 11l4 4 4-4" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
     case 'brake': return `<rect x="-11" y="-9" width="22" height="18" rx="7" fill="var(--belay)"/><path d="M-5 -4h10M-5 0h10M-5 4h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
@@ -663,6 +688,7 @@ function personSym(role, n) {
   const kg = n ? `<text y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="Barlow Condensed, Arial Narrow, sans-serif">${esc(nf(+n.mass || 0, 0))} kg</text>` : '';
   const fig = (x, sc) => `<g transform="translate(${x} 0) scale(${sc})"><circle cy="9" r="5.5" fill="var(--ink)"/><path d="M0 15V31M0 19l-9 7M0 19l9 7M0 31l-6 12M0 31l6 12" ${st}/><path d="M-5 27h10" stroke="var(--acc)" stroke-width="3"/></g>`;
   const tray = `<path d="M0 0L-19 15M0 0L19 15" stroke="var(--ink)" stroke-width="1.6"/><rect x="-23" y="15" width="46" height="8" rx="3" fill="var(--acc)"/><circle cx="-15" cy="11" r="4" fill="var(--ink)"/><path d="M-10 12H17" ${st}/>`;
+  if (role === 'heavy') return `<circle r="4" fill="var(--ink)"/>${n ? `<text y="-14" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="4" font-family="Barlow Condensed, Arial Narrow, sans-serif">${esc(nf(+n.mass || 0, 0))} kg</text>` : ''}` + (n ? '' : `<rect x="-22" y="2" width="44" height="7" rx="3" fill="var(--acc)"/><circle cx="-22" cy="5" r="3.5" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="22" cy="5" r="3.5" fill="none" stroke="var(--ink)" stroke-width="2"/>`);
   const body = role === 'patient' ? tray : role === 'both' ? tray + `<g transform="translate(0 -2)">${fig(27, .62)}</g><path d="M0 0L25 3" stroke="var(--ink)" stroke-width="1.6"/>` : fig(0, 1);
   return `<circle r="3.5" fill="var(--ink)"/>${body}${n && role !== 'patient' && role !== 'both' ? kg : n ? kg.replace('y="58"', 'y="40"') : ''}`;
 }
@@ -826,6 +852,7 @@ function renderSVG(v, w, h, opt = {}) {
     }
     if (n.type === 'hazard' && +n.r > 0) { const [px, py] = P(n.x, n.y); o += `<circle cx="${px}" cy="${py}" r="${+n.r * v.s}" fill="var(--bad)" fill-opacity=".1" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`; }
     if (n.type === 'pod' && window.SRHT_POD) o += podFrame(n, P, v, opt);
+    if (n.type === 'person' && n.role === 'heavy') o += litterFrame(n, P, v);
   }
   // Seile
   let labels = '';
@@ -919,7 +946,7 @@ function renderSVG(v, w, h, opt = {}) {
     o += `<g data-n="${esc(n.id)}"${RUNN && !RUNN.has(n.id) ? ' opacity=".4"' : ''} transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
     if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
     if (opt.names !== false && n.name) {
-      const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28;
+      const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'heavy' ? 30 : n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28;
       const top = n.type === 'person' ? -34 : n.type === 'load' ? -24 : -22, side = n.type === 'person' ? 26 : 22;
       const nm = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name, tw = nm.length * 6.5;
       const rr = ([dx, dy, an]) => box(px + dx - (an === 'middle' ? tw / 2 : an === 'end' ? tw : 0) - 2, py + dy - 12, tw + 4, 16);
@@ -1055,6 +1082,7 @@ function syncTools() {
   $('#phaseSel').value = phaseOf(); $('#sPhase').value = phaseOf(); $('#tUndo').disabled = !undo.length; $('#tRedo').disabled = !redo.length; $('#tDel').disabled = !sel; $('#scTitle').value = sc.meta.title || ''; }
 function delSel() {
   if (!sel) return; snap();
+  if (sel.n) { const ln = sc.nodes.find(x => x.id === sel.n); if (ln && ln.type === 'litterEnd') sel = {n: ln.parent}; const lb = sc.nodes.find(x => x.id === sel.n); if (lb && lb.role === 'heavy') dropLitter(lb); }
   if (sel.n) {
     const id = sel.n, n = sc.nodes.find(x => x.id === id), ropes = sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id));
     let merged = null;
@@ -1187,7 +1215,8 @@ function connect(a, b) {
   if (kind !== 'sling') { s.dia = 11; sc.segments.push(s); const nb = ropeRun(s).find(x => x !== s && x.dia); sc.segments.pop(); if (nb) s.dia = nb.dia; }
   s.mbs = kind === 'sling' ? 22 : 30;
   if (conCol === 'b') s.slack = true;
-  { const A = sc.nodes.find(n => n.id === a), B = sc.nodes.find(n => n.id === b); if (A && B && [A, B].some(n => n.type === 'pod') && [A, B].some(n => n.type === 'anchor')) { s.guy = true; s.name = 'Abspannung'; delete s.slack; } }
+  { const A = sc.nodes.find(n => n.id === a), B = sc.nodes.find(n => n.id === b); if (A && B && [A, B].some(n => n.type === 'litterEnd') && [A, B].some(n => n.type === 'karabiner' || n.type === 'ring')) { s.kind = 'sling'; s.name = 'Hängegeschirr'; delete s.slack; }
+    if (A && B && [A, B].some(n => n.type === 'pod') && [A, B].some(n => n.type === 'anchor')) { s.guy = true; s.name = 'Abspannung'; delete s.slack; } }
   sc.segments.push(s); sel = {s: s.id}; changed();
 }
 
@@ -1227,7 +1256,7 @@ svg.addEventListener('pointerdown', e => {
     draw(); drag = null; return;
   }
   if (gn && tool === 'select') {
-    const n = sc.nodes.find(x => x.id === gn.dataset.n); const w = S2W(...p);
+    let n = sc.nodes.find(x => x.id === gn.dataset.n); if (n && n.type === 'litterEnd') n = sc.nodes.find(x => x.id === n.parent) || n; const w = S2W(...p);
     drag = {kind: 'node', n, off: [n.x - w[0], n.y - w[1]], start: p, moved: false};
     sel = {n: n.id}; renderProps(); draw(); syncTools(); return;
   }
@@ -1255,7 +1284,7 @@ svg.addEventListener('pointermove', e => {
   if (drag.kind === 'node' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const w = S2W(...p); drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
-    res = solve(sc); draw();
+    syncLitters(); res = solve(sc); draw();
   } else if (drag.kind === 'pan' && drag.moved) {
     view.cx = drag.v.cx - (p[0] - drag.start[0]) / view.s; view.cy = drag.v.cy + (p[1] - drag.start[1]) / view.s; draw();
   }
@@ -1383,7 +1412,7 @@ function renderProps() {
      ${fld('pName', 'Bezeichnung', n.name)}
      <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t)).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : n.type === 'pod' ? '' : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
-     ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>` : ''}
+     ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>${n.role === 'heavy' ? litterProps(n) : ''}` : ''}
      ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : n.type === 'ring' ? plateProps(n) : n.type === 'pulley' ? pulleyProps(n) : n.type === 'pod' ? podProps(n) : n.type === 'knot' ? knotProps(n) : ''}
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${n.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      ${MECH(n) ? '<button class="btn animBtn" id="bAnim" type="button" title="Zeigt als kleine Animation, wie sich das Seilsystem verhält, wenn dieses Element versagt"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Ausfall animieren</button>' : ''}
@@ -1435,6 +1464,13 @@ function karaProps(n) {
      <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '';
   return `<div class="field"><label for="pModel">Karabiner / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${groups.map(g => `<optgroup label="${esc(g)}">${KARA.filter(k => inGroup(k, g)).map(k => `<option value="${k.id}" ${n.model === k.id ? 'selected' : ''}>${esc(k.name)} – ${esc(k.shape)}, ${k.major} kN</option>`).join('')}</optgroup>`).join('')}</select></div>${info}
    ${M ? `<div class="field"><label for="pAxis">Belastung im System (bestimmt die Bruchlast für den Sicherheitsfaktor)</label><select id="pAxis">${Object.entries(AXIS).filter(([k]) => M[k] != null).map(([k, t]) => `<option value="${k}" ${ax === k ? 'selected' : ''}>${t} – ${M[k]} kN</option>`).join('')}</select></div>` : ''}`;
+}
+function litterProps(b) {
+  const ends = litterEnds(b), tot = ends.reduce((a, e) => a + (res.nodeLoad.get(e.id) || 0), 0);
+  return `<div class="row2">${fld('pLen', 'Länge Anschlagpunkte (m)', b.len || 2.2, 'number', 'min="0.5" max="4" step="0.1"')}${fld('pTilt', 'Neigung (°, + = Fußende höher)', b.tilt || 0, 'number', 'min="-89" max="89" step="1"')}</div>
+   <div class="kpi devinfo" style="margin-bottom:10px"><span>Seitenansicht · starrer Körper, Last in der Mitte</span>
+   ${ends.map(e => { const F = res.nodeLoad.get(e.id) || 0; return `<div class="ro"><span>${esc(label(e))}</span><b>${nf(F / 1000)} kN${tot > 1 ? ' · ' + Math.round(F / tot * 100) + ' %' : ''}</b></div>`; }).join('')}
+   <p class="muted" style="margin:6px 0 0">Kopf- und Fußende sind eigene Anschlagpunkte – mit „Verbinden“ Hängegeschirr, Schlingen oder Seile anschließen. Die Kräfte verteilen sich nach Lage und Seilrichtung (Momentengleichgewicht).</p></div>`;
 }
 function knotInfo(n) {
   const K = KNOTS[n.knot] || KNOTS.butterfly, eff = Math.max(10, Math.min(100, +n.eff || K.eff)) / 100;
@@ -1661,7 +1697,9 @@ function bindProps(o) {
   on('pName', 'input', e => { set('name', e.target.value, false); renderRes(); });
   on('pNote', 'input', e => set('note', e.target.value, false));
   on('pType', 'change', e => { o.type = e.target.value; if (isMass(o.type) && !o.mass) o.mass = o.type === 'load' ? 200 : 100; if (o.type === 'person' && !o.role) o.role = 'rescuer'; set('type', o.type, true); });
-  on('pRole', 'change', e => { const [t, m] = ROLES[e.target.value], oldName = Object.values(ROLES).some(r => r[0] === o.name); if (!snapped) { snap(); snapped = true; } o.role = e.target.value; o.mass = m; if (!o.name || oldName) o.name = t; changed(true); });
+  on('pRole', 'change', e => { const [t, m] = ROLES[e.target.value], oldName = Object.values(ROLES).some(r => r[0] === o.name); if (!snapped) { snap(); snapped = true; } const was = o.role; o.role = e.target.value; o.mass = m; if (!o.name || oldName) o.name = t; if (o.role === 'heavy') makeLitter(o); else if (was === 'heavy') { dropLitter(o); delete o.len; delete o.tilt; } changed(true); if (o.role === 'heavy') toast('Schwerlasttrage: Kopf- und Fußende mit „Verbinden“ an die Seile bzw. das Hängegeschirr anschließen'); });
+  on('pLen', 'change', e => { const v = parseFloat(e.target.value); if (v > 0.5) set('len', Math.min(4, v), true); });
+  on('pTilt', 'change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) set('tilt', Math.max(-89, Math.min(89, v)), true); });
   on('pArt', 'change', e => { if (!snapped) { snap(); snapped = true; } const list = o.type === 'hazard' ? HAZ : OBS; if (!o.name || list.includes(o.name)) o.name = e.target.value; o.art = e.target.value; changed(true); });
   on('pMode', 'change', e => set('mode', e.target.value, true));
   on('pModel', 'change', e => {
@@ -1844,7 +1882,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.34.0';
+const APP_VERSION = '1.35.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2010,7 +2048,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.34.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.35.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

@@ -381,11 +381,24 @@
       S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
       S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
     ], VZ + 'Einbein (1 Außen- + 1 Innenbein, Gin-Pole-Kopf), 15° über die Kante geneigt. Hauptseil am Mastfuß umgelenkt, Rückabspannung in der Zeichenebene, zwei weitere Abspannungen seitlich (mind. drei, ideal 120° versetzt). Die Seilkraft soll möglichst in Mastrichtung wirken. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
+    'Schwerlasttrage – Ablassen mit Hängegeschirr': () => base('Schwerlasttrage – Ablassen mit Hängegeschirr', [
+      N('d1', 'device', 0, 0.6, { name: 'Ablassgerät (für 350 kg geeignet wählen)', fixed: true, mode: 'auto' }),
+      N('b1', 'brake', -1, 0.2, { name: 'Bremshand' }),
+      N('r', 'ring', 0, -6, { name: 'Lastverteiler Hängegeschirr' }),
+      N('t', 'person', 0, -8.2, { name: 'Schwerlasttrage', role: 'heavy', mass: 350, len: 2.2, tilt: 0 }),
+      N('th', 'litterEnd', -1.1, -8.2, { name: 'Trage Kopfende', parent: 't', side: 'head' }),
+      N('tf', 'litterEnd', 1.1, -8.2, { name: 'Trage Fußende', parent: 't', side: 'foot' })
+    ], [
+      S('s1', 'd1', 'r', { name: 'Hauptseil', mbs: 30, dia: 12.5 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30, dia: 12.5 }),
+      S('h1', 'r', 'th', { kind: 'sling', name: 'Hängegeschirr Kopfende', mbs: 22 }),
+      S('h2', 'r', 'tf', { kind: 'sling', name: 'Hängegeschirr Fußende', mbs: 22 })
+    ], 'Schwerlasttrage (350 kg) waagerecht am Hängegeschirr. Kopf- und Fußende sind eigene Anschlagpunkte; die Kraft verteilt sich nach Lage und Winkel der Geschirrstränge. Neigung der Trage in den Eigenschaften einstellen. Gerät nach Arbeitslast auswählen – viele Abseilgeräte sind nur bis ca. 250–280 kg zugelassen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Leer': () => base('Neues Szenario', [], [])
   };
   // Ordner für die Vorlagenauswahl (nicht genannte Vorlagen landen in „Weitere“)
   const FOLDERS = [
-    { name: 'Grundlagen', items: ['Ablassen über Kante mit Sicherung', 'Flaschenzug 3:1 (Z-System) über Kante', 'Y-Verankerung (Lastverteilung)', 'Seilbahn mit Durchhang', 'Seilzugang mit Auffanggerät'] },
+    { name: 'Grundlagen', items: ['Ablassen über Kante mit Sicherung', 'Flaschenzug 3:1 (Z-System) über Kante', 'Y-Verankerung (Lastverteilung)', 'Seilbahn mit Durchhang', 'Seilzugang mit Auffanggerät', 'Schwerlasttrage – Ablassen mit Hängegeschirr'] },
     { name: 'AGBF-Grundvarianten (2019)', match: /^AGBF / },
     { name: 'Geräte und Zugsysteme', items: ['Maschinelle Zugeinrichtung über Kante (ActSafe RCX)', 'Flaschenzug-Set (Petzl JAG SYSTEM) – Person anheben'] },
     { name: 'Hochpunkte (Arizona Vortex)', match: /^Arizona Vortex/ }

@@ -58,6 +58,12 @@
       chains.push({ seq, L: L * (slack ? 1.02 : 1) });
     }
     for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
+    // Schwerlasttrage: starrer Körper (Kopf-/Fußende und Mitte über feste Abstände gekoppelt)
+    for (const b of nodes.filter(n => n.type === 'person' && n.role === 'heavy')) {
+      const ends = nodes.filter(e => e.type === 'litterEnd' && e.parent === b.id);
+      for (const e of ends) chains.push({ seq: [e.id, b.id], L: len(e.id, b.id), rigid: true });
+      if (ends.length === 2) chains.push({ seq: [ends[0].id, ends[1].id], L: len(ends[0].id, ends[1].id), rigid: true });
+    }
     // Hindernisse und Boden
     const obst = sc.nodes.filter(n => n.type === 'obstacle').map(o => ({ x0: o.x, x1: o.x + (+o.w || 0), y1: o.y, y0: o.y - (+o.h || 0) }));
     const ground = opt.ground ?? Math.min(...nodes.map(n => n.y), ...obst.map(o => o.y0)) - 4;
@@ -71,7 +77,7 @@
         const ux = dx / d, uy = dy / d;
         gr[i][0] -= ux; gr[i][1] -= uy; gr[i + 1][0] += ux; gr[i + 1][1] += uy;
       }
-      if (C <= 0) return; // Seil hängt durch
+      if (C <= 0 && !c.rigid) return; // Seil hängt durch (starre Verbindungen wirken in beide Richtungen)
       let den = 0; q.forEach((p, i) => { den += p.w * (gr[i][0] ** 2 + gr[i][1] ** 2); });
       if (den < 1e-12) return;
       const lam = C / den;

@@ -19,6 +19,7 @@
     end:       { name: 'Seilende (frei)', fixed: false, mbs: null },
     pod:       { name: 'Hochpunkt (Multipod)', fixed: true, mbs: null },
     knot:      { name: 'Knoten', fixed: false, mbs: null },
+    litterEnd: { name: 'Anschlagpunkt Trage', fixed: false, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
     hazard:    { name: 'Gefahr',        fixed: false, mbs: null },
     obstacle:  { name: 'Hindernis',     fixed: false, mbs: null }
@@ -203,7 +204,7 @@
       const zr = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
       const on = live.filter(s => !zero.has(s.id) && !(par.has(s.id) && zr.has(find(s.id)[0])));
       for (const n of nodes) {
-        if (isFixed(n) || isMass(n.type) || NONMECH.has(n.type)) continue;
+        if (isFixed(n) || isMass(n.type) || NONMECH.has(n.type) || n.type === 'litterEnd') continue;
         const inc = on.filter(s => s.a === n.id || s.b === n.id);
         if (inc.length === 1) { zero.add(inc[0].id); changed = true; }
       }
@@ -229,8 +230,24 @@
     for (const n of nodes) if (isMass(n.type)) W += (+n.mass || 0) * g * fac;
 
     const rows = [], rhs = [], rowNode = [];
+    // Schwerlasttrage: starrer Körper aus Trage (Masse in der Mitte) und zwei Anschlagpunkten (Kopf-/Fußende)
+    const litters = nodes.filter(n => n.type === 'person' && n.role === 'heavy').map(b => ({ b, ends: nodes.filter(e => e.type === 'litterEnd' && e.parent === b.id) })).filter(L => L.ends.length);
+    const inLitter = new Set(litters.flatMap(L => [L.b.id, ...L.ends.map(e => e.id)]));
+    const momRows = [];
+    for (const L of litters) {
+      const e = ext(L.b), rx = new Array(m).fill(0), ry = new Array(m).fill(0), rm = new Array(m).fill(0);
+      let any = false;
+      for (const en of L.ends) for (const s of incident(en.id)) {
+        const d = dirFrom(s, en.id); if (!d) continue; any = true;
+        const k = idx.get(s.id), w = wt.get(s.id), ax = en.x - L.b.x, ay = en.y - L.b.y;
+        rx[k] += d[0] * w; ry[k] += d[1] * w; rm[k] += (ax * d[1] - ay * d[0]) * w;
+      }
+      if (!any) { if (e[1]) warnings.push({ lvl: 'err', kind: 'drop', node: L.b.id, msg: `${label(L.b)} hängt an keinem tragenden Seil.` }); continue; }
+      rows.push(rx, ry); rhs.push(-e[0], -e[1]); rowNode.push(L.b.id, L.b.id);
+      if (L.ends.length > 1) momRows.push(rm);
+    }
     for (const n of nodes) {
-      if (isFixed(n)) continue;
+      if (isFixed(n) || inLitter.has(n.id)) continue;
       const inc = incident(n.id), e = ext(n);
       if (!inc.length) {
         if (e[1]) warnings.push({ lvl: 'err', kind: 'drop', node: n.id, msg: `${label(n)} hängt an keinem tragenden Seil.` });
@@ -245,6 +262,7 @@
       rows.push(rx, ry); rhs.push(-e[0], -e[1]); rowNode.push(n.id, n.id);
     }
     const nForce = rows.length;
+    for (const r of momRows) { rows.push(r); rhs.push(0); }
     for (const s of active) {
       const fa = isFixed(byId.get(s.a)), fb = isFixed(byId.get(s.b));
       const grpFree = fa && fb && active.some(x => idx.get(x.id) === idx.get(s.id) && (!isFixed(byId.get(x.a)) || !isFixed(byId.get(x.b))));
@@ -272,6 +290,7 @@
       const n = byId.get(id);
       let scale = Math.abs(ext(n)[1]);
       for (const s of incident(id)) scale = Math.max(scale, Math.abs(Tof(T, s.id)));
+      if (inLitter.has(id)) for (const en of nodes.filter(x => x.parent === id)) for (const s of incident(en.id)) scale = Math.max(scale, Math.abs(Tof(T, s.id)));
       const rel = Math.hypot(fx, fy) / Math.max(scale, 0.05 * W, 1);
       imbalance.set(id, rel);
       if (rel > 0.2) warnings.push({ lvl: 'err', kind: 'drop', node: id, msg: `${label(n)} ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.` });
@@ -295,6 +314,7 @@
         rx += d[0] * t; ry += d[1] * t; sum += Math.abs(t);
       }
       if (isFixed(n)) { reaction.set(n.id, [rx, ry]); nodeLoad.set(n.id, Math.hypot(rx, ry)); }
+      else if (n.type === 'litterEnd') nodeLoad.set(n.id, Math.hypot(rx, ry)); // Kraft am Anschlagpunkt der Trage
       else if (n.type === 'grab' && incident(n.id).some(x => x.kind === 'sling')) {
         // Seilklemme: Kraft am Anschlagloch = Resultierende der angeschlagenen Schlingen
         let gx = 0, gy = 0;
@@ -344,6 +364,7 @@
         if (g.ends.length && g.ends.every(o => heldSet.has(o))) for (const id of g.all) if (!heldSet.has(id)) { heldSet.add(id); changed = true; }
       }
     }
+    for (const L of litters) if (L.ends.some(e => heldSet.has(e.id))) heldSet.add(L.b.id);
     const massNodes = nodes.filter(n => isMass(n.type));
     let held = W > 0 && massNodes.every(n => heldSet.has(n.id));
     if ([...pods.values()].some(p => !p.ok) && W > 0) held = false;
