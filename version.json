@@ -1,7 +1,15 @@
 {
-  "version": "1.60.0",
+  "version": "1.61.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.61.0",
+      "date": "2026-11-29",
+      "items": [
+        "Notizfeld in der Größe änderbar: Notiz antippen und den Ziehpunkt an der rechten Kante (Breite), an der Unterkante (Höhe) oder an der Ecke (beides) ziehen. Der Text wird an die Breite angepasst umbrochen; das Feld wird nie kleiner als der Text.",
+        "In den Eigenschaften setzt „Größe automatisch“ das Feld wieder auf die automatische Größe zurück."
+      ]
+    },
     {
       "version": "1.60.0",
       "date": "2026-11-29",

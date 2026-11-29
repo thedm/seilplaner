@@ -496,14 +496,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.60.0"></script>
-<script src="dlk.js?v=1.60.0"></script>
-<script src="solver.js?v=1.60.0"></script>
-<script src="sim.js?v=1.60.0"></script>
-<script src="templates.js?v=1.60.0"></script>
-<script src="devices.js?v=1.60.0"></script>
-<script src="qr.js?v=1.60.0"></script>
-<script src="share.js?v=1.60.0"></script>
+<script src="pod.js?v=1.61.0"></script>
+<script src="dlk.js?v=1.61.0"></script>
+<script src="solver.js?v=1.61.0"></script>
+<script src="sim.js?v=1.61.0"></script>
+<script src="templates.js?v=1.61.0"></script>
+<script src="devices.js?v=1.61.0"></script>
+<script src="qr.js?v=1.61.0"></script>
+<script src="share.js?v=1.61.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -734,7 +734,7 @@ function fitAbs(s, keepId) {
 // Seilabschnitt mit Überlänge (Animation): als durchhängende Kurve zeichnen (Parabel-Näherung, Durchhang nach unten)
 // Notiz: Text vollständig, Zeilenumbrüche aus dem Text bleiben erhalten, lange Zeilen werden umbrochen – das Feld wächst mit
 function noteLayout(n) {
-  const MAX = 38, lines = [];
+  const MAX = n.nw ? Math.max(6, Math.floor((n.nw - 18) / 7.4)) : 38, lines = [];
   for (const para of String(n.name || 'Notiz').split(/\r?\n/)) {
     let cur = '';
     for (const wd of para.split(/\s+/).filter(Boolean)) {
@@ -743,7 +743,8 @@ function noteLayout(n) {
     }
     lines.push(cur);
   }
-  return {lines, w: Math.max(60, Math.max(...lines.map(l => l.length)) * 7.4 + 18), h: lines.length * 18 + 12};
+  const th = lines.length * 18 + 12;
+  return {lines, w: n.nw ? n.nw : Math.max(60, Math.max(...lines.map(l => l.length)) * 7.4 + 18), h: Math.max(th, +n.nh || 0)};
 }
 // Notiz direkt in der Zeichenfläche bearbeiten (Doppelklick / Doppeltipp)
 function editNote(n) {
@@ -1303,6 +1304,10 @@ function obsHandles(P, v, SEL) {
   if (n.type === 'hazard') { // Gefahrenbereich: Radius an vier Ziehpunkten auf dem Kreis
     const [cx, cy] = P(n.x, n.y), rp = Math.max((+n.r || 0) * v.s, 30);
     return [[1, 0, 'ew'], [-1, 0, 'ew'], [0, 1, 'ns'], [0, -1, 'ns']].map(([dx, dy, c]) => `<g data-rh="${esc(n.id)}:r" style="cursor:${c}-resize"><circle cx="${(cx + dx * rp).toFixed(1)}" cy="${(cy + dy * rp).toFixed(1)}" r="16" fill="transparent"/><circle cx="${(cx + dx * rp).toFixed(1)}" cy="${(cy + dy * rp).toFixed(1)}" r="6" fill="var(--bg)" stroke="var(--bad)" stroke-width="2.5"/></g>`).join('') + (+n.r > 0 ? '' : `<circle cx="${cx}" cy="${cy}" r="${rp}" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="3 5" pointer-events="none"/>`);
+  }
+  if (n.type === 'note') { // Notizfeld: Größe über rechte Kante, Unterkante und Ecke (in Bildschirm-Pixeln)
+    const [x0, y0] = P(n.x, n.y), L = noteLayout(n), pts = {e: [x0 + L.w, y0 + L.h / 2], s: [x0 + L.w / 2, y0 + L.h], se: [x0 + L.w, y0 + L.h]};
+    return Object.entries(pts).map(([d, [cx, cy]]) => `<g data-rh="${esc(n.id)}:${d}" style="cursor:${RH_CUR[d]}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="16" fill="transparent"/>${d === 'se' ? `<rect x="${(cx - 7).toFixed(1)}" y="${(cy - 7).toFixed(1)}" width="14" height="14" rx="2"` : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6"`} fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/></g>`).join('');
   }
   if (n.type !== 'obstacle') return '';
   const [x0, y0] = P(n.x, n.y), ww = Math.max((+n.w || 0) * v.s, 6), hh = Math.max((+n.h || 0) * v.s, 6), xs = {w: x0, '': x0 + ww / 2, e: x0 + ww}, ys = {n: y0, '': y0 + hh / 2, s: y0 + hh};
@@ -1864,6 +1869,12 @@ svg.addEventListener('pointermove', e => {
   if (drag.kind === 'resize' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const [wx, wy] = S2W(...p).map(snapV), O = drag.o, d = drag.dir, MIN = 0.1, r2 = v => Math.round(v * 100) / 100, n = drag.n;
+    if (n.type === 'note') {
+      const [x0, y0] = W2S(n.x, n.y);
+      if (d.includes('e')) n.nw = Math.round(Math.max(90, p[0] - x0));
+      if (d.includes('s')) { const tmp = Object.assign({}, n, {nh: 0}); n.nh = Math.round(Math.max(noteLayout(tmp).h, p[1] - y0)); }
+      draw(); hint(`Notiz: ${n.nw || Math.round(noteLayout(n).w)} × ${Math.round(noteLayout(n).h)} px`); return;
+    }
     if (d === 'r') { const [rx, ry] = S2W(...p); n.r = Math.max(MIN, snapV(Math.hypot(rx - n.x, ry - n.y))); draw(); hint(`Gefahrenbereich: Radius ${nf(n.r, 2)} m`); return; }
     if (d.includes('w')) { const nx = Math.min(wx, O.x + O.w - MIN); n.x = r2(nx); n.w = r2(O.x + O.w - nx); }
     if (d.includes('e')) n.w = r2(Math.max(MIN, wx - O.x));
@@ -2001,7 +2012,7 @@ function renderProps() {
   if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Rechtsklick bzw. langes Drücken öffnet ein Kontextmenü mit den wichtigsten Eigenschaften. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
   if (sel.n) {
     const n = sc.nodes.find(x => x.id === sel.n); if (!n) { sel = null; return renderProps(); }
-    if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="6">${esc(n.name)}</textarea></div><p class="muted" style="margin:-4px 0 10px">Tipp: Doppelklick bzw. Doppeltipp auf die Notiz im Plan bearbeitet sie direkt.</p><button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); return; }
+    if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="6">${esc(n.name)}</textarea></div><p class="muted" style="margin:-4px 0 10px">Tipp: Doppelklick bzw. Doppeltipp auf die Notiz im Plan bearbeitet sie direkt. Die Größe lässt sich an den Ziehpunkten rechts und unten ändern.</p>${n.nw || n.nh ? '<button class="btn" id="pNoteSize" type="button" style="margin:0 0 10px">Größe automatisch</button> ' : ''}<button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); { const b = $('#pNoteSize'); if (b) b.onclick = () => { snap(); delete n.nw; delete n.nh; changed(); }; } return; }
     if (n.type === 'hazard') {
       P.innerHTML = `<h3>Gefahr</h3>
        <div class="field"><label for="pArt">Art der Gefahr</label><select id="pArt">${HAZ.map(h => `<option ${h === n.art ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
@@ -2581,7 +2592,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.60.0';
+const APP_VERSION = '1.61.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
