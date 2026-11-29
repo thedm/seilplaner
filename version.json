@@ -1,7 +1,14 @@
 {
-  "version": "1.62.0",
+  "version": "1.63.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.63.0",
+      "date": "2026-11-29",
+      "items": [
+        "Neue Vorlage im Ordner „Hubrettungsfahrzeuge“: „Drehleiter – Top-Rope-Sicherung mit Abfahrgerät“ (Rosenbauer-Drehleiter, Petzl Maestro S am Boden, Umlenkung über den Drehkranz, Umlenkrolle mit ASAP’SORBER 20 an der Leiterspitze)."
+      ]
+    },
     {
       "version": "1.62.0",
       "date": "2026-11-29",

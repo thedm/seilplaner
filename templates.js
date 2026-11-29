@@ -449,6 +449,25 @@
       S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
       S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
     ], 'Drehleiter als Hochpunkt über einem Schacht (Steigung 65°, 16 m ausgefahren). Festpunkt unter dem Korbboden (Magirus RC400: 400 kg), Festpunkt am untersten Leiterteil (4000 kg). Steigung, Länge und Lastöse in den Eigenschaften der Drehleiter einstellen. Zulässige Lasten nach Herstellerdatenblatt – maßgeblich sind Bedienungsanleitung und Lastdiagramm des Fahrzeugs. Werte sind Beispiele.'); },
+    'Drehleiter – Top-Rope-Sicherung mit Abfahrgerät': () => { const L = DL('dl', 0, 0, { model: 'rosenbauer', eye: 'tip650', ang: 57, len: 30, dir: 1, basket: false, name: 'Drehleiter Rosenbauer' }), tp = L[1], tn = L[2], r = v => Math.round(v * 100) / 100; return base('Drehleiter Top-Rope', L.concat([
+      N('d1', 'device', 5.99, 0.78, { name: 'Petzl Maestro S', model: 'maestroS', fixed: false, ratio: 20, mode: 'auto', mbs: 36, hasPulley: true }),
+      N('p1', 'pulley', r(tp.x - 0.06), r(tp.y - 0.19), { name: 'Umlenkrolle Leiterspitze', mbs: 30 }),
+      N('k1', 'karabiner', r(tn.x + 0.94), r(tn.y + 0.18), { name: 'Umlenkkarabiner Drehkranz', mbs: 22 }),
+      N('a1', 'anchor', 7.4, -0.2, { name: 'Anschlag Abfahrgerät' }),
+      N('b1', 'brake', 4.79, -0.42, { name: 'Bremshand' }),
+      N('l1', 'person', r(tp.x - 0.04), 7.98, { name: 'Retter', role: 'rescuer', mass: 100, nlo: [43, 26] }),
+      N('o1', 'obstacle', 11.4, 6.6, { name: 'Gebäude', art: 'Gebäude', w: 14.6, h: 6.4 }),
+      N('n1', 'note', 25, 20.4, { nw: 227, nh: 102, name: 'Top Rope Sicherung mit Abfahrgerät. Die Lasten werden so dargestellt, als sei der Retter bereits in das System gefallen.' }),
+      N('n2', 'note', 21.2, 28.2, { name: 'Bandfalldämpfer an der oberen Umlenkung lediglich zur Materialschonung der DLK' })
+    ]), [
+      S('s0', tn.id, 'k1', { kind: 'sling', name: 'Schlinge', mbs: 22 }),
+      S('s1', 'd1', 'k1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
+      S('s2', 'k1', 'p1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
+      S('s3', 'p1', 'l1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
+      S('s4', 'd1', 'a1', { kind: 'sling', name: 'Schlinge', mbs: 22 }),
+      S('s5', tp.id, 'p1', { kind: 'sling', name: 'Petzl ASAP’SORBER 20', mbs: 22, abs: 'asapsorber20' }),
+      S('s6', 'b1', 'd1', { name: 'Hauptseil', mbs: 30, dia: 11 })
+    ], 'Top-Rope-Sicherung eines Retters über die Leiterspitze einer Rosenbauer-Drehleiter; Abfahrgerät (Petzl Maestro S) am Boden, Umlenkung über den Festpunkt am Drehkranz. Lasten so dargestellt, als sei der Retter bereits ins System gefallen.', { phase: 'hold' }); },
     'Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)': () => { const L = DL('dl', 0, 0, { model: 'magirus', eye: 'top', ang: 55, len: 14, dir: 1, name: 'Drehleiter Magirus' }), tp = L[1], r = v => Math.round(v * 100) / 100; return base('Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)', L.concat([
       N('vp', 'ring', tp.x, r(tp.y - 0.3), { name: 'Riggingplatte Verbindungsmittel 6 m', lanyard: 'magVmt6' }),
       N('vk', 'karabiner', tp.x, r(tp.y - 6.3), { name: '2 Karabiner Verbindungsmittel 6 m', lanyard: 'magVmt6', twin: true }),
