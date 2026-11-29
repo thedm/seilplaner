@@ -1,7 +1,16 @@
 {
-  "version": "1.45.0",
+  "version": "1.46.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.46.0",
+      "date": "2026-11-29",
+      "items": [
+        "Kontextmenü im Planer: Rechtsklick (Maus) oder langes Drücken (Touch) auf ein Element oder Seil öffnet die wichtigsten Eigenschaften direkt am Element.",
+        "Je nach Element: Bezeichnung, Rolle und Masse, Modell, Betriebsart, Art und Farbe, Bruchlast, Aufbau (Hochpunkt/EGS), Steigung und Länge (Drehleiter/Teleskopmast), Verbindungsmittel-Länge sowie fest, schlaff, Abspannung, verankerte Füße und ausgefallen.",
+        "Schnellaktionen: Ausfall animieren, alle Eigenschaften öffnen, löschen. Änderungen lassen sich wie gewohnt rückgängig machen."
+      ]
+    },
     {
       "version": "1.45.0",
       "date": "2026-11-28",

@@ -64,6 +64,15 @@ main{min-height:0;position:relative}
 .pal.cat[aria-expanded=true]{border-color:var(--acc);background:var(--grid2)}
 .palSub{position:absolute;left:0;bottom:76px;display:none;flex-direction:column;gap:6px;max-height:calc(100% - 100px);overflow-y:auto;padding:6px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px #0003}
 .palSub.on{display:flex}
+.ctxMenu{position:fixed;z-index:40;width:270px;max-width:calc(100vw - 16px);max-height:72vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;padding:8px 10px 10px;font-size:14px}
+.ctxMenu h4{margin:2px 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctxMenu h4 small{font-weight:400;color:var(--mute)}
+.ctxMenu .cRow{margin:0 0 8px}.ctxMenu .cRow>label{display:block;font-size:12px;color:var(--mute);margin:0 0 2px}
+.ctxMenu input[type=text],.ctxMenu input[type=number],.ctxMenu select{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ctxMenu .cChk{display:flex;gap:8px;align-items:center;margin:0 0 6px;cursor:pointer}
+.ctxMenu .cBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.ctxMenu .cBtns button{flex:1 1 auto;font:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--grid2);color:var(--ink);cursor:pointer}
+.ctxMenu .cBtns button.dan{color:var(--bad)}
 .aiNote{margin:0 0 14px;padding:10px 12px;border:2px solid var(--warn);border-radius:10px;background:color-mix(in srgb,var(--warn) 14%,transparent);font-size:15px;line-height:1.4}
 .palSub .subT{flex:none;font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:0 2px 2px}
 .palSub .pal{min-width:84px}
@@ -287,6 +296,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select>
   <div class="palette" id="palette" aria-label="Geräte und Elemente nach Kategorien"></div>
   <div class="palSub" id="palSub" role="menu" aria-label="Elemente der Kategorie"></div>
+  <div class="ctxMenu" id="ctxMenu" role="dialog" aria-label="Schnelleigenschaften" hidden></div>
   <button id="infoTab" class="infoTab" aria-controls="panel" aria-expanded="false" title="Infoterminal: Ergebnis, Warnungen und Eigenschaften"><i></i><span>Info</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   <div id="animBlock" class="animBlock" hidden></div>
   <div id="animBar" class="animBar" hidden role="status"><div id="animTxt"></div><div class="animBtns"><button class="btn" id="animRe" title="Animation wiederholen">⟲ Wiederholen</button><button class="btn pri" id="animEnd" title="Animation beenden (Esc)">Beenden</button></div></div>
@@ -473,14 +483,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.45.0"></script>
-<script src="dlk.js?v=1.45.0"></script>
-<script src="solver.js?v=1.45.0"></script>
-<script src="sim.js?v=1.45.0"></script>
-<script src="templates.js?v=1.45.0"></script>
-<script src="devices.js?v=1.45.0"></script>
-<script src="qr.js?v=1.45.0"></script>
-<script src="share.js?v=1.45.0"></script>
+<script src="pod.js?v=1.46.0"></script>
+<script src="dlk.js?v=1.46.0"></script>
+<script src="solver.js?v=1.46.0"></script>
+<script src="sim.js?v=1.46.0"></script>
+<script src="templates.js?v=1.46.0"></script>
+<script src="devices.js?v=1.46.0"></script>
+<script src="qr.js?v=1.46.0"></script>
+<script src="share.js?v=1.46.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1234,6 +1244,81 @@ $('#connbar').addEventListener('click', e => {
 $('#tUndo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify(sc)); sc = JSON.parse(undo.pop()); sel = null; changed(); };
 $('#tRedo').onclick = () => { if (!redo.length) return; undo.push(JSON.stringify(sc)); sc = JSON.parse(redo.pop()); sel = null; changed(); };
 $('#tDel').onclick = delSel;
+/* ---------- Kontextmenü: wichtige Eigenschaften direkt am Element ändern ----------
+   Rechtsklick (Maus) oder langes Drücken (Touch) auf ein Element oder Seil. Das Menü spiegelt ausgewählte Felder
+   des Eigenschaftenbereichs; eine Änderung wird an das Originalfeld weitergegeben, damit alle Folgelogik (Modellwechsel,
+   Namensanpassung, Rückgängig) genau wie dort greift. */
+const CTX_FIELDS = ['pName', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pFail'];
+let ctx = null;
+function ctxClose() { ctx = null; const m = $('#ctxMenu'); m.hidden = true; m.innerHTML = ''; }
+function ctxOpen(target, cx, cy) {
+  if (anim || !target) return;
+  sel = target; setTool('select'); renderProps(); draw();
+  ctx = {target, cx, cy}; ctxRender();
+}
+function ctxRender() {
+  if (!ctx) return;
+  const t = ctx.target, obj = t.n ? sc.nodes.find(x => x.id === t.n) : sc.segments.find(x => x.id === t.s);
+  if (!obj) return ctxClose();
+  const P = $('#propSec'), m = $('#ctxMenu'), lab = id => { const l = P.querySelector(`label[for="${id}"]`); return l ? l.textContent.trim() : ''; };
+  const title = t.n ? (obj.name || label(obj)) : (obj.name || (obj.kind === 'sling' ? 'Schlinge' : 'Seil'));
+  const kindTxt = t.n ? (obj.type === 'ladder' ? (SRHT_DLK.par(obj).kind === 'tmb' ? 'Teleskopmast' : 'Drehleiter') : obj.type === 'pod' ? (obj.model === 'egs' ? 'EGS' : 'Hochpunkt') : (TYPES[obj.type] ? TYPES[obj.type].name : '')) : (obj.kind === 'sling' ? 'Schlinge' : 'Seil');
+  let h = `<h4><span>${esc(title)}</span><small>${esc(kindTxt)}</small></h4>`;
+  for (const id of CTX_FIELDS) {
+    const el = P.querySelector('#' + id); if (!el) continue;
+    if (el.type === 'checkbox') { const txt = (el.closest('label') ? el.closest('label').textContent : lab(id)).trim(); h += `<label class="cChk"><input type="checkbox" data-c="${id}" ${el.checked ? 'checked' : ''}> ${esc(txt)}</label>`; continue; }
+    if (el.tagName === 'TEXTAREA') continue;
+    let ctl;
+    if (el.tagName === 'SELECT') ctl = `<select data-c="${id}">${el.innerHTML}</select>`;
+    else ctl = `<input type="${el.type === 'number' ? 'number' : 'text'}" data-c="${id}" value="${esc(el.value)}" ${['min', 'max', 'step', 'placeholder'].map(a => el.getAttribute(a) != null ? `${a}="${esc(el.getAttribute(a))}"` : '').join(' ')}>`;
+    h += `<div class="cRow"><label>${esc(lab(id) || id)}</label>${ctl}</div>`;
+  }
+  const mech = t.s || MECH(obj);
+  h += `<div class="cBtns">${mech ? '<button type="button" data-a="anim">▶ Ausfall animieren</button>' : ''}<button type="button" data-a="props">Alle Eigenschaften</button><button type="button" class="dan" data-a="del">Löschen</button></div>`;
+  m.innerHTML = h; m.hidden = false;
+  m.querySelectorAll('select[data-c]').forEach(x => { const o = P.querySelector('#' + x.dataset.c); if (o) x.value = o.value; });
+  // Lage: am Zeiger, im Fenster gehalten
+  const W = innerWidth, H = innerHeight, r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(W - r.width - 8, ctx.cx + 6)) + 'px';
+  m.style.top = Math.max(8, Math.min(H - r.height - 8, ctx.cy + 6)) + 'px';
+}
+$('#ctxMenu').addEventListener('change', e => {
+  const c = e.target.dataset.c; if (!c || !ctx) return;
+  const o = $('#propSec').querySelector('#' + c); if (!o) return;
+  if (o.type === 'checkbox') o.checked = e.target.checked; else o.value = e.target.value;
+  o.dispatchEvent(new Event('change', {bubbles: true}));
+  if (o.tagName === 'INPUT' && o.type !== 'checkbox') o.dispatchEvent(new Event('input', {bubbles: true}));
+  // Element kann neu aufgebaut worden sein (z. B. Fahrzeugwechsel) – Menü aus dem neuen Eigenschaftenbereich erneuern
+  setTimeout(() => { if (ctx) { renderProps(); ctxRender(); } }, 0);
+});
+$('#ctxMenu').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'); if (!a || !ctx) return;
+  const t = ctx.target; ctxClose();
+  if (a.dataset.a === 'del') { sel = t; delSel(); }
+  else if (a.dataset.a === 'anim') { sel = t; startAnim(t); }
+  else if (a.dataset.a === 'props') { sel = t; renderProps(); $('#panel').classList.add('open'); $('#sheetHead').setAttribute('aria-expanded', 'true'); const ps = $('#propSec'); if (ps) setTimeout(() => ps.scrollIntoView({behavior: 'smooth', block: 'start'}), 50); }
+});
+document.addEventListener('pointerdown', e => { if (ctx && !e.target.closest('#ctxMenu')) ctxClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ctx) ctxClose(); });
+// Ziel unter dem Zeiger (Trage-/Drehleiter-Festpunkte gehören zum Hauptelement)
+function ctxTargetAt(el) {
+  const gn = el && el.closest('[data-n]'), gs = el && el.closest('[data-s]');
+  if (gn) { let n = sc.nodes.find(x => x.id === gn.dataset.n); if (n && (n.type === 'litterEnd' || n.type === 'ladderPt')) n = sc.nodes.find(x => x.id === n.parent) || n; return n ? {n: n.id} : null; }
+  if (gs) return sc.segments.some(x => x.id === gs.dataset.s) ? {s: gs.dataset.s} : null;
+  return null;
+}
+svg.addEventListener('contextmenu', e => { e.preventDefault(); const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target); /* Zeiger ist ggf. am SVG gefangen */ if (t) { drag = null; ctxOpen(t, e.clientX, e.clientY); } });
+// Langes Drücken (Touch): 550 ms ohne Bewegung
+let lpTimer = null, lpStart = null;
+svg.addEventListener('pointerdown', e => {
+  clearTimeout(lpTimer); lpTimer = null;
+  if (e.pointerType === 'mouse' || tool !== 'select') return;
+  const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target); if (!t) return;
+  lpStart = [e.clientX, e.clientY];
+  lpTimer = setTimeout(() => { lpTimer = null; if (ptrs.size > 1) return; drag = null; ctxOpen(t, lpStart[0], lpStart[1]); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} }, 550);
+});
+svg.addEventListener('pointermove', e => { if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart[0], e.clientY - lpStart[1]) > 8) { clearTimeout(lpTimer); lpTimer = null; } });
+['pointerup', 'pointercancel'].forEach(k => svg.addEventListener(k, () => { clearTimeout(lpTimer); lpTimer = null; }));
 /* ---------- Automatisch ins Gleichgewicht verschieben ---------- */
 // Bewegungssimulation mit starker Dämpfung: freie Elemente (Lasten, lose Geräte, Klemmen, Rollen) pendeln sich bei
 // gleichbleibenden Seillängen in die Ruhelage ein. Anschläge, Hochpunkte, feste Elemente, Bremshand und Zugmannschaft bleiben stehen.
@@ -1674,7 +1759,7 @@ function fld(id, lab, val, type = 'text', extra = '') { return `<div class="fiel
 function renderProps() {
   const P = $('#propSec');
   $('#panel').classList.toggle('hasSel', !!sel); renderRes();
-  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
+  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Rechtsklick bzw. langes Drücken öffnet ein Kontextmenü mit den wichtigsten Eigenschaften. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
   if (sel.n) {
     const n = sc.nodes.find(x => x.id === sel.n); if (!n) { sel = null; return renderProps(); }
     if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="4">${esc(n.name)}</textarea></div><button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); return; }
@@ -2224,7 +2309,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.46.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2390,7 +2475,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.45.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.46.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
