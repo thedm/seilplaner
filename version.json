@@ -1,7 +1,17 @@
 {
-  "version": "1.51.0",
+  "version": "1.52.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.52.0",
+      "date": "2026-11-29",
+      "items": [
+        "Bandfalldämpfer verbindet jetzt zwei Elemente wie eine Schlinge: im Menü „Geräte“ wählen, dann beide Elemente nacheinander antippen.",
+        "Die Verbindung erhält die Nennlänge des gewählten Modells (z. B. ASAP’SORBER AXESS 40 cm, Defuser S 18 cm); ein frei hängendes Ende hängt lotrecht darunter. Beim Verschieben eines Endes bleibt die Länge erhalten.",
+        "Eigenschaften: Modellwahl, Nennlänge und gezeichnete Länge, zulässige Last, Ausrichten auf Nennlänge; Warnungen bei Überlast oder abweichender Länge.",
+        "Bandfalldämpfer aus älteren Plänen (als Knoten) bleiben erhalten."
+      ]
+    },
     {
       "version": "1.51.0",
       "date": "2026-11-29",
