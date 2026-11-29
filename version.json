@@ -1,7 +1,17 @@
 {
-  "version": "1.46.0",
+  "version": "1.47.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.47.0",
+      "date": "2026-11-29",
+      "items": [
+        "Lastübernahme sichtbar: Wird bei einem Ausfall ein vorher unbelastetes Seil (z. B. das Sicherungsseil) belastet, zeigt der Planer das mit der Kraft an.",
+        "Ausfall-Animation: Ergebnis nennt die übernehmenden Seile mit kN; im Plan sind sie gelb markiert („übernimmt … kN“).",
+        "Einzelfehler-Prüfung und Bericht: Liste, welcher Ausfall welches Seil mit welcher Kraft belastet (gleiche Fälle zusammengefasst).",
+        "Bei manuell gesetztem „ausgefallen“: Hinweis direkt in den Meldungen mit Kraft und kg."
+      ]
+    },
     {
       "version": "1.46.0",
       "date": "2026-11-29",

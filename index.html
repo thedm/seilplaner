@@ -483,14 +483,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.46.0"></script>
-<script src="dlk.js?v=1.46.0"></script>
-<script src="solver.js?v=1.46.0"></script>
-<script src="sim.js?v=1.46.0"></script>
-<script src="templates.js?v=1.46.0"></script>
-<script src="devices.js?v=1.46.0"></script>
-<script src="qr.js?v=1.46.0"></script>
-<script src="share.js?v=1.46.0"></script>
+<script src="pod.js?v=1.47.0"></script>
+<script src="dlk.js?v=1.47.0"></script>
+<script src="solver.js?v=1.47.0"></script>
+<script src="sim.js?v=1.47.0"></script>
+<script src="templates.js?v=1.47.0"></script>
+<script src="devices.js?v=1.47.0"></script>
+<script src="qr.js?v=1.47.0"></script>
+<script src="share.js?v=1.47.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -994,6 +994,11 @@ function geoWarnings() {
     if (T > lim) out.push({lvl: 'err', seg: x.id, msg: `${nm}: ${nf(T / 1000)} kN über der max. Last von ${L.wllKg} kg (${nf(lim / 1000)} kN).`});
     else if (T > 0.9 * lim) out.push({lvl: 'warn', seg: x.id, msg: `${nm}: ${nf(T / 1000)} kN – über 90 % der max. Last von ${L.wllKg} kg.`});
   }
+  // Lastübernahme bei gesetztem Ausfall: vorher unbelastete Seile, die jetzt Last tragen
+  if (res && res.held && (sc.nodes.some(n => n.failed) || sc.segments.some(x => x.failed))) {
+    const clean = JSON.parse(JSON.stringify(sc)); clean.nodes.forEach(x => delete x.failed); clean.segments.forEach(x => delete x.failed);
+    try { for (const o of takeovers(solve(clean), res, sc)) out.push({lvl: 'warn', seg: o.id, msg: `Lastübernahme: ${o.name} war vorher unbelastet und trägt nach dem Ausfall ${nf(o.kN)} kN (≈ ${nf(o.kN * 1000 / (+sc.settings.g || 9.81), 0)} kg).`}); } catch (e) {}
+  }
   // EGS-Anschlagpunkte (Anschlagrahmen, Lastarm, Einspann-Ausleger): bis 3 kN
   if (res) for (const n of sc.nodes) { if (!(+n.egsWll > 0) || n.failed) continue; const F = res.nodeLoad.get(n.id) || 0, lim = +n.egsWll * 1000; if (F > lim) out.push({lvl: 'err', node: n.id, msg: `${label(n)}: ${nf(F / 1000)} kN über der zulässigen Last von ${nf(+n.egsWll, 0)} kN (EGS Bausatz 1).`}); else if (F > 0.9 * lim) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: ${nf(F / 1000)} kN – über 90 % der zulässigen Last von ${nf(+n.egsWll, 0)} kN.`}); }
   // Drehleiter: Kraft an den Lastösen gegen die zulässige Last, Steigung, Schrägzug an der Spitze
@@ -1176,9 +1181,24 @@ function renderSVG(v, w, h, opt = {}) {
   return o + labels;
 }
 let cursor = null;
+// Markierung der lastübernehmenden Seile nach der Ausfall-Animation
+function takeOverlay(tk) {
+  let o = '<g pointer-events="none">';
+  for (const t of tk) {
+    // längstes sichtbares Stück dieses Seils (gleicher Name) markieren
+    const len = q => { const a = sc.nodes.find(n => n.id === q.a), b = sc.nodes.find(n => n.id === q.b); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : -1; };
+    const x = sc.segments.filter(q => q.id === t.id || (q.name || '') === t.name && t.name).sort((p, q) => len(q) - len(p))[0]; if (!x) continue;
+    const a = sc.nodes.find(q => q.id === x.a), b = sc.nodes.find(q => q.id === x.b); if (!a || !b) continue;
+    const [ax, ay] = W2S(a.x, a.y), [bx, by] = W2S(b.x, b.y), mx = (ax + bx) / 2, my = (ay + by) / 2, txt = `übernimmt ${nf(t.kN)} kN`, w = txt.length * 7.2 + 26;
+    o += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}" stroke="var(--warn)" stroke-width="12" stroke-opacity=".35" stroke-linecap="round"/>`;
+    o += `<rect x="${(mx + 10).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="${w.toFixed(0)}" height="26" rx="13" fill="var(--warn)"/><text x="${(mx + 23).toFixed(1)}" y="${(my + 5).toFixed(1)}" font-size="14" font-weight="700" fill="#000">⚠ ${txt}</text>`;
+  }
+  return o + '</g>';
+}
 function draw() {
   const r = stage.getBoundingClientRect();
   svg.innerHTML = renderSVG(view, r.width, r.height, {live: true, cursor});
+  if (anim && anim.showTake && anim.take && anim.take.length) svg.insertAdjacentHTML('beforeend', takeOverlay(anim.take));
   // Maßstab
   const m = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05].find(k => k * view.s <= 170) || 0.05;
   $('#scale').innerHTML = `<svg width="${m * view.s + 4}" height="8" style="vertical-align:middle"><path d="M2 1v6M${m * view.s + 2} 1v6M2 4H${m * view.s + 2}" stroke="currentColor" stroke-width="1.5"/></svg> ${m >= 1 ? m + ' m' : Math.round(m * 100) + ' cm'}`;
@@ -1370,7 +1390,9 @@ function startAnim(which) {
   const names = [...failedN.map(n => label(n)), ...failedS.map(x => x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'))];
   const drop = Math.max(0, ...sim.drop.values()), moved = Math.max(0, ...sim.moved.values());
   anim.head = `<b>Ausfall: ${esc(names.join(', '))}</b>`;
-  anim.result = `<b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}<br><span class="muted">Qualitative Animation: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
+  const clean = JSON.parse(JSON.stringify(base)); clean.nodes.forEach(x => { delete x.failed; delete x.tipped; }); clean.segments.forEach(x => delete x.failed);
+  anim.take = post.held ? takeovers(solve(clean), post, base) : [];
+  anim.result = `<b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}${anim.take.length ? `<br><b>Lastübernahme:</b> ${anim.take.map(o => `${esc(o.name)} trägt jetzt <b>${nf(o.kN)} kN</b> (vorher unbelastet)`).join(' · ')}` : ''}<br><span class="muted">Qualitative Animation: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
   // Sichtbereich bleibt wie vorher gewählt
   playAnim();
 }
@@ -1379,7 +1401,7 @@ function playAnim() {
   const t0 = performance.now(), n = anim.sim.frames.length;
   // Ergebnis erst nach dem Ablauf zeigen
   res = anim.origRes; $('#animTxt').innerHTML = `${anim.head}<br><span class="muted">Animation läuft …</span>`; $('#animRe').disabled = true;
-  const done = () => { res = anim.post; animFrame(n - 1); $('#animTxt').innerHTML = `${anim.head}<br>${anim.result}`; $('#animRe').disabled = false; };
+  const done = () => { res = anim.post; anim.showTake = true; animFrame(n - 1); $('#animTxt').innerHTML = `${anim.head}<br>${anim.result}`; $('#animRe').disabled = false; };
   const step = t => { if (!anim) return; const k = Math.max(0, Math.min(n - 1, Math.floor((t - t0) / 1000 * anim.sim.fps))); animFrame(k); if (k < n - 1) anim.raf = requestAnimationFrame(step); else done(); };
   anim.raf = requestAnimationFrame(step);
 }
@@ -1716,7 +1738,7 @@ var renderRes = function () {
   const W_ = allWarn(), errs = W_.filter(w => w.lvl === 'err').length, wr = W_.filter(w => w.lvl === 'warn').length;
   const failed = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'))];
   const failBox = res.anyFail ? `<div class="kpi" style="grid-column:1/-1;border:2px solid ${res.held ? 'var(--ok)' : 'var(--bad)'}"><span>Ausfallsimulation · ${failed.length} ausgefallen: ${esc(failed.join(', '))}</span><b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'};font-size:22px;white-space:normal">${res.held ? 'Redundanz hält – Last wird gehalten' : 'Systemversagen – Last wird nicht gehalten'}</b><span style="white-space:normal">Statische Kräfte nach dem Ausfall; der Fangstoß beim Einfallen in die Sicherung ist nicht berechnet und kann ein Vielfaches betragen.</span><div class="btns" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bAnimAll"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:-3px"><path d="M8 5v14l11-7z"/></svg> Ablauf animieren</button><button class="btn" id="bFailReset">Alle Ausfälle zurücksetzen</button></div></div>` : '';
-  const spofBox = `<div class="kpi" style="grid-column:1/-1"><span>Einzelfehler-Prüfung</span>${spof ? `<b style="font-size:20px;white-space:normal;color:${spof.crit.length ? 'var(--bad)' : 'var(--ok)'}">${spof.crit.length ? spof.crit.length + ' von ' + spof.total + ' Bestandteilen kritisch' : 'Alle ' + spof.total + ' Bestandteile redundant'}</b>${spof.crit.length ? `<span style="white-space:normal">Ausfall führt zum Absturz: ${spof.crit.map(c => `<a href="#" data-sp="${esc(c.k + ':' + c.id)}">${esc(c.name)}</a>`).join(', ')}</span>` : ''}` : '<span style="white-space:normal">Prüft für jedes Seil, jede Schlinge und jedes Gerät, ob die Last bei dessen Ausfall gehalten wird. Ein Ausfall entfernt das Element samt seinen Verbindungen; Sicherungsstränge und Rücklaufsperren greifen.</span>'}<button class="btn" id="bSpof" style="margin-top:6px">${spof ? 'Erneut prüfen' : 'Einzelfehler prüfen'}</button></div>`;
+  const spofBox = `<div class="kpi" style="grid-column:1/-1"><span>Einzelfehler-Prüfung</span>${spof ? `<b style="font-size:20px;white-space:normal;color:${spof.crit.length ? 'var(--bad)' : 'var(--ok)'}">${spof.crit.length ? spof.crit.length + ' von ' + spof.total + ' Bestandteilen kritisch' : 'Alle ' + spof.total + ' Bestandteile redundant'}</b>${spof.crit.length ? `<span style="white-space:normal">Ausfall führt zum Absturz: ${spof.crit.map(c => `<a href="#" data-sp="${esc(c.k + ':' + c.id)}">${esc(c.name)}</a>`).join(', ')}</span>` : ''}` : '<span style="white-space:normal">Prüft für jedes Seil, jede Schlinge und jedes Gerät, ob die Last bei dessen Ausfall gehalten wird. Ein Ausfall entfernt das Element samt seinen Verbindungen; Sicherungsstränge und Rücklaufsperren greifen.</span>'}${spof && spof.take && spof.take.length ? `<span style="white-space:normal;margin-top:6px"><strong>Lastübernahme</strong> – vorher unbelastete Seile tragen nach dem Ausfall:<br>${takeGroups(spof.take).map(g => `Ausfall ${g.cs.map(c => `<a href="#" data-sp="${esc(c.k + ':' + c.id)}">${esc(c.name)}</a>`).join(', ')} → <strong style="color:var(--warn)">${esc(g.txt)}</strong>`).join('<br>')}</span>` : ''}<button class="btn" id="bSpof" style="margin-top:6px">${spof ? 'Erneut prüfen' : 'Einzelfehler prüfen'}</button></div>`;
   const badge = res.anyFail && !res.held ? '<span class="badge b-bad">Versagen</span>' : errs ? '<span class="badge b-bad">Fehler</span>' : (wr || (minSf && minSf.k !== 'ok')) ? '<span class="badge b-warn">Prüfen</span>' : sc.nodes.length ? '<span class="badge b-ok">Plausibel</span>' : '';
   $('#infoTab').dataset.st = (res.anyFail && !res.held) || errs ? 'bad' : (wr || (minSf && minSf.k !== 'ok')) ? 'warn' : 'ok';
   $('#infoTab').classList.toggle('sel', !!sel);
@@ -1735,18 +1757,35 @@ var renderRes = function () {
   $('#sheetSum').textContent = sc.nodes.length ? `${PHASE[phaseOf()]} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · ${res.haul ? 'Zug ' + kN(res.haul) : 'Last ' + kN(res.W)}${errs ? ' · Fehler' : ''}` : 'Ergebnis';
 };
 let spof = null;
+// Lastübernahme: Seile/Schlingen, die vor dem Ausfall (nahezu) unbelastet waren und danach Last tragen
+function takeovers(before, after, scn) {
+  const out = [];
+  for (const x of scn.segments) {
+    if (x.failed) continue;
+    const t0 = before.tension.get(x.id) || 0, t1 = after.tension.get(x.id) || 0;
+    if (t0 < 50 && t1 >= 200) out.push({id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'), kN: t1 / 1000, slack: !!x.slack});
+  }
+  // gleichnamige Seilstücke zusammenfassen (größte Kraft)
+  const m = new Map(); for (const o of out) { const p = m.get(o.name); if (!p || o.kN > p.kN) m.set(o.name, o); }
+  return [...m.values()].sort((a, b) => b.kN - a.kN);
+}
+// gleiche Übernahme bei verschiedenen Ausfällen zusammenfassen
+function takeGroups(list) { const m = new Map(); for (const o of list) { const k = takeTxt(o.tk); if (!m.has(k)) m.set(k, {txt: k, cs: [], max: Math.max(...o.tk.map(t => t.kN))}); const g = m.get(k); if (!g.cs.some(c => c.name === o.c.name)) g.cs.push(o.c); } return [...m.values()].sort((a, b) => b.max - a.max); }
+const takeTxt = tk => tk.map(o => `${o.name} ${nf(o.kN)} kN`).join(', ');
 function runSpofQuiet() { const r = renderRes; renderRes = () => {}; try { runSpof(); } finally { renderRes = r; } }
 function runSpof() {
   const base = JSON.parse(JSON.stringify(sc)); base.nodes.forEach(n => delete n.failed); base.segments.forEach(x => delete x.failed);
   const cands = [...base.nodes.filter(n => MECH(n) && !isMass(n.type)).map(n => ({k: 'n', id: n.id, name: label(n)})), ...base.segments.map(x => ({k: 's', id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil')}))];
-  const crit = [];
+  const crit = [], take = [], r0 = solve(base);
   for (const c of cands) {
     const t = JSON.parse(JSON.stringify(base));
     const tx = (c.k === 'n' ? t.nodes : t.segments).find(x => x.id === c.id); if (tx.twin) continue; // doppelt ausgeführt (Verbindungsmittel: zwei Stränge, zwei Karabiner)
     tx.failed = true;
-    if (!solve(t).held) crit.push(c);
+    const r1 = solve(t);
+    if (!r1.held) crit.push(c);
+    else { const tk = takeovers(r0, r1, t); if (tk.length) take.push({c, tk}); }
   }
-  spof = {total: cands.length, crit}; renderRes();
+  spof = {total: cands.length, crit, take}; renderRes();
 }
 $('#resSec').addEventListener('click', e => {
   if (e.target.id === 'bSpof') { runSpof(); return; }
@@ -2285,7 +2324,7 @@ function renderReport() {
    ${m.notes ? `<p style="white-space:pre-wrap">${esc(m.notes)}</p>` : ''}
    <div class="figure"><svg id="repSvg"></svg></div>
    ${W_.length ? `<h2 style="font-size:24px;margin-bottom:6px">Hinweise</h2><ul>${W_.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul>` : ''}
-   ${(() => { if (!sc.nodes.some(n => isMass(n.type))) return ''; runSpofQuiet(); const fl = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || 'Seil')]; return `<h2 style="font-size:24px;margin:14px 0 6px">Ausfallprüfung</h2>${fl.length ? `<p><b>Simuliert ausgefallen:</b> ${esc(fl.join(', '))} – <b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'}">${res.held ? 'Redundanz hält' : 'Systemversagen'}</b></p>` : ''}<p><b>Einzelfehler:</b> ${spof.crit.length ? `${spof.crit.length} von ${spof.total} Bestandteilen kritisch (Ausfall führt zum Absturz): ${esc(spof.crit.map(c => c.name).join(', '))}` : `alle ${spof.total} Bestandteile redundant abgesichert`}. <span class="muted">Statische Betrachtung ohne Fangstoß.</span></p>`; })()}
+   ${(() => { if (!sc.nodes.some(n => isMass(n.type))) return ''; runSpofQuiet(); const fl = [...sc.nodes.filter(n => n.failed && MECH(n)).map(n => label(n)), ...sc.segments.filter(x => x.failed).map(x => x.name || 'Seil')]; return `<h2 style="font-size:24px;margin:14px 0 6px">Ausfallprüfung</h2>${fl.length ? `<p><b>Simuliert ausgefallen:</b> ${esc(fl.join(', '))} – <b style="color:${res.held ? 'var(--ok)' : 'var(--bad)'}">${res.held ? 'Redundanz hält' : 'Systemversagen'}</b></p>` : ''}<p><b>Einzelfehler:</b> ${spof.crit.length ? `${spof.crit.length} von ${spof.total} Bestandteilen kritisch (Ausfall führt zum Absturz): ${esc(spof.crit.map(c => c.name).join(', '))}` : `alle ${spof.total} Bestandteile redundant abgesichert`}. <span class="muted">Statische Betrachtung ohne Fangstoß.</span></p>${spof.take && spof.take.length ? `<p><b>Lastübernahme bei Ausfall</b> (vorher unbelastet → danach belastet):</p><ul>${takeGroups(spof.take).map(g => `<li>Ausfall ${esc(g.cs.map(c => c.name).join(', '))} → ${esc(g.txt)}</li>`).join('')}</ul>` : ''}`; })()}
    <h2 style="font-size:24px;margin:14px 0 6px">Seile</h2>
    <table class="stack"><thead><tr><th>Seil</th><th>Ø</th><th>Abschnitte</th><th>Länge (Zeichnung)</th><th>Max. Kraft</th></tr></thead><tbody>${ropeRuns().map(r => `<tr><td><span style="display:inline-flex;gap:8px;align-items:center">${ropeSwatch(r.color, r.first.pat, r.slack, false, r.first.color2)}${esc(r.name)}</span></td><td class="n">${r.dias.map(d => nf(d, 1)).join(' / ')} mm</td><td class="n">${r.n}</td><td class="n">${nf(r.len, 1)} m</td><td class="n">${r.slack ? 'unbelastet' : kN(r.maxT)}</td></tr>`).join('')}</tbody></table>
    <h2 style="font-size:24px;margin:14px 0 6px">Seilabschnitte und Schlingen</h2>
@@ -2309,7 +2348,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.46.0';
+const APP_VERSION = '1.47.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2475,7 +2514,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.46.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.47.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
