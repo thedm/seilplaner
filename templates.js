@@ -3,10 +3,33 @@
   'use strict';
   const N = (id, type, x, y, o = {}) => Object.assign({ id, type, x, y }, o);
   const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, (o.kind || 'rope') === 'rope' ? { dia: 11 } : {}, o);
+  // Anschlagpunkt-Symbole sinnvoll ausrichten: auf/unter/neben einem Hindernis an dessen Fläche, sonst entgegen der Zugrichtung
+  // (Seil zieht nach unten → Decke, nach rechts → Wand links, nach links → Wand rechts, nach oben → Boden)
+  const orientAnchors = (nodes, segments) => {
+    const obs = nodes.filter(n => n.type === 'obstacle');
+    for (const a of nodes) {
+      if (a.type !== 'anchor' || a.rot != null) continue;
+      let rot = null;
+      for (const o of obs) {
+        const x0 = o.x, x1 = o.x + (o.w || 0), top = o.y, bot = o.y - (o.h || 0), inX = a.x >= x0 - 0.3 && a.x <= x1 + 0.3, inY = a.y <= top + 0.3 && a.y >= bot - 0.3;
+        if (inX && Math.abs(a.y - top) < 0.6) rot = 0; else if (inX && Math.abs(a.y - bot) < 0.6) rot = 180;
+        else if (inY && Math.abs(a.x - x0) < 0.6) rot = 270; else if (inY && Math.abs(a.x - x1) < 0.6) rot = 90;
+        if (rot != null) break;
+      }
+      if (rot == null) {
+        let dx = 0, dy = 0;
+        for (const sg of segments) { if (sg.a !== a.id && sg.b !== a.id) continue; const nb = nodes.find(n => n.id === (sg.a === a.id ? sg.b : sg.a)); if (!nb) continue; const l = Math.hypot(nb.x - a.x, nb.y - a.y); if (l > 1e-6) { dx += (nb.x - a.x) / l; dy += (nb.y - a.y) / l; } }
+        if (Math.hypot(dx, dy) < 1e-6) continue;
+        rot = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 180 : 0) : (dx > 0 ? 90 : 270);
+      }
+      if (rot) a.rot = rot;
+    }
+    return nodes;
+  };
   const base = (title, nodes, segments, notes = '', o = {}) => ({
     meta: { title, kind: 'Übung', date: '', place: '', lead: '', notes },
     settings: { g: 9.81, factor: 1, sf: 10, grid: 0.2, gridV: 2, phase: o.phase || 'lower' },
-    nodes, segments
+    nodes: orientAnchors(nodes, segments), segments
   });
   const AG = 'Taktische Grundvariante nach AGBF-Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Aufl. 2019), Anhang 2 – schematische Darstellung, Werte sind Beispiele. ';
   const POD = (typeof self !== 'undefined' && self.SRHT_POD) || (typeof window !== 'undefined' && window.SRHT_POD) || (typeof require === 'function' ? require('./pod.js') : null);
@@ -189,7 +212,7 @@
       S('s11', 'd2', 'b2', { name: 'Sicherungsseil (eingeholt)', color: 'b', slack: true })
     ], AG + 'Wie Variante 1, ergänzt um einen Flaschenzug (hier 3:1) zum Aufziehen. Rücklaufsperre immer einsetzen, Rollen an der Kante. Kräfte: mind. 3 Retter, bei Retter + Patient mind. 4.', { phase: 'raise' }),
     'AGBF 4 · Vertikaler Vorstieg (2019)': () => base('AGBF 4 – Vertikaler und horizontaler Vorstieg (2019)', [
-      N('a', 'anchor', 1.624, 0.476, { name: 'Standplatz (Sicherungspunkt)' }),
+      N('a', 'anchor', 1.624, 0.476, { name: 'Standplatz (Sicherungspunkt)', rot: 90 }),
       N('d', 'device', 1.2, 0.9, { name: 'HMS-Sicherung (Halbmastwurf)', mode: 'locked' }),
       N('b', 'brake', 2.4, 0.6, { name: 'Bremshand Sichernder' }),
       N('k1', 'karabiner', -0.9, 3, { name: 'Zwischensicherung 1', fixed: true }),

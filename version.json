@@ -1,7 +1,14 @@
 {
-  "version": "1.49.0",
+  "version": "1.49.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.49.1",
+      "date": "2026-11-29",
+      "items": [
+        "Alle Vorlagen: Anschlagpunkt-Symbole sinnvoll ausgerichtet – auf dem Boden (z. B. Erdanker), an der Decke (hängende Lasten, Seilzugang), an der Wand links/rechts (Seil zieht seitlich, z. B. Seilbahn, Ablassen über Kante)."
+      ]
+    },
     {
       "version": "1.49.0",
       "date": "2026-11-29",
