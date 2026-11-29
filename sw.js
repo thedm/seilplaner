@@ -1,5 +1,5 @@
 /* Seilplaner – Offline-Cache */
-const CACHE = 'srht-1.55.0';
+const CACHE = 'srht-1.56.0';
 const CORE = ['./', './index.html', './pod.js', './dlk.js', './solver.js', './sim.js', './templates.js', './devices.js', './qr.js', './share.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -488,14 +488,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.55.0"></script>
-<script src="dlk.js?v=1.55.0"></script>
-<script src="solver.js?v=1.55.0"></script>
-<script src="sim.js?v=1.55.0"></script>
-<script src="templates.js?v=1.55.0"></script>
-<script src="devices.js?v=1.55.0"></script>
-<script src="qr.js?v=1.55.0"></script>
-<script src="share.js?v=1.55.0"></script>
+<script src="pod.js?v=1.56.0"></script>
+<script src="dlk.js?v=1.56.0"></script>
+<script src="solver.js?v=1.56.0"></script>
+<script src="sim.js?v=1.56.0"></script>
+<script src="templates.js?v=1.56.0"></script>
+<script src="devices.js?v=1.56.0"></script>
+<script src="qr.js?v=1.56.0"></script>
+<script src="share.js?v=1.56.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1252,7 +1252,12 @@ function renderSVG(v, w, h, opt = {}) {
 // Ziehpunkte zum Ändern der Hindernisgröße (Kanten und Ecken) – nur am ausgewählten Hindernis
 const RH_CUR = {n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize'};
 function obsHandles(P, v, SEL) {
-  const n = SEL && SEL.n && tool === 'select' && sc.nodes.find(x => x.id === SEL.n); if (!n || n.type !== 'obstacle') return '';
+  const n = SEL && SEL.n && tool === 'select' && sc.nodes.find(x => x.id === SEL.n); if (!n) return '';
+  if (n.type === 'hazard') { // Gefahrenbereich: Radius an vier Ziehpunkten auf dem Kreis
+    const [cx, cy] = P(n.x, n.y), rp = Math.max((+n.r || 0) * v.s, 30);
+    return [[1, 0, 'ew'], [-1, 0, 'ew'], [0, 1, 'ns'], [0, -1, 'ns']].map(([dx, dy, c]) => `<g data-rh="${esc(n.id)}:r" style="cursor:${c}-resize"><circle cx="${(cx + dx * rp).toFixed(1)}" cy="${(cy + dy * rp).toFixed(1)}" r="16" fill="transparent"/><circle cx="${(cx + dx * rp).toFixed(1)}" cy="${(cy + dy * rp).toFixed(1)}" r="6" fill="var(--bg)" stroke="var(--bad)" stroke-width="2.5"/></g>`).join('') + (+n.r > 0 ? '' : `<circle cx="${cx}" cy="${cy}" r="${rp}" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="3 5" pointer-events="none"/>`);
+  }
+  if (n.type !== 'obstacle') return '';
   const [x0, y0] = P(n.x, n.y), ww = Math.max((+n.w || 0) * v.s, 6), hh = Math.max((+n.h || 0) * v.s, 6), xs = {w: x0, '': x0 + ww / 2, e: x0 + ww}, ys = {n: y0, '': y0 + hh / 2, s: y0 + hh};
   let o = '';
   for (const yk of ['n', '', 's']) for (const xk of ['w', '', 'e']) {
@@ -1808,6 +1813,7 @@ svg.addEventListener('pointermove', e => {
   if (drag.kind === 'resize' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const [wx, wy] = S2W(...p).map(snapV), O = drag.o, d = drag.dir, MIN = 0.1, r2 = v => Math.round(v * 100) / 100, n = drag.n;
+    if (d === 'r') { const [rx, ry] = S2W(...p); n.r = Math.max(MIN, snapV(Math.hypot(rx - n.x, ry - n.y))); draw(); hint(`Gefahrenbereich: Radius ${nf(n.r, 2)} m`); return; }
     if (d.includes('w')) { const nx = Math.min(wx, O.x + O.w - MIN); n.x = r2(nx); n.w = r2(O.x + O.w - nx); }
     if (d.includes('e')) n.w = r2(Math.max(MIN, wx - O.x));
     if (d.includes('n')) { const bot = O.y - O.h, ny = Math.max(wy, bot + MIN); n.y = r2(ny); n.h = r2(ny - bot); }
@@ -2524,7 +2530,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.55.0';
+const APP_VERSION = '1.56.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

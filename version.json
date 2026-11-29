@@ -1,7 +1,14 @@
 {
-  "version": "1.55.0",
+  "version": "1.56.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.56.0",
+      "date": "2026-11-29",
+      "items": [
+        "Gefahrenbereich direkt im Plan anpassen: Gefahr antippen und einen der vier Ziehpunkte auf dem Kreis ziehen – der Radius wird beim Ziehen angezeigt. Bei Radius 0 erscheint ein gestrichelter Hilfskreis zum Aufziehen."
+      ]
+    },
     {
       "version": "1.55.0",
       "date": "2026-11-29",
