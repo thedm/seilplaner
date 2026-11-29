@@ -1,7 +1,15 @@
 {
-  "version": "1.52.0",
+  "version": "1.53.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.53.0",
+      "date": "2026-11-29",
+      "items": [
+        "Neue Karabinergruppe „Großöffnung (Handballen)“: Skylotec FS 92 (Stahl, 85 mm, 23 kN), FS 90 ALU (60 mm) und FS 110 (108 mm) sowie Petzl MGO OPEN 60 (63 mm) und MGO OPEN 110 (110 mm, je 23 kN auch bei offenem Schnapper).",
+        "Diese Karabiner sind richtungsgebunden – nur die Längsachse ist wählbar."
+      ]
+    },
     {
       "version": "1.52.0",
       "date": "2026-11-29",
