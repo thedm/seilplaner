@@ -1,7 +1,14 @@
 {
-  "version": "1.47.2",
+  "version": "1.47.3",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.47.3",
+      "date": "2026-11-29",
+      "items": [
+        "Während einer Ausfallsimulation (gesetzter Ausfall oder Animation) wird nichts mehr abgeblendet – alle Geräte und Seile behalten ihre Originalfarbe, auch wenn ein Seil ausgewählt ist."
+      ]
+    },
     {
       "version": "1.47.2",
       "date": "2026-11-29",
