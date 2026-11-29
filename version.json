@@ -1,7 +1,14 @@
 {
-  "version": "1.50.1",
+  "version": "1.50.2",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.50.2",
+      "date": "2026-11-29",
+      "items": [
+        "Projekt vollständig umbenannt: GitHub-Repository thedm/seilplaner, neue Adresse https://thedm.github.io/seilplaner/ (die alte Adresse wird nicht weitergeleitet)."
+      ]
+    },
     {
       "version": "1.50.1",
       "date": "2026-11-29",

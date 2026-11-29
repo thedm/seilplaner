@@ -1,6 +1,6 @@
 # Seilplaner – PWA
 
-**App öffnen:** https://thedm.github.io/srht_seilplaner/
+**App öffnen:** https://thedm.github.io/seilplaner/
 
 Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (SRHT).
 
