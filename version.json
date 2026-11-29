@@ -1,7 +1,16 @@
 {
-  "version": "1.59.1",
+  "version": "1.60.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.60.0",
+      "date": "2026-11-29",
+      "items": [
+        "Notizen im Plan zeigen den vollständigen Text (bisher nach 160 Zeichen abgeschnitten); Zeilenumbrüche bleiben erhalten, das Notizfeld wächst mit.",
+        "Notiz per Doppelklick bzw. Doppeltipp direkt in der Zeichenfläche bearbeiten – Strg/⌘+Enter oder Klick daneben übernimmt, Esc bricht ab.",
+        "„Ansicht einpassen“ berücksichtigt die Größe der Notizen."
+      ]
+    },
     {
       "version": "1.59.1",
       "date": "2026-11-29",
