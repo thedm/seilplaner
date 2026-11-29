@@ -1,7 +1,14 @@
 {
-  "version": "1.48.0",
+  "version": "1.49.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.49.0",
+      "date": "2026-11-29",
+      "items": [
+        "Anschlagpunkt-Symbol in 90°-Schritten drehbar (Boden, Wand links, Decke, Wand rechts) – in den Eigenschaften unter „Ausrichtung des Symbols“ oder im Kontextmenü mit „↻ 90° drehen“."
+      ]
+    },
     {
       "version": "1.48.0",
       "date": "2026-11-29",

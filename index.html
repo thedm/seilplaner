@@ -483,14 +483,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.48.0"></script>
-<script src="dlk.js?v=1.48.0"></script>
-<script src="solver.js?v=1.48.0"></script>
-<script src="sim.js?v=1.48.0"></script>
-<script src="templates.js?v=1.48.0"></script>
-<script src="devices.js?v=1.48.0"></script>
-<script src="qr.js?v=1.48.0"></script>
-<script src="share.js?v=1.48.0"></script>
+<script src="pod.js?v=1.49.0"></script>
+<script src="dlk.js?v=1.49.0"></script>
+<script src="solver.js?v=1.49.0"></script>
+<script src="sim.js?v=1.49.0"></script>
+<script src="templates.js?v=1.49.0"></script>
+<script src="devices.js?v=1.49.0"></script>
+<script src="qr.js?v=1.49.0"></script>
+<script src="share.js?v=1.49.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -533,6 +533,7 @@ function ropeSwatch(color, pat, slack, sling, color2) {
 const COLNAME = {a: 'Hauptseil', b: 'Sicherungsseil', c: 'Seil', d: 'Seil', e: 'Seil', f: 'Seil', g: 'Seil', h: 'Seil'};
 const PAL = ['anchor', 'pulley', 'karabiner', 'grab', 'knot', 'arrester', 'absorber', 'device', 'ring', 'lanyard', 'pod', 'egs', 'ladder', 'tmb', 'load', 'person', 'haul', 'brake', 'end', 'obstacle', 'hazard', 'note'];
 const SPLIT = new Set(['arrester', 'grab', 'pulley', 'karabiner', 'device', 'ring', 'pod', 'knot', 'absorber']); // lassen sich auf ein vorhandenes Seil setzen
+const ANCHOR_ROT = [[0, 'Boden – Befestigung unten (0°)'], [90, 'Wand links – Befestigung links (90°)'], [180, 'Decke – Befestigung oben (180°)'], [270, 'Wand rechts – Befestigung rechts (270°)']];
 const ROLES = {rescuer: ['Retter', 100], patient: ['Patient in Trage', 100], both: ['Retter mit Patient', 200], walker: ['Patient (gehfähig, Gurt)', 90], heavy: ['Schwerlasttrage', 350]};
 const HAZ = ['Absturzkante', 'Scharfe Kante', 'Steinschlag', 'Stromleitung / Elektrik', 'Wasser / Strömung', 'Feuer / Hitze', 'Instabiler Untergrund', 'Gefahrstoff / Atemgift', 'Verkehr / Maschinen', 'Sonstige Gefahr'];
 const OBS = ['Gebäude', 'Mauer / Wand', 'Fels / Gelände', 'Baum', 'Mast / Gerüst', 'Fahrzeug / Maschine', 'Schacht / Behälter', 'Sonstiges'];
@@ -730,7 +731,8 @@ function fitView(v, w, h, nodes, opt = {}) {
 /* ---------- Symbole ---------- */
 function sym(t, n) {
   switch (t) {
-    case 'anchor': return `<path d="M0 0 L-11 15 H11 Z" fill="var(--ink)"/><path d="M-15 15H15" stroke="var(--ink)" stroke-width="2.5"/>${[-12, -6, 0, 6, 12].map(x => `<path d="M${x} 16 l-5 6" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}`;
+    case 'anchor': { const g = `<path d="M0 0 L-11 15 H11 Z" fill="var(--ink)"/><path d="M-15 15H15" stroke="var(--ink)" stroke-width="2.5"/>${[-12, -6, 0, 6, 12].map(x => `<path d="M${x} 16 l-5 6" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}`;
+      const rot = n && +n.rot ? ((+n.rot % 360) + 360) % 360 : 0; return rot ? `<g transform="rotate(${rot})">${g}</g>` : g; } // Ausrichtung in 90°-Schritten (Boden, Wand, Decke)
     case 'pulley': { const PM = n && n.model && PULLEYS.find(p => p.id === n.model); if (PM && PM.swivel) return `<circle cy="-15" r="3.4" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M0 -11.5v3" stroke="var(--ink)" stroke-width="2.4"/>` + (PM.double ? `<rect x="-15" y="-9" width="30" height="19" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><circle cx="-6.5" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="6.5" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="-6.5" r="1.6" fill="var(--ink)"/><circle cx="6.5" r="1.6" fill="var(--ink)"/>` : `<circle r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.8"/><circle r="5.5" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle r="2.2" fill="var(--ink)"/>`); } return n && n.model === 'kootenay' ? `<path d="M-12 -4a12 12 0 0 1 24 0v8a12 12 0 0 1-24 0z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/><circle r="7.5" fill="none" stroke="var(--ink)" stroke-width="2.2"/><circle r="2.6" fill="var(--ink)"/><circle cx="-7" cy="-11" r="1.8" fill="var(--ink)"/><circle cx="7" cy="-11" r="1.8" fill="var(--ink)"/>` : `<circle r="11" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle r="3.2" fill="var(--ink)"/>`;
     case 'karabiner': return karaSym(n);
     case 'grab': if (n && n.model && (CLAMPS.find(c => c.id === n.model) || {}).prusik) return `<ellipse rx="8" ry="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><path d="M-8 -6h16M-8 -1h16M-8 4h16${(n.wraps || 3) >= 4 ? 'M-8 9h16' : ''}" stroke="var(--ink)" stroke-width="2"/><path d="M0 12v6" stroke="var(--ink)" stroke-width="2.2"/>`;
@@ -1290,7 +1292,7 @@ $('#tDel').onclick = delSel;
    Rechtsklick (Maus) oder langes Drücken (Touch) auf ein Element oder Seil. Das Menü spiegelt ausgewählte Felder
    des Eigenschaftenbereichs; eine Änderung wird an das Originalfeld weitergegeben, damit alle Folgelogik (Modellwechsel,
    Namensanpassung, Rückgängig) genau wie dort greift. */
-const CTX_FIELDS = ['pName', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pFail'];
+const CTX_FIELDS = ['pName', 'pRot', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pFail'];
 let ctx = null;
 function ctxClose() { ctx = null; const m = $('#ctxMenu'); m.hidden = true; m.innerHTML = ''; }
 function ctxOpen(target, cx, cy) {
@@ -1316,7 +1318,7 @@ function ctxRender() {
     h += `<div class="cRow"><label>${esc(lab(id) || id)}</label>${ctl}</div>`;
   }
   const mech = t.s || MECH(obj);
-  h += `<div class="cBtns">${mech ? '<button type="button" data-a="anim">▶ Ausfall animieren</button>' : ''}<button type="button" data-a="props">Alle Eigenschaften</button><button type="button" class="dan" data-a="del">Löschen</button></div>`;
+  h += `<div class="cBtns">${t.n && obj.type === 'anchor' ? '<button type="button" data-a="rot">↻ 90° drehen</button>' : ''}${mech ? '<button type="button" data-a="anim">▶ Ausfall animieren</button>' : ''}<button type="button" data-a="props">Alle Eigenschaften</button><button type="button" class="dan" data-a="del">Löschen</button></div>`;
   m.innerHTML = h; m.hidden = false;
   m.querySelectorAll('select[data-c]').forEach(x => { const o = P.querySelector('#' + x.dataset.c); if (o) x.value = o.value; });
   // Lage: am Zeiger, im Fenster gehalten
@@ -1335,6 +1337,7 @@ $('#ctxMenu').addEventListener('change', e => {
 });
 $('#ctxMenu').addEventListener('click', e => {
   const a = e.target.closest('[data-a]'); if (!a || !ctx) return;
+  if (a.dataset.a === 'rot') { const n = sc.nodes.find(x => x.id === ctx.target.n); if (n) { snap(); const r = ((+n.rot || 0) + 90) % 360; if (r) n.rot = r; else delete n.rot; changed(); renderProps(); ctxRender(); } return; }
   const t = ctx.target; ctxClose();
   if (a.dataset.a === 'del') { sel = t; delSel(); }
   else if (a.dataset.a === 'anim') { sel = t; startAnim(t); }
@@ -1851,6 +1854,7 @@ function renderProps() {
      ${fld('pName', 'Bezeichnung', n.name)}
      <div class="row2"><div class="field"><label for="pType">Typ</label><select id="pType">${PAL.filter(t => !NONMECH.has(t) && TYPES[t]).map(t => `<option value="${t}" ${t === n.type ? 'selected' : ''}>${TYPES[t].name}</option>`).join('')}</select></div>
      ${isMass(n.type) ? fld('pMass', 'Masse (kg, inkl. Ausrüstung)', n.mass, 'number', 'min="0"') : n.type === 'pod' ? '' : fld('pMbs', 'Bruchlast MBS (kN)', n.mbs, 'number', 'min="0" placeholder="Herstellerangabe"')}</div>
+     ${n.type === 'anchor' ? `<div class="field"><label for="pRot">Ausrichtung des Symbols</label><select id="pRot">${ANCHOR_ROT.map(([v, t]) => `<option value="${v}" ${(+n.rot || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>${n.role === 'heavy' ? litterProps(n) : ''}` : ''}
      ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : n.type === 'ring' ? plateProps(n) : n.type === 'absorber' ? absProps(n) : n.type === 'pulley' ? pulleyProps(n) : n.type === 'pod' ? podProps(n) : n.type === 'knot' ? knotProps(n) : ''}
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${n.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
@@ -2233,6 +2237,7 @@ function bindProps(o) {
   on('pDir', 'change', e => podSet({dir: +e.target.value}));
   on('pFoot', 'change', e => podSet({foot: e.target.value}));
   on('pHobble', 'change', e => podSet({hobble: e.target.checked}));
+  on('pRot', 'change', e => set('rot', +e.target.value || '', true));
   on('pFootFix', 'change', e => podSet({footFix: e.target.checked}));
   on('pSideG', 'change', e => podSet({sideGuys: e.target.checked}));
   on('pFshow', 'change', e => set('fshow', e.target.value, false));
@@ -2382,7 +2387,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.48.0';
+const APP_VERSION = '1.49.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2548,7 +2553,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.48.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.49.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
