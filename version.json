@@ -1,7 +1,14 @@
 {
-  "version": "1.47.0",
+  "version": "1.47.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.47.1",
+      "date": "2026-11-29",
+      "items": [
+        "Ein schlaff mitlaufendes Seil (z. B. Sicherungsseil), das nach einem Ausfall Last übernimmt, wird jetzt durchgezogen als belastetes Seil mit Kraftangabe gezeichnet statt gestrichelt."
+      ]
+    },
     {
       "version": "1.47.0",
       "date": "2026-11-29",
