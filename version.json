@@ -1,7 +1,15 @@
 {
-  "version": "1.47.3",
+  "version": "1.48.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.48.0",
+      "date": "2026-11-29",
+      "items": [
+        "Bandfalldämpfer als eigenes Element (Palette „Geräte“, Gerätedatenbank, auch direkt auf ein Seil oder eine Schlinge setzbar): Petzl ASAP’SORBER 20/40/AXESS, Edelrid Defuser S/L/Rescue.",
+        "Angaben zu Länge, Gewicht, Bruchlast, zulässiger Last (Einzelperson / Rettung) und passendem Auffanggerät; Prüfung der Last und Hinweis auf nicht berechneten Fangstoß und Sturzraum."
+      ]
+    },
     {
       "version": "1.47.3",
       "date": "2026-11-29",

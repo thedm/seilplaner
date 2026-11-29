@@ -20,6 +20,7 @@
     pod:       { name: 'Hochpunkt (Multipod)', fixed: true, mbs: null },
     knot:      { name: 'Knoten', fixed: false, mbs: null },
     litterEnd: { name: 'Anschlagpunkt Trage', fixed: false, mbs: null },
+    absorber:  { name: 'Bandfalldämpfer', fixed: false, mbs: null },
     ladder:    { name: 'Drehleiter',    fixed: false, mbs: null },
     ladderPt:  { name: 'Festpunkt Drehleiter', fixed: true, mbs: null },
     note:      { name: 'Notiz',         fixed: false, mbs: null },
