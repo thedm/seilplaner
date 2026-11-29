@@ -1,7 +1,14 @@
 {
-  "version": "1.49.1",
+  "version": "1.50.0",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.50.0",
+      "date": "2026-11-29",
+      "items": [
+        "Neue Einstellung „Allgemeine Größe“ (Knopf „AA“ oben): 80 bis 200 % – vergrößert Schrift, Knöpfe, Symbole und Menüs, z. B. für interaktive Whiteboards und Beamer. Wird auf dem Gerät gespeichert; Antippen, Ziehen und Setzen bleiben punktgenau."
+      ]
+    },
     {
       "version": "1.49.1",
       "date": "2026-11-29",
