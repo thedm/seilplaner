@@ -1,7 +1,14 @@
 {
-  "version": "1.56.0",
+  "version": "1.57.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.57.0",
+      "date": "2026-11-29",
+      "items": [
+        "Werkzeughinweise und die Auswahl beim Verbinden (Seil/Schlinge, Farbe) erscheinen jetzt als Popup oben in der Zeichenfläche und verschieben den Plan nicht mehr. Hinweis antippen schließt ihn."
+      ]
+    },
     {
       "version": "1.56.0",
       "date": "2026-11-29",

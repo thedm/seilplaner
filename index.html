@@ -47,8 +47,8 @@ main{min-height:0;position:relative}
 .view.on{display:block}
 .scrollv{overflow-y:auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 48px}
 /* Plan */
-#v-plan.on{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto auto minmax(0,1fr)}
-#stage{grid-column:1;grid-row:3}#panel{grid-column:2;grid-row:1/4}
+#v-plan.on{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:minmax(0,1fr)}
+#stage{grid-column:1;grid-row:1}#panel{grid-column:2;grid-row:1}
 #stage{position:relative;overflow:hidden;touch-action:none;background:var(--bg)}
 #svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
 .tools{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -78,12 +78,16 @@ main{min-height:0;position:relative}
 .aiNote{margin:0 0 14px;padding:10px 12px;border:2px solid var(--warn);border-radius:10px;background:color-mix(in srgb,var(--warn) 14%,transparent);font-size:15px;line-height:1.4}
 .palSub .subT{flex:none;font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:0 2px 2px}
 .palSub .pal{min-width:84px}
-.connbar{grid-column:1;grid-row:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+/* Hinweise und Verbindungsoptionen als Popup in der Zeichenfläche – verschieben den Plan nicht */
+.stagePop{position:absolute;left:70px;right:230px;top:10px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.stagePop>*{pointer-events:auto;max-width:100%}
+.connbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0003}
+.connbar[hidden]{display:none}
 .connbar .chip{min-height:40px;box-shadow:none}
 .chip{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px #0002}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chip i{width:18px;height:4px;border-radius:2px;display:inline-block}
-#hint{grid-column:1;grid-row:1;background:var(--ink);color:var(--bg);padding:8px 14px;font-size:14px;font-weight:600;display:none;text-align:center;line-height:1.35}
+#hint{background:var(--ink);color:var(--bg);padding:8px 14px;font-size:14px;font-weight:600;display:none;text-align:center;line-height:1.35;border-radius:10px;box-shadow:0 4px 14px #0004;cursor:pointer;opacity:.94}
 .phase{position:absolute;right:12px;top:42px;z-index:2;width:auto!important;min-height:40px!important;font-weight:600;box-shadow:0 1px 3px #0002}
 .legend{position:absolute;right:12px;top:92px;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px #0002;max-width:min(320px,calc(100% - 80px));font-size:14px}
 .legend summary{cursor:pointer;min-height:40px;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
@@ -204,8 +208,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .modal .foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;display:none;z-index:30}
 @media(max-width:900px){
- #v-plan.on{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
- #panel{grid-column:1;grid-row:4}
+ #v-plan.on{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ #panel{grid-column:1;grid-row:2}
+ .stagePop{left:10px;right:10px;top:112px}
  #panel{border-left:0;border-top:1px solid var(--line);max-height:56px;transition:max-height .25s;overflow:hidden}
  #panel.hasSel:not(.open) .sheetHead{box-shadow:inset 4px 0 0 var(--acc)}
  .tools{flex-direction:row;right:10px;justify-content:safe center;gap:4px;padding-bottom:2px;overflow-x:auto;scrollbar-width:none}
@@ -270,16 +275,18 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
 </header>
 <main>
 <section id="v-plan" class="view">
- <div id="hint" role="status"></div>
-  <div class="connbar" id="connbar" hidden>
+ <div id="stage">
+  <svg id="svg" aria-label="Zeichenfläche Seilsystem"></svg>
+  <div class="stagePop" id="stagePop">
+   <div id="hint" role="status" title="Antippen zum Schließen"></div>
+   <div class="connbar" id="connbar" hidden>
    <button class="chip" data-kind="rope" aria-pressed="true">Seil</button>
    <button class="chip" data-kind="sling" aria-pressed="false">Schlinge</button>
    <button class="chip" data-col="a" aria-pressed="true"><i style="background:var(--rope)"></i>Haupt</button>
    <button class="chip" data-col="b" aria-pressed="false"><i style="background:var(--belay)"></i>Sicherung</button>
    <button class="chip" data-col="c" aria-pressed="false"><i style="background:var(--c3)"></i>Weiteres</button>
+   </div>
   </div>
- <div id="stage">
-  <svg id="svg" aria-label="Zeichenfläche Seilsystem"></svg>
   <div class="tools">
    <button class="tb" id="tSel" title="Auswählen / Verschieben" aria-label="Auswählen"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="currentColor"/></svg></button>
    <button class="tb" id="tCon" title="Verbinden (Seil/Schlinge)" aria-label="Verbinden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M7.5 15.5l9-7"/></svg></button>
@@ -488,14 +495,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.56.0"></script>
-<script src="dlk.js?v=1.56.0"></script>
-<script src="solver.js?v=1.56.0"></script>
-<script src="sim.js?v=1.56.0"></script>
-<script src="templates.js?v=1.56.0"></script>
-<script src="devices.js?v=1.56.0"></script>
-<script src="qr.js?v=1.56.0"></script>
-<script src="share.js?v=1.56.0"></script>
+<script src="pod.js?v=1.57.0"></script>
+<script src="dlk.js?v=1.57.0"></script>
+<script src="solver.js?v=1.57.0"></script>
+<script src="sim.js?v=1.57.0"></script>
+<script src="templates.js?v=1.57.0"></script>
+<script src="devices.js?v=1.57.0"></script>
+<script src="qr.js?v=1.57.0"></script>
+<script src="share.js?v=1.57.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1348,6 +1355,7 @@ function setTool(t) {
   draw();
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
+$('#hint').addEventListener('click', () => hint(''));
 $('#palette').addEventListener('scroll', () => { if (palOpen) palShow(palOpen); }, {passive: true});
 addEventListener('resize', () => { if (palOpen) palShow(palOpen); });
 $('#palette').addEventListener('click', e => { const b = e.target.closest('.pal.cat'); if (b) palShow(palOpen === b.dataset.cat ? null : b.dataset.cat); });
@@ -2530,7 +2538,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.56.0';
+const APP_VERSION = '1.57.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
