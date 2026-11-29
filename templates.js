@@ -79,7 +79,8 @@
       N('p2', 'pulley', -5.2, -0.1, { name: 'Lose Rolle' }),
       N('p1', 'pulley', -12, -0.4, { name: 'Rolle + Rücklaufsperre', pcd: true }),
       N('a', 'anchor', -13.2, -0.47, { name: 'Anschlagpunkt' }),
-      N('h', 'haul', -10.5, 0.45, { name: 'Zugmannschaft' })
+      N('h', 'haul', -10.5, 0.45, { name: 'Zugmannschaft' }),
+      N('o1', 'obstacle', -15, -0.5, { name: 'Dach / Kante', art: 'Gebäude', w: 15, h: 8 })
     ], [
       S('s1', 'l', 'e', { name: 'Hauptseil' }),
       S('s2', 'e', 'g', { name: 'Hauptseil' }),

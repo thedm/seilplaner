@@ -1,7 +1,17 @@
 {
-  "version": "1.57.0",
+  "version": "1.58.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.58.0",
+      "date": "2026-11-29",
+      "items": [
+        "Ausfallsimulation: Fällt eine Umlenkung (Rolle, Karabiner, Hochpunkt) aus, läuft das Seil direkt weiter und die Umweglänge wird frei. Hängt lastseitig eine Person oder Last daran, stürzt sie um diese Länge ins Seil – das wird jetzt als Systemversagen gemeldet (mit Sturzstrecke), auch in der Einzelfehler-Prüfung.",
+        "Übernimmt ein anderer Strang (z. B. Sicherungsseil) die Last, erscheint stattdessen eine Warnung, dass die Last bis dahin absackt.",
+        "Kanten von Hindernissen werden berücksichtigt: legt sich das Seil nach dem Ausfall z. B. einer Kantenrolle über die Gebäudekante, wird nur der tatsächlich frei werdende Weg gerechnet.",
+        "Vorlage „Flaschenzug 3:1 (Z-System) über Kante“ mit Dachkante ergänzt."
+      ]
+    },
     {
       "version": "1.57.0",
       "date": "2026-11-29",

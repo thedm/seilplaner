@@ -111,7 +111,20 @@
     }
     return Object.assign({}, sc, { segments: segs });
   }
+  // Kürzester Seilweg zwischen zwei Punkten um Hindernisse (Rechtecke) herum – über eine oder zwei Ecken
+  function wrapLen(A, B, sc) {
+    const R = (sc.nodes || []).filter(n => n.type === 'obstacle' && +n.w > 0 && +n.h > 0).map(n => ({ x0: n.x, x1: n.x + +n.w, y0: n.y - +n.h, y1: n.y }));
+    const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    const cut = (p, q) => R.some(r => { for (let i = 1; i < 40; i++) { const t = i / 40, x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t; if (x > r.x0 + 0.02 && x < r.x1 - 0.02 && y > r.y0 + 0.02 && y < r.y1 - 0.02) return true; } return false; });
+    if (!cut(A, B)) return d(A, B);
+    const C = R.flatMap(r => [{ x: r.x0, y: r.y0 }, { x: r.x0, y: r.y1 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }]);
+    let best = Infinity;
+    for (const c of C) if (!cut(A, c) && !cut(c, B)) best = Math.min(best, d(A, c) + d(c, B));
+    for (const c of C) for (const e of C) if (c !== e && !cut(A, c) && !cut(c, e) && !cut(e, B)) best = Math.min(best, d(A, c) + d(c, e) + d(e, B));
+    return isFinite(best) ? best : d(A, B);
+  }
   function solve(sc) {
+    const orig = sc;
     sc = bridgeFailed(sc);
     const st = sc.settings || {};
     const g = +st.g || 9.81, fac = +st.factor || 1;
@@ -409,6 +422,27 @@
         for (let i = warnings.length - 1; i >= 0; i--) if (/Druck aufnehmen|nach dem Ausfall schlaff/.test(warnings[i].msg)) warnings.splice(i, 1);
         warnings.push({ lvl: 'err', kind: 'run', node: n.id, msg: `${label(n)}: Rückhaltung ausgefallen – die Last fährt ungebremst ca. ${run.toFixed(1).replace('.', ',')} m am Seil ab${dEnd < 2 ? ` bis an ${label(toEnd)}` : ' bis zum Tiefpunkt'} (${(n.y - best[1]).toFixed(1).replace('.', ',')} m Höhenverlust). Systemversagen.` });
       }
+    }
+    // Ausgefallene Umlenkung: das Seil läuft direkt zwischen den Nachbarpunkten – die Umweglänge wird frei. Was lastseitig an
+    // diesem Seil hängt, fällt um diese Schlappseillänge, bis das Seil wieder strafft (Sturz ins Seil mit Fangstoß).
+    // Hindernisse (Kanten) werden berücksichtigt: das Seil legt sich um die Ecke. Geräte/Klemmen begrenzen den Seilverlauf.
+    if (anyFail && W > 0) for (const s of active) {
+      if (!s.bridged || s.slack) continue;
+      const A = byId.get(s.a), B = byId.get(s.b); if (!A || !B) continue;
+      const free = (s.len || 0) - wrapLen(A, B, orig); if (free < 0.5) continue;
+      const STOP = t => t === 'device' || t === 'grab' || t === 'arrester';
+      const seen = new Set([A.id, B.id]), q = [A, B].filter(n => !isFixed(n) && !STOP(n.type)), hit = [];
+      while (q.length) { const c = q.shift(); if (isMass(c.type)) hit.push(c); for (const x of incident(c.id)) { const o = other(x, c.id); if (o && !seen.has(o.id) && !isFixed(o) && !STOP(o.type)) { seen.add(o.id); q.push(o); } } }
+      if (!hit.length) continue;
+      // Hält ein anderer Strang (z. B. Sicherungsseil) die Last auch ohne dieses Seil? Dann nur Verlagerung, kein Absturz
+      const fid = s.bridged, alt = JSON.parse(JSON.stringify(orig));
+      for (const x of alt.segments) if (x.kind !== 'sling' && !x.guy && (x.a === fid || x.b === fid)) x.failed = true;
+      const r2 = solve(alt), backed = r2.held;
+      const fn = (sc.nodes || []).find(n => n.id === fid), f = free.toFixed(1).replace('.', ','), who = hit.map(label).join(', ');
+      if (backed) { warnings.push({ lvl: 'warn', kind: 'fall', node: hit[0].id, msg: `Ausfall ${fn ? label(fn) : 'Umlenkung'}: Das Seil wird um ca. ${f} m frei – ${who} sackt ab, bis der andere Strang (z. B. Sicherungsseil) die Last übernimmt.` }); continue; }
+      held = false;
+      for (let i = warnings.length - 1; i >= 0; i--) if (/nach dem Ausfall schlaff/.test(warnings[i].msg)) warnings.splice(i, 1);
+      warnings.push({ lvl: 'err', kind: 'fall', node: hit[0].id, msg: `Ausfall ${fn ? label(fn) : 'Umlenkung'}: Das Seil läuft direkt weiter und wird um ca. ${f} m frei – ${who} stürzt ca. ${f} m ins Seil, bevor es wieder strafft (hoher Fangstoß, Absturzgefahr). Systemversagen.` });
     }
     if (anyFail) for (const w of warnings) if (w.kind === 'drop' && w.msg.includes('Gleichgewicht')) { w.lvl = 'warn'; w.msg = w.msg.replace('ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.', 'ist nach dem Ausfall nicht in Ruhelage – pendelt bzw. verlagert sich.'); }
     if (anyFail && !held) for (const n of massNodes) if (!heldSet.has(n.id)) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: kein tragender Lastpfad mehr zu einem Festpunkt – Absturz.` });
