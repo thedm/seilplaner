@@ -495,14 +495,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.58.1"></script>
-<script src="dlk.js?v=1.58.1"></script>
-<script src="solver.js?v=1.58.1"></script>
-<script src="sim.js?v=1.58.1"></script>
-<script src="templates.js?v=1.58.1"></script>
-<script src="devices.js?v=1.58.1"></script>
-<script src="qr.js?v=1.58.1"></script>
-<script src="share.js?v=1.58.1"></script>
+<script src="pod.js?v=1.59.0"></script>
+<script src="dlk.js?v=1.59.0"></script>
+<script src="solver.js?v=1.59.0"></script>
+<script src="sim.js?v=1.59.0"></script>
+<script src="templates.js?v=1.59.0"></script>
+<script src="devices.js?v=1.59.0"></script>
+<script src="qr.js?v=1.59.0"></script>
+<script src="share.js?v=1.59.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -729,6 +729,15 @@ function fitAbs(s, keepId) {
   const loose = !sc.segments.some(x => x !== s && (x.a === bot.id || x.b === bot.id)); // frei hängendes Ende: lotrecht unter dem anderen
   const dx = bot.x - top.x, dy = bot.y - top.y, d = Math.hypot(dx, dy), ux = d > 0.02 && !loose ? dx / d : 0, uy = d > 0.02 && !loose ? dy / d : -1;
   bot.x = Math.round((top.x + ux * len) * 100) / 100; bot.y = Math.round((top.y + uy * len) * 100) / 100;
+}
+// Seilabschnitt mit Überlänge (Animation): als durchhängende Kurve zeichnen (Parabel-Näherung, Durchhang nach unten)
+function sagLine(x1, y1, x2, y2, ex, scale, attr) {
+  if (!ex) return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${attr}/>`;
+  const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1e-6, dm = d / scale;
+  const h = Math.min(Math.sqrt(3 * dm * ex / 8), (dm + ex) / 2) * scale;
+  let nx = -dy / d, ny = dx / d; if (ny < 0 || (Math.abs(ny) < 1e-6 && nx < 0)) { nx = -nx; ny = -ny; }
+  const cx = (x1 + x2) / 2 + nx * 2 * h, cy = (y1 + y2) / 2 + ny * 2 * h, f = v => (+v).toFixed(1);
+  return `<path d="M${f(x1)} ${f(y1)} Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}" fill="none" ${attr}/>`;
 }
 function absMark(x1, y1, x2, y2) {
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI - 90, L = Math.hypot(x2 - x1, y2 - y1), k = Math.max(0.6, Math.min(1, L / 30));
@@ -1174,7 +1183,7 @@ function renderSVG(v, w, h, opt = {}) {
     const dash = unl && !pat ? 'stroke-dasharray="3 7"' : s.kind === 'sling' ? 'stroke-dasharray="10 5"' : '';
     const isSel = SEL && SEL.s === s.id;
     if (s.failed) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; o += `<g data-s="${esc(s.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bad)" stroke-width="3" stroke-dasharray="2 6" opacity=".8"/><path d="M${mx - 8} ${my - 8}l16 16M${mx + 8} ${my - 8}l-16 16" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/></g>`; continue; }
-    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${pat ? ropeLine(x1, y1, x2, y2, col, pat, 4.5, unl ? 'opacity=".45"' : '', s.color2 ? COLORS[s.color2] : null) : s.lanyard ? twinLine(x1, y1, x2, y2) : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}/>`}${s.abs ? absMark(x1, y1, x2, y2) : ''}</g>`;
+    o += `<g data-s="${esc(s.id)}"${dim ? ' opacity=".22"' : ''}>${inRun ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/>` : ''}${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--acc)" stroke-opacity=".3" stroke-width="14" stroke-linecap="round"/>` : ''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>${pat ? ropeLine(x1, y1, x2, y2, col, pat, 4.5, unl ? 'opacity=".45"' : '', s.color2 ? COLORS[s.color2] : null) : s.lanyard ? twinLine(x1, y1, x2, y2) : sagLine(x1, y1, x2, y2, anim && anim.sag && anim.sag[s.id], v.s, `stroke="${col}" stroke-width="${s.kind === 'sling' ? 3.5 : 4.5}" stroke-linecap="round" ${dash} ${unl ? 'opacity=".7"' : ''}`)}${s.abs ? absMark(x1, y1, x2, y2) : ''}</g>`;
     if (showF && res && s.fshow !== 'off' && (Math.hypot(x2 - x1, y2 - y1) > 70 || s.lo || s.fshow === 'on')) {
       const t = res.tension.get(s.id) || 0;
       if (unl) continue;
@@ -1524,21 +1533,23 @@ function startAnim(which) {
   anim.head = `<b>Ausfall: ${esc(names.join(', '))}</b>`;
   const clean = JSON.parse(JSON.stringify(base)); clean.nodes.forEach(x => { delete x.failed; delete x.tipped; }); clean.segments.forEach(x => delete x.failed);
   anim.take = post.held ? takeovers(solve(clean), post, base) : [];
-  anim.result = `<b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}${anim.take.length ? `<br><b>Lastübernahme:</b> ${anim.take.map(o => `${esc(o.name)} trägt jetzt <b>${nf(o.kN)} kN</b> (vorher unbelastet)`).join(' · ')}` : ''}<br><span class="muted">Qualitative Animation: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
+  anim.result = `<b class="${post.held ? 'ok' : 'bad'}">${post.held ? 'Redundanz hält' : 'Systemversagen'}</b> · Last sinkt bis ${nf(drop, 1)} m${moved > drop + 0.5 ? `, verlagert sich ${nf(moved, 1)} m` : ''}${sim.hitGround ? ' – <b class="bad">Aufprall</b>' : ''}${anim.take.length ? `<br><b>Lastübernahme:</b> ${anim.take.map(o => `${esc(o.name)} trägt jetzt <b>${nf(o.kN)} kN</b> (vorher unbelastet)`).join(' · ')}` : ''}<br><span class="muted">Qualitative Animation in halber Geschwindigkeit: undehnbare Seile, ohne Fangstoß und Reibung</span>`;
   // Sichtbereich bleibt wie vorher gewählt
   playAnim();
 }
+const ANIM_SPEED = 0.5; // Zeitlupe: Bewegung (z. B. das Straffen eines schlaffen Seils) bleibt erkennbar
 function playAnim() {
   if (!anim) return; cancelAnimationFrame(anim.raf);
   const t0 = performance.now(), n = anim.sim.frames.length;
   // Ergebnis erst nach dem Ablauf zeigen
   res = anim.origRes; $('#animTxt').innerHTML = `${anim.head}<br><span class="muted">Animation läuft …</span>`; $('#animRe').disabled = true;
   const done = () => { res = anim.post; anim.showTake = true; animFrame(n - 1); $('#animTxt').innerHTML = `${anim.head}<br>${anim.result}`; $('#animRe').disabled = false; };
-  const step = t => { if (!anim) return; const k = Math.max(0, Math.min(n - 1, Math.floor((t - t0) / 1000 * anim.sim.fps))); animFrame(k); if (k < n - 1) anim.raf = requestAnimationFrame(step); else done(); };
+  const step = t => { if (!anim) return; const k = Math.max(0, Math.min(n - 1, Math.floor((t - t0) / 1000 * anim.sim.fps * ANIM_SPEED))); animFrame(k); if (k < n - 1) anim.raf = requestAnimationFrame(step); else done(); };
   anim.raf = requestAnimationFrame(step);
 }
 function animFrame(k) {
   const fr = anim.sim.frames[k];
+  anim.sag = (anim.sim.sag && anim.sim.sag[k]) || null;
   for (const nd of anim.animSc.nodes) { const p = fr[nd.id]; if (p) { nd.x = p[0]; nd.y = p[1]; } }
   for (const nd of anim.animSc.nodes) if (nd._legs) nd._feetNow = nd._legs.map(l => fr[l.id] || [l.x, l.y]);
   draw(); animOverlay(k);
@@ -2538,7 +2549,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.58.1';
+const APP_VERSION = '1.59.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

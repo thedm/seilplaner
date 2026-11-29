@@ -60,7 +60,7 @@
     for (const s0 of ropes) {
       if (seen.has(s0.id)) continue;
       seen.add(s0.id);
-      let seq = [s0.a, s0.b], slack = !!s0.slack, L = segLen(s0);
+      let seq = [s0.a, s0.b], sids = [s0.id], slack = !!s0.slack, L = segLen(s0);
       for (const dir of [0, 1]) { // in beide Richtungen verlängern
         let last = s0;
         for (let k = 0; k < 200; k++) {
@@ -70,17 +70,17 @@
           last = nx;
           seen.add(nx.id); slack = slack || !!nx.slack; L += segLen(nx);
           const o = other(nx, end);
-          if (dir) seq.push(o); else seq.unshift(o);
+          if (dir) { seq.push(o); sids.push(nx.id); } else { seq.unshift(o); sids.unshift(nx.id); }
         }
       }
       // Seil endet an einer Umlenkung, deren zweiter Strang fehlt: es rutscht durch und hält nichts
       // Seil endet an einer Umlenkung, deren zweiter Strang (desselben Seils) fehlt: es rutscht durch und hält nichts
       const multiAt = id => origRopes(id) > 2;
       if ([seq[0], seq[seq.length - 1]].some(id => { const n = byId.get(id); if (!isRed(n)) return false; return multiAt(id) ? origRopes(id, col(s0)) >= 2 && at(id).filter(x => col(x) === col(s0)).length < 2 : origRopes(id) >= 2 && at(id).length < 2; })) continue;
-      chains.push({ seq, L: L * (slack ? 1.02 : 1) });
+      chains.push({ seq, sids, L: L * (slack ? 1.02 : 1), slackStart: slack });
     }
     chains.push(...rigidPod);
-    for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], L: segLen(s) * (s.slack ? 1.02 : 1) });
+    for (const s of segs.filter(s => s.kind === 'sling' || isGuy(s))) chains.push({ seq: [s.a, s.b], sids: [s.id], L: segLen(s) * (s.slack ? 1.02 : 1), slackStart: !!s.slack });
     // Schwerlasttrage: starrer Körper (Kopf-/Fußende und Mitte über feste Abstände gekoppelt)
     for (const b of nodes.filter(n => n.type === 'person' && n.role === 'heavy')) {
       const ends = nodes.filter(e => e.type === 'litterEnd' && e.parent === b.id);
@@ -128,7 +128,14 @@
     const list = [...P.values()];
     const y0 = new Map(list.map(p => [p.id, p.y]));
     const frames = [], h = 1 / (fps * sub);
-    const snap = () => { const f = {}; for (const p of list) if (p.w) f[p.id] = [p.x, p.y]; frames.push(f); };
+    // Durchhang je Seilabschnitt (m Überlänge): schlaffes Seil wird in der Animation durchhängend gezeichnet, bis es wieder strafft
+    const sag = [];
+    const snap = () => { const f = {}; for (const p of list) if (p.w) f[p.id] = [p.x, p.y]; frames.push(f);
+      const sg = {};
+      for (const c of chains) { if (!c.sids || c.slackStart) continue; const q = c.seq.map(id => P.get(id)), ds = []; let cur = 0;
+        for (let i = 0; i < q.length - 1; i++) { const d = Math.hypot(q[i + 1].x - q[i].x, q[i + 1].y - q[i].y); ds.push(d); cur += d; }
+        const ex = c.L - cur; if (ex > 0.05 && cur > 1e-6) c.sids.forEach((id, i) => { sg[id] = ex * ds[i] / cur; }); }
+      sag.push(sg); };
     snap();
     for (let f = 0; f < dur * fps; f++) {
       for (let s = 0; s < sub; s++) {
@@ -150,7 +157,7 @@
     const last = frames[frames.length - 1], first = frames[0];
     const moved = new Map(list.filter(p => p.mass).map(p => [p.id, Math.hypot((last[p.id] || [0, 0])[0] - (first[p.id] || [0, 0])[0], (last[p.id] || [0, 0])[1] - (first[p.id] || [0, 0])[1])]));
     const hitGround = list.some(p => p.mass && Math.abs(p.y - ground) < 1e-6);
-    return { frames, fps, ground, drop, trail, moved, hitGround, podFeet };
+    return { frames, sag, fps, ground, drop, trail, moved, hitGround, podFeet };
   }
   const api = { simulate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,7 +1,15 @@
 {
-  "version": "1.58.1",
+  "version": "1.59.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.59.0",
+      "date": "2026-11-29",
+      "items": [
+        "Ausfall-Animation: Schlaffes Seil wird durchhängend dargestellt – nach dem Ausfall einer Umlenkung sieht man, wie das frei gewordene Seil durchhängt und sich erst durch die fallende Person bzw. Last wieder strafft.",
+        "Die Animation läuft in halber Geschwindigkeit (Zeitlupe), damit solche Abläufe erkennbar sind."
+      ]
+    },
     {
       "version": "1.58.1",
       "date": "2026-11-29",
