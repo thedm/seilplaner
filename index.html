@@ -487,14 +487,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.53.0"></script>
-<script src="dlk.js?v=1.53.0"></script>
-<script src="solver.js?v=1.53.0"></script>
-<script src="sim.js?v=1.53.0"></script>
-<script src="templates.js?v=1.53.0"></script>
-<script src="devices.js?v=1.53.0"></script>
-<script src="qr.js?v=1.53.0"></script>
-<script src="share.js?v=1.53.0"></script>
+<script src="pod.js?v=1.54.0"></script>
+<script src="dlk.js?v=1.54.0"></script>
+<script src="solver.js?v=1.54.0"></script>
+<script src="sim.js?v=1.54.0"></script>
+<script src="templates.js?v=1.54.0"></script>
+<script src="devices.js?v=1.54.0"></script>
+<script src="qr.js?v=1.54.0"></script>
+<script src="share.js?v=1.54.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1240,7 +1240,19 @@ function renderSVG(v, w, h, opt = {}) {
     }
     o += '</g>';
   }
-  return o + labels;
+  return o + labels + (opt.live ? obsHandles(P, v, SEL) : '');
+}
+// Ziehpunkte zum Ändern der Hindernisgröße (Kanten und Ecken) – nur am ausgewählten Hindernis
+const RH_CUR = {n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize'};
+function obsHandles(P, v, SEL) {
+  const n = SEL && SEL.n && tool === 'select' && sc.nodes.find(x => x.id === SEL.n); if (!n || n.type !== 'obstacle') return '';
+  const [x0, y0] = P(n.x, n.y), ww = Math.max((+n.w || 0) * v.s, 6), hh = Math.max((+n.h || 0) * v.s, 6), xs = {w: x0, '': x0 + ww / 2, e: x0 + ww}, ys = {n: y0, '': y0 + hh / 2, s: y0 + hh};
+  let o = '';
+  for (const yk of ['n', '', 's']) for (const xk of ['w', '', 'e']) {
+    const d = yk + xk; if (!d) continue; const cx = xs[xk], cy = ys[yk], corner = yk && xk, r = corner ? 7 : 6;
+    o += `<g data-rh="${esc(n.id)}:${d}" style="cursor:${RH_CUR[d]}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="16" fill="transparent"/>${corner ? `<rect x="${(cx - r).toFixed(1)}" y="${(cy - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" rx="2"` : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}"`} fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/></g>`;
+  }
+  return o;
 }
 let cursor = null;
 // Markierung der lastübernehmenden Seile nach der Ausfall-Animation
@@ -1731,6 +1743,8 @@ svg.addEventListener('pointerdown', e => {
   svg.setPointerCapture(e.pointerId);
   const p = local(e); ptrs.set(e.pointerId, p);
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = {kind: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, c: S2W((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}; return; }
+  const rh = tool === 'select' && e.target.closest('[data-rh]');
+  if (rh) { const [id, dir] = rh.dataset.rh.split(':'), n = sc.nodes.find(x => x.id === id); if (n) { drag = {kind: 'resize', n, dir, o: {x: n.x, y: n.y, w: +n.w || 0, h: +n.h || 0}, start: p, moved: false}; return; } }
   const gl = e.target.closest('[data-lbl]');
   if (gl && tool === 'select') {
     const [k, id] = gl.dataset.lbl.split(':'), obj = k === 's' ? sc.segments.find(x => x.id === id) : sc.nodes.find(x => x.id === id);
@@ -1784,6 +1798,15 @@ svg.addEventListener('pointermove', e => {
     drag.obj.lo = [Math.round(drag.base[0] + p[0] - drag.start[0]), Math.round(drag.base[1] + p[1] - drag.start[1])]; draw(); return;
   }
   if (drag.kind === 'rope' && drag.moved) { drag.p = p; drag.target = ropeDropTarget(p, drag.seg); draw(); drawRopeDrag(drag); return; }
+  if (drag.kind === 'resize' && drag.moved) {
+    if (!drag.snapped) { snap(); drag.snapped = true; }
+    const [wx, wy] = S2W(...p).map(snapV), O = drag.o, d = drag.dir, MIN = 0.1, r2 = v => Math.round(v * 100) / 100, n = drag.n;
+    if (d.includes('w')) { const nx = Math.min(wx, O.x + O.w - MIN); n.x = r2(nx); n.w = r2(O.x + O.w - nx); }
+    if (d.includes('e')) n.w = r2(Math.max(MIN, wx - O.x));
+    if (d.includes('n')) { const bot = O.y - O.h, ny = Math.max(wy, bot + MIN); n.y = r2(ny); n.h = r2(ny - bot); }
+    if (d.includes('s')) n.h = r2(Math.max(MIN, O.y - wy));
+    draw(); hint(`Hindernis: ${nf(n.w, 2)} × ${nf(n.h, 2)} m`); return;
+  }
   if (drag.kind === 'node' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const w = S2W(...p), ox = drag.n.x, oy = drag.n.y; drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
@@ -1809,6 +1832,7 @@ function up(e) {
     if (SPLIT.has(n.type) && !own.length) { const hit = segsAt(W2S(n.x, n.y), 14).find(h => h.s.a !== n.id && h.s.b !== n.id); if (hit) { routeThrough(hit.s, n, true); drag = null; return; } }
     changed();
   }
+  if (drag.kind === 'resize') { drag = null; hint(''); changed(); return; }
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
     if (tool === 'place:absorber') { pending = null; cursor = null; draw(); toast('Bandfalldämpfer verbindet zwei Elemente: erst das eine, dann das andere antippen'); }
@@ -2488,7 +2512,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.53.0';
+const APP_VERSION = '1.54.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

@@ -1,7 +1,14 @@
 {
-  "version": "1.53.0",
+  "version": "1.54.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.54.0",
+      "date": "2026-11-29",
+      "items": [
+        "Hindernisse lassen sich direkt im Plan in der Größe ändern: Hindernis antippen, dann einen Ziehpunkt an einer Kante (Breite oder Höhe) oder an einer Ecke (beides) ziehen. Die aktuelle Größe wird beim Ziehen angezeigt, das Raster wird berücksichtigt."
+      ]
+    },
     {
       "version": "1.53.0",
       "date": "2026-11-29",
