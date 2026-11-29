@@ -1,7 +1,14 @@
 {
-  "version": "1.47.1",
+  "version": "1.47.2",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.47.2",
+      "date": "2026-11-29",
+      "items": [
+        "Lastübernahme: Alle Stücke des übernehmenden Seils werden gelb markiert (nicht nur das längste) – in der Animation und jetzt auch bei manuell gesetztem „ausgefallen“."
+      ]
+    },
     {
       "version": "1.47.1",
       "date": "2026-11-29",

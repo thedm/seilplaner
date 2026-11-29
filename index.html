@@ -483,14 +483,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.47.1"></script>
-<script src="dlk.js?v=1.47.1"></script>
-<script src="solver.js?v=1.47.1"></script>
-<script src="sim.js?v=1.47.1"></script>
-<script src="templates.js?v=1.47.1"></script>
-<script src="devices.js?v=1.47.1"></script>
-<script src="qr.js?v=1.47.1"></script>
-<script src="share.js?v=1.47.1"></script>
+<script src="pod.js?v=1.47.2"></script>
+<script src="dlk.js?v=1.47.2"></script>
+<script src="solver.js?v=1.47.2"></script>
+<script src="sim.js?v=1.47.2"></script>
+<script src="templates.js?v=1.47.2"></script>
+<script src="devices.js?v=1.47.2"></script>
+<script src="qr.js?v=1.47.2"></script>
+<script src="share.js?v=1.47.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -712,7 +712,7 @@ function lanyardProps(s) {
     <p class="muted" style="margin:6px 0 4px">${esc(L.notes)} Bei der Einzelfehler-Prüfung gelten Seilstränge und Karabinerpaar als redundant.</p><a href="${esc(L.src)}" target="_blank" rel="noopener" style="font-size:14px">Gebrauchsanleitung</a></div>
    ${Math.abs(d - L.len) > 0.05 ? '<button class="btn" id="pLanyFit" type="button">Auf Nennlänge ausrichten</button>' : ''}`;
 }
-function changed(full = true) { if (anim) return; syncLitters(); syncLadders(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
+function changed(full = true) { if (anim) return; syncLitters(); syncLadders(); if (typeof spof !== 'undefined') spof = null; res = solve(sc); updateTake(); persist(); draw(); if (full) { renderRes(); renderProps(); } renderLegend(); syncTools(); }
 
 /* ---------- Ansicht ---------- */
 function W2S(x, y) { const r = stage.getBoundingClientRect(); return [(x - view.cx) * view.s + r.width / 2, -(y - view.cy) * view.s + r.height / 2]; }
@@ -995,10 +995,7 @@ function geoWarnings() {
     else if (T > 0.9 * lim) out.push({lvl: 'warn', seg: x.id, msg: `${nm}: ${nf(T / 1000)} kN – über 90 % der max. Last von ${L.wllKg} kg.`});
   }
   // Lastübernahme bei gesetztem Ausfall: vorher unbelastete Seile, die jetzt Last tragen
-  if (res && res.held && (sc.nodes.some(n => n.failed) || sc.segments.some(x => x.failed))) {
-    const clean = JSON.parse(JSON.stringify(sc)); clean.nodes.forEach(x => delete x.failed); clean.segments.forEach(x => delete x.failed);
-    try { for (const o of takeovers(solve(clean), res, sc)) out.push({lvl: 'warn', seg: o.id, msg: `Lastübernahme: ${o.name} war vorher unbelastet und trägt nach dem Ausfall ${nf(o.kN)} kN (≈ ${nf(o.kN * 1000 / (+sc.settings.g || 9.81), 0)} kg).`}); } catch (e) {}
-  }
+  for (const o of (anim ? [] : staticTake)) out.push({lvl: 'warn', seg: o.id, msg: `Lastübernahme: ${o.name} war vorher unbelastet und trägt nach dem Ausfall ${nf(o.kN)} kN (≈ ${nf(o.kN * 1000 / (+sc.settings.g || 9.81), 0)} kg).`});
   // EGS-Anschlagpunkte (Anschlagrahmen, Lastarm, Einspann-Ausleger): bis 3 kN
   if (res) for (const n of sc.nodes) { if (!(+n.egsWll > 0) || n.failed) continue; const F = res.nodeLoad.get(n.id) || 0, lim = +n.egsWll * 1000; if (F > lim) out.push({lvl: 'err', node: n.id, msg: `${label(n)}: ${nf(F / 1000)} kN über der zulässigen Last von ${nf(+n.egsWll, 0)} kN (EGS Bausatz 1).`}); else if (F > 0.9 * lim) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: ${nf(F / 1000)} kN – über 90 % der zulässigen Last von ${nf(+n.egsWll, 0)} kN.`}); }
   // Drehleiter: Kraft an den Lastösen gegen die zulässige Last, Steigung, Schrägzug an der Spitze
@@ -1184,22 +1181,35 @@ function renderSVG(v, w, h, opt = {}) {
 let cursor = null;
 // Markierung der lastübernehmenden Seile nach der Ausfall-Animation
 function takeOverlay(tk) {
-  let o = '<g pointer-events="none">';
+  let o = '<g pointer-events="none">', badges = '';
+  const end = id => { const x = sc.segments.find(q => q.id === id); if (!x) return null; const a = sc.nodes.find(q => q.id === x.a), b = sc.nodes.find(q => q.id === x.b); return a && b ? [W2S(a.x, a.y), W2S(b.x, b.y)] : null; };
   for (const t of tk) {
-    // längstes sichtbares Stück dieses Seils (gleicher Name) markieren
-    const len = q => { const a = sc.nodes.find(n => n.id === q.a), b = sc.nodes.find(n => n.id === q.b); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : -1; };
-    const x = sc.segments.filter(q => q.id === t.id || (q.name || '') === t.name && t.name).sort((p, q) => len(q) - len(p))[0]; if (!x) continue;
-    const a = sc.nodes.find(q => q.id === x.a), b = sc.nodes.find(q => q.id === x.b); if (!a || !b) continue;
-    const [ax, ay] = W2S(a.x, a.y), [bx, by] = W2S(b.x, b.y), mx = (ax + bx) / 2, my = (ay + by) / 2, txt = `übernimmt ${nf(t.kN)} kN`, w = txt.length * 7.2 + 26;
-    o += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}" stroke="var(--warn)" stroke-width="12" stroke-opacity=".35" stroke-linecap="round"/>`;
-    o += `<rect x="${(mx + 10).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="${w.toFixed(0)}" height="26" rx="13" fill="var(--warn)"/><text x="${(mx + 23).toFixed(1)}" y="${(my + 5).toFixed(1)}" font-size="14" font-weight="700" fill="#000">⚠ ${txt}</text>`;
+    // alle Stücke des Seils markieren, die Last übernommen haben; Beschriftung am längsten
+    let best = null, bl = -1;
+    for (const id of (t.ids || [t.id])) {
+      const e = end(id); if (!e) continue; const [[ax, ay], [bx, by]] = e, l = Math.hypot(bx - ax, by - ay);
+      o += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}" stroke="var(--warn)" stroke-width="12" stroke-opacity=".35" stroke-linecap="round"/>`;
+      if (l > bl) { bl = l; best = e; }
+    }
+    if (!best) continue;
+    const [[ax, ay], [bx, by]] = best, mx = (ax + bx) / 2, my = (ay + by) / 2, txt = `übernimmt ${nf(t.kN)} kN`, w = txt.length * 7.2 + 26;
+    badges += `<rect x="${(mx + 10).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="${w.toFixed(0)}" height="26" rx="13" fill="var(--warn)"/><text x="${(mx + 23).toFixed(1)}" y="${(my + 5).toFixed(1)}" font-size="14" font-weight="700" fill="#000">⚠ ${txt}</text>`;
   }
-  return o + '</g>';
+  return o + badges + '</g>';
+}
+let staticTake = [];
+// Lastübernahme bei gesetztem Ausfall: vorher unbelastete Seile, die jetzt Last tragen (für Meldung und Markierung)
+function updateTake() {
+  staticTake = [];
+  if (!res || !res.held || !(sc.nodes.some(n => n.failed) || sc.segments.some(x => x.failed))) return;
+  const clean = JSON.parse(JSON.stringify(sc)); clean.nodes.forEach(x => delete x.failed); clean.segments.forEach(x => delete x.failed);
+  try { staticTake = takeovers(solve(clean), res, sc); } catch (e) { staticTake = []; }
 }
 function draw() {
   const r = stage.getBoundingClientRect();
   svg.innerHTML = renderSVG(view, r.width, r.height, {live: true, cursor});
-  if (anim && anim.showTake && anim.take && anim.take.length) svg.insertAdjacentHTML('beforeend', takeOverlay(anim.take));
+  const tk = anim ? (anim.showTake ? anim.take : null) : staticTake;
+  if (tk && tk.length) svg.insertAdjacentHTML('beforeend', takeOverlay(tk));
   // Maßstab
   const m = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05].find(k => k * view.s <= 170) || 0.05;
   $('#scale').innerHTML = `<svg width="${m * view.s + 4}" height="8" style="vertical-align:middle"><path d="M2 1v6M${m * view.s + 2} 1v6M2 4H${m * view.s + 2}" stroke="currentColor" stroke-width="1.5"/></svg> ${m >= 1 ? m + ' m' : Math.round(m * 100) + ' cm'}`;
@@ -1683,7 +1693,7 @@ svg.addEventListener('pointermove', e => {
     if (!drag.snapped) { snap(); drag.snapped = true; }
     const w = S2W(...p), ox = drag.n.x, oy = drag.n.y; drag.n.x = snapV(w[0] + drag.off[0]); drag.n.y = snapV(w[1] + drag.off[1]);
     if (drag.n.lanyard && drag.n.type === 'ring') for (const x of sc.segments) if (x.lanyard && (x.a === drag.n.id || x.b === drag.n.id)) { const o = sc.nodes.find(q => q.id === (x.a === drag.n.id ? x.b : x.a)); if (o) { o.x = Math.round((o.x + drag.n.x - ox) * 100) / 100; o.y = Math.round((o.y + drag.n.y - oy) * 100) / 100; } } // Verbindungsmittel als Ganzes verschieben
-    syncLitters(); syncLadders(); res = solve(sc); draw();
+    syncLitters(); syncLadders(); res = solve(sc); updateTake(); draw();
   } else if (drag.kind === 'pan' && drag.moved) {
     view.cx = drag.v.cx - (p[0] - drag.start[0]) / view.s; view.cy = drag.v.cy + (p[1] - drag.start[1]) / view.s; draw();
   }
@@ -1767,7 +1777,7 @@ function takeovers(before, after, scn) {
     if (t0 < 50 && t1 >= 200) out.push({id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'), kN: t1 / 1000, slack: !!x.slack});
   }
   // gleichnamige Seilstücke zusammenfassen (größte Kraft)
-  const m = new Map(); for (const o of out) { const p = m.get(o.name); if (!p || o.kN > p.kN) m.set(o.name, o); }
+  const m = new Map(); for (const o of out) { const p = m.get(o.name); if (!p) m.set(o.name, Object.assign({ids: [o.id]}, o)); else { p.ids.push(o.id); if (o.kN > p.kN) { p.kN = o.kN; p.id = o.id; } } }
   return [...m.values()].sort((a, b) => b.kN - a.kN);
 }
 // gleiche Übernahme bei verschiedenen Ausfällen zusammenfassen
@@ -2298,7 +2308,7 @@ function saveCur(copy) {
   persist(); renderScen(); syncTools();
 }
 $('#bSave').onclick = () => saveCur(false); $('#bDup').onclick = () => saveCur(true);
-function openSc(s) { if (anim) stopAnim(); setTimeout(renderLegend); sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.2}, sc.settings || {}); normGrid(sc); sel = null; undo = []; redo = []; res = solve(sc); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
+function openSc(s) { if (anim) stopAnim(); setTimeout(renderLegend); sc = s; sc.settings = Object.assign({g: 9.81, factor: 1, sf: 10, grid: 0.2}, sc.settings || {}); normGrid(sc); sel = null; undo = []; redo = []; res = solve(sc); updateTake(); persist(); needFit = true; renderScen(); renderRes(); renderProps(); syncTools(); }
 let needFit = true;
 $('#v-szenarien').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -2349,7 +2359,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.47.1';
+const APP_VERSION = '1.47.2';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2515,7 +2525,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.47.1): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.47.2): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -2655,7 +2665,7 @@ function route() {
   if (v === 'bericht') requestAnimationFrame(renderReport);
 }
 window.addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) importFromHash(); else route(); });
-load(); res = solve(sc); renderRes(); renderProps(); renderLegend(); syncTools(); setTool('select'); if (/^#s=/.test(location.hash)) importFromHash(); else route();
+load(); res = solve(sc); updateTake(); renderRes(); renderProps(); renderLegend(); syncTools(); setTool('select'); if (/^#s=/.test(location.hash)) importFromHash(); else route();
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 }
 </script>
