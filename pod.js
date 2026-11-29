@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – Hochpunkte / Multipods (Arizona Vortex)
+/* Seilplaner – Hochpunkte / Multipods (Arizona Vortex)
    Geometrie aus den Einzelteilen, Statik am Kopf (Beine als Druckstäbe, Abspannungen als Zugglieder),
    Herstellerfreigaben und Stückliste. Ebene Seitenansicht x/y, z = quer zur Zeichenebene.
    Beinlängen sind Modellwerte (Bolzen Kopf bis Aufstandspunkt), abgeglichen mit den Höhenangaben des Herstellers. */

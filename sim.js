@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – Bewegungssimulation nach einem Ausfall (Position Based Dynamics).
+/* Seilplaner – Bewegungssimulation nach einem Ausfall (Position Based Dynamics).
    Seile und Schlingen sind undehnbare Zugglieder (können durchhängen). Ein Seil läuft über Umlenkrollen und
    Karabiner (Länge des ganzen Seilzugs bleibt gleich), Geräte, Seilklemmen, Rücklaufsperren und Auffanggeräte
    klemmen das Seil. Anschläge, Zugmannschaft (außer im Modus Halten) und als fest markierte Elemente bleiben stehen.

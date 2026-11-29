@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SRHT Seilplaner</title>
+<title>Seilplaner</title>
 <meta name="theme-color" content="#14171a">
 <script>try{const t=localStorage.getItem('srht.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
@@ -258,7 +258,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
 </head>
 <body>
 <header>
- <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><circle cx="15" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="11" r="1.8" fill="#fff"/><path d="M9 11v14M21 11v8" stroke="#fff" stroke-width="2.6"/><rect x="17.5" y="19" width="7" height="6" rx="1.5" fill="#fff"/></svg><span>SRHT Seilplaner</span></div>
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><circle cx="15" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="11" r="1.8" fill="#fff"/><path d="M9 11v14M21 11v8" stroke="#fff" stroke-width="2.6"/><rect x="17.5" y="19" width="7" height="6" rx="1.5" fill="#fff"/></svg><span>Seilplaner</span></div>
  <button class="ver" id="verBtn" title="Auf neue Version prüfen"></button>
  <button class="ver" id="tourBtn" title="Tutorial starten" aria-label="Tutorial starten" style="min-width:36px;font-weight:800">?</button>
  <button class="ver" id="sizeBtn" title="Allgemeine Größe (z. B. für Whiteboard oder Beamer)" aria-label="Allgemeine Größe" aria-haspopup="menu" style="min-width:44px;font-weight:700">A<span style="font-size:.75em">A</span></button>
@@ -407,7 +407,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <h3>Haftungsausschluss</h3>
   <ul>
    <li><b>Das Projekt fußt auf sehr viel KI-Arbeit.</b> Code, Berechnungen, Gerätedaten und Vorlagen stammen überwiegend aus einer KI und sind nicht von Fachleuten vollständig geprüft oder freigegeben.</li>
-   <li>Der SRHT Seilplaner ist eine <b>Planungs- und Ausbildungshilfe</b>. Er ist keine Freigabe eines Seilsystems und ersetzt weder Ausbildung noch Gebrauchsanleitungen der Hersteller, Dienstvorschriften oder die Beurteilung vor Ort durch die verantwortliche Führungskraft.</li>
+   <li>Der Seilplaner ist eine <b>Planungs- und Ausbildungshilfe</b>. Er ist keine Freigabe eines Seilsystems und ersetzt weder Ausbildung noch Gebrauchsanleitungen der Hersteller, Dienstvorschriften oder die Beurteilung vor Ort durch die verantwortliche Führungskraft.</li>
    <li>Das Rechenmodell ist vereinfacht: statische Betrachtung in der Zeichenebene, ideale Rollen ohne Reibung, keine Ruck-, Sturz- oder Dynamiklasten, keine Seildehnung. Das Bremsverhältnis an Geräten ist eine Annahme.</li>
    <li>Die Gerätedaten wurden sorgfältig aus öffentlich zugänglichen Herstellerangaben zusammengestellt (Stand 11/2026). Sie können unvollständig oder veraltet sein und je nach Version, Region, Seil und Norm abweichen. <b>Maßgeblich ist immer die Gebrauchsanleitung des konkret eingesetzten Geräts.</b></li>
    <li>Die Nutzung erfolgt auf eigene Verantwortung. Eine Haftung für Schäden aus der Nutzung der App oder der angezeigten Ergebnisse ist ausgeschlossen, soweit dies gesetzlich zulässig ist.</li>
@@ -459,7 +459,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="ropeSel">Seil im Plan auswählen</button><button class="btn pri" id="ropeOk">Fertig</button></div>
 </div></div>
 <div id="tourAsk" class="modal" role="dialog" aria-modal="true" aria-labelledby="tourAskT"><div class="box" style="max-width:460px">
- <div class="head"><h2 id="tourAskT">Willkommen im SRHT Seilplaner</h2></div>
+ <div class="head"><h2 id="tourAskT">Willkommen im Seilplaner</h2></div>
  <div class="body"><p style="margin:0 0 8px">Möchtest du eine kurze Einführung? In etwa zwei Minuten zeigen wir dir Schritt für Schritt die wichtigsten Bereiche: Elemente setzen, Seile verbinden, Kräfte ablesen, Ausfälle prüfen, Teilen und die Gerätedatenbank.</p><p class="muted" style="margin:0">Du kannst das Tutorial jederzeit über <b>?</b> oben in der Kopfzeile erneut starten.</p></div>
  <div class="foot"><button class="btn" id="tourNever">Nicht mehr anzeigen</button><button class="btn" id="tourLater">Später</button><button class="btn pri" id="tourGo">Tutorial starten</button></div>
 </div></div>
@@ -487,14 +487,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.50.0"></script>
-<script src="dlk.js?v=1.50.0"></script>
-<script src="solver.js?v=1.50.0"></script>
-<script src="sim.js?v=1.50.0"></script>
-<script src="templates.js?v=1.50.0"></script>
-<script src="devices.js?v=1.50.0"></script>
-<script src="qr.js?v=1.50.0"></script>
-<script src="share.js?v=1.50.0"></script>
+<script src="pod.js?v=1.50.1"></script>
+<script src="dlk.js?v=1.50.1"></script>
+<script src="solver.js?v=1.50.1"></script>
+<script src="sim.js?v=1.50.1"></script>
+<script src="templates.js?v=1.50.1"></script>
+<script src="devices.js?v=1.50.1"></script>
+<script src="qr.js?v=1.50.1"></script>
+<script src="share.js?v=1.50.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2419,7 +2419,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.50.0';
+const APP_VERSION = '1.50.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2456,7 +2456,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) 
 
 /* ---------- Tutorial (durchklickbare Einführung) ---------- */
 const TOUR = [
-  {t: 'Willkommen!', x: 'Der SRHT Seilplaner hilft, Seilsysteme der Speziellen Rettung aus Höhen und Tiefen zu planen, Kräfte abzuschätzen und die Redundanz zu prüfen. Diese Tour zeigt dir die wichtigsten Bereiche.'},
+  {t: 'Willkommen!', x: 'Der Seilplaner hilft, Seilsysteme der Speziellen Rettung aus Höhen und Tiefen zu planen, Kräfte abzuschätzen und die Redundanz zu prüfen. Diese Tour zeigt dir die wichtigsten Bereiche.'},
   {sel: '#stage', t: 'Die Zeichenfläche', x: 'Hier entsteht dein System – in der Seitenansicht. Verschieben durch Ziehen auf freier Fläche, zoomen mit Mausrad oder zwei Fingern. Elemente lassen sich mit der Maus oder dem Finger verschieben.'},
   {sel: '#palette', t: 'Elemente setzen', x: 'Unten eine Kategorie antippen (z. B. Umlenken oder Hubrettungsmittel), darin das Element wählen und dann in die Fläche tippen. Tippst du auf ein Seil, wird das Element direkt eingebaut – z. B. eine Umlenkrolle, ein Knoten oder ein Gerät. Liegen mehrere Seile nah beieinander, fragt der Planer nach.'},
   {sel: '#tCon', t: 'Seile und Schlingen verbinden', x: 'Mit „Verbinden“ nacheinander die Elemente antippen – das Seil läuft von Element zu Element weiter. Ein Tipp auf freie Fläche beendet das Seil. Seile lassen sich später auch auf eine Rolle oder ein Gerät ziehen.'},
@@ -2554,7 +2554,7 @@ function exportSvg() {
 <text x="24" y="${-head + 36}" font-size="28" font-weight="700" fill="${ink}">${esc(title)}</text>
 <text x="${W - 24}" y="${-head + 36}" font-size="16" text-anchor="end" fill="${mute}">${meta}${meta && mode ? ' · ' : ''}${mode ? 'Modus: ' + mode : ''}</text>
 <g>${body}</g>
-<text x="24" y="${H + 26}" font-size="13" fill="${mute}">SRHT Seilplaner v${APP_VERSION} · Planungshilfe ohne Gewähr – ersetzt nicht die Prüfung durch Fachkundige · ${new Date().toLocaleDateString('de-DE')}</text>
+<text x="24" y="${H + 26}" font-size="13" fill="${mute}">Seilplaner v${APP_VERSION} · Planungshilfe ohne Gewähr – ersetzt nicht die Prüfung durch Fachkundige · ${new Date().toLocaleDateString('de-DE')}</text>
 </svg>`;
   const blob = new Blob([out], {type: 'image/svg+xml'}), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = fname().replace(/\.srht\.json$/, '') + '.svg';
@@ -2585,7 +2585,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.50.0): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.50.1): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
@@ -2608,14 +2608,14 @@ $('#tShare').onclick = $('#bShare').onclick = () => openShare().catch(e => toast
 $('#shareClose').onclick = () => $('#shareDlg').classList.remove('on');
 $('#shareDlg').addEventListener('click', e => { if (e.target.id === 'shareDlg') $('#shareDlg').classList.remove('on'); });
 $('#shareCopy').onclick = async () => { try { await navigator.clipboard.writeText(shareLink); toast('Link kopiert'); } catch (e) { $('#shareUrl').select(); toast('Kopieren blockiert – Link ist markiert'); } };
-$('#shareNative').onclick = () => navigator.share({title: 'SRHT Seilplaner: ' + (sc.meta.title || 'System'), url: shareLink}).catch(() => {});
+$('#shareNative').onclick = () => navigator.share({title: 'Seilplaner: ' + (sc.meta.title || 'System'), url: shareLink}).catch(() => {});
 $('#sharePng').onclick = () => {
   const qr = makeQr(shareLink); if (!qr) return;
   const q = 4, px = Math.max(4, Math.ceil(1000 / (qr.size + 2 * q))), n = (qr.size + 2 * q) * px, title = sc.meta.title || 'SRHT-System', foot = 56;
   const cv = document.createElement('canvas'); cv.width = n; cv.height = n + foot; const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
   for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.modules[y][x]) g.fillRect((x + q) * px, (y + q) * px, px, px);
-  g.font = '600 26px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(title.slice(0, 60), n / 2, n + 22); g.font = '18px system-ui,sans-serif'; g.fillText('SRHT Seilplaner', n / 2, n + 46);
+  g.font = '600 26px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(title.slice(0, 60), n / 2, n + 22); g.font = '18px system-ui,sans-serif'; g.fillText('Seilplaner', n / 2, n + 46);
   cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname().replace(/\.srht\.json$/, '') + '_qr.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
 };
 async function importFromHash() {

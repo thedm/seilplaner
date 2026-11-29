@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – kompaktes Teilen-Format (Format „C“).
+/* Seilplaner – kompaktes Teilen-Format (Format „C“).
    Szenario → kompaktes JSON (Kurzschlüssel, Indizes statt IDs, Wörterbuch für häufige Bezeichnungen,
    Gerätenamen aus dem Katalog) → deflate-raw → Basis-41 aus dem QR-Alphanumerik-Zeichensatz.
    Die Tabellen unten sind eingefroren: nur am Ende ergänzen, nie umsortieren, sonst brechen alte Links. */

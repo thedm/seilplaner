@@ -1,4 +1,4 @@
-# SRHT Seilplaner – PWA
+# Seilplaner – PWA
 
 **App öffnen:** https://thedm.github.io/srht_seilplaner/
 
@@ -11,7 +11,7 @@ Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (
 > KI kann Fehler machen, Werte falsch übernehmen oder Zusammenhänge falsch darstellen – auch wenn das
 > Ergebnis plausibel aussieht. **Alle Angaben und Ergebnisse müssen unabhängig geprüft werden.**
 >
-> Der SRHT Seilplaner ist eine Planungs- und Ausbildungshilfe, keine Freigabe eines Seilsystems.
+> Der Seilplaner ist eine Planungs- und Ausbildungshilfe, keine Freigabe eines Seilsystems.
 > Maßgeblich sind Ausbildung, Gebrauchsanleitungen der Hersteller, Dienstvorschriften und die Beurteilung vor Ort.
 
 ## Haftungsausschluss

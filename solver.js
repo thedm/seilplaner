@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – Statik-Löser und Rechner
+/* Seilplaner – Statik-Löser und Rechner
    Modell: ebene Seitenansicht, y nach oben, Längen in m, Massen in kg, Kräfte in N.
    Seile/Schlingen sind reine Zugglieder. Rollen und Karabiner-Umlenkungen sind ideal
    (gleiche Seilkraft auf beiden Seiten, keine Reibung). */

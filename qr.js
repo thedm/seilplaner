@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – eigener QR-Code-Generator (ISO/IEC 18004, Byte- und Alphanumerik-Modus, Fehlerkorrektur L/M/Q/H, Version 1–40).
+/* Seilplaner – eigener QR-Code-Generator (ISO/IEC 18004, Byte- und Alphanumerik-Modus, Fehlerkorrektur L/M/Q/H, Version 1–40).
    Ohne fremde Bibliotheken oder Online-Dienste; angelehnt an das bekannte Verfahren von Project Nayuki (MIT). */
 (function (root) {
   'use strict';

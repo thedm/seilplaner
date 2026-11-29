@@ -1,4 +1,4 @@
-/* SRHT Seilplaner – Hubrettungsfahrzeuge als Sonderobjekt: Drehleiter (DLK) und Teleskopmastbühne (TMB)
+/* Seilplaner – Hubrettungsfahrzeuge als Sonderobjekt: Drehleiter (DLK) und Teleskopmastbühne (TMB)
    Seitenansicht: Fahrzeug steht auf dem Boden (Knoten = Bodenpunkt unter dem Drehkranz).
    Drehleiter: Leiterpark dreht um den Lagerpunkt am Drehkranz; Festpunkte an der Leiterspitze bzw. unter dem Korb
    und am untersten Leiterteil (Drehkranz).

@@ -1,7 +1,14 @@
 {
-  "version": "1.50.0",
+  "version": "1.50.1",
   "date": "2026-11-28",
   "changelog": [
+    {
+      "version": "1.50.1",
+      "date": "2026-11-29",
+      "items": [
+        "Umbenannt: Die App heißt jetzt „Seilplaner“ (Titel, App-Name beim Installieren, Bericht, Export, Teilen, Tutorial, Hinweise)."
+      ]
+    },
     {
       "version": "1.50.0",
       "date": "2026-11-29",
