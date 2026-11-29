@@ -1,7 +1,14 @@
 {
-  "version": "1.61.0",
+  "version": "1.62.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.62.0",
+      "date": "2026-11-29",
+      "items": [
+        "Kontextmenü auf freier Fläche der Zeichenfläche (Rechtsklick bzw. langes Drücken): Element an dieser Stelle einfügen (alle Elemente nach Kategorien), Notiz hier anlegen und direkt beschriften, Modus des Szenarios, Kräfte und Beschriftungen ein-/ausblenden, Ansicht einpassen, Rückgängig/Wiederholen. Die Position (x/y in m) wird angezeigt."
+      ]
+    },
     {
       "version": "1.61.0",
       "date": "2026-11-29",

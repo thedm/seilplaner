@@ -496,14 +496,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.61.0"></script>
-<script src="dlk.js?v=1.61.0"></script>
-<script src="solver.js?v=1.61.0"></script>
-<script src="sim.js?v=1.61.0"></script>
-<script src="templates.js?v=1.61.0"></script>
-<script src="devices.js?v=1.61.0"></script>
-<script src="qr.js?v=1.61.0"></script>
-<script src="share.js?v=1.61.0"></script>
+<script src="pod.js?v=1.62.0"></script>
+<script src="dlk.js?v=1.62.0"></script>
+<script src="solver.js?v=1.62.0"></script>
+<script src="sim.js?v=1.62.0"></script>
+<script src="templates.js?v=1.62.0"></script>
+<script src="devices.js?v=1.62.0"></script>
+<script src="qr.js?v=1.62.0"></script>
+<script src="share.js?v=1.62.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1422,15 +1422,21 @@ $('#tDel').onclick = delSel;
    Namensanpassung, Rückgängig) genau wie dort greift. */
 const CTX_FIELDS = ['pName', 'pRot', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pNhide', 'pFail'];
 let ctx = null;
+// Element an einer Bildschirmposition einsetzen (Palette, Kontextmenü)
+function placeAt(t, p) { const w = S2W(...p); if (t === 'lanyard') addLanyard('magVmt3', w, p); else if (t === 'tmb') addVehicle('brontoTLK', snapV(w[0]), snapV(w[1])); else if (t === 'egs') { nextPod = 'egs'; placeOnRope('pod', p, w); } else placeOnRope(t, p, w); }
+const palName = t => t === 'lanyard' ? 'Verbindungsmittel' : t === 'tmb' ? 'Teleskopmast' : t === 'egs' ? 'EGS (THW)' : t === 'ladder' ? 'Drehleiter' : TYPES[t] ? TYPES[t].name : t;
 function ctxClose() { ctx = null; const m = $('#ctxMenu'); m.hidden = true; m.innerHTML = ''; }
 function ctxOpen(target, cx, cy) {
   if (anim || !target) return;
-  sel = target; setTool('select'); renderProps(); draw();
+  if (target.free) { sel = null; setTool('select'); renderProps(); draw(); }
+  else { sel = target; setTool('select'); renderProps(); draw(); }
   ctx = {target, cx, cy}; ctxRender();
 }
 function ctxRender() {
   if (!ctx) return;
-  const t = ctx.target, obj = t.n ? sc.nodes.find(x => x.id === t.n) : sc.segments.find(x => x.id === t.s);
+  const t = ctx.target;
+  if (t.free) return ctxRenderFree();
+  const obj = t.n ? sc.nodes.find(x => x.id === t.n) : sc.segments.find(x => x.id === t.s);
   if (!obj) return ctxClose();
   const P = $('#propSec'), m = $('#ctxMenu'), lab = id => { const l = P.querySelector(`label[for="${id}"]`); return l ? l.textContent.trim() : ''; };
   const title = t.n ? (obj.name || label(obj)) : (obj.name || (obj.kind === 'sling' ? 'Schlinge' : 'Seil'));
@@ -1454,7 +1460,32 @@ function ctxRender() {
   m.style.left = Math.max(8, Math.min(W - r.width - 8, ctx.cx / z + 6)) + 'px';
   m.style.top = Math.max(8, Math.min(H - r.height - 8, ctx.cy / z + 6)) + 'px';
 }
+// Kontextmenü auf freier Fläche: hier einfügen, Ansicht, Anzeige, Modus
+function ctxRenderFree() {
+  const m = $('#ctxMenu'), z = UIZ(), r0 = zRect(stage), w = S2W(ctx.cx / z - r0.left, ctx.cy / z - r0.top), mm = v => nf(Math.round(v * 100) / 100, 2);
+  const opts = PAL_CATS.map(([, name, list]) => `<optgroup label="${esc(name.replace('\u00ad', ''))}">${list.map(t => `<option value="${t}">${esc(palName(t))}</option>`).join('')}</optgroup>`).join('');
+  const ph = phaseOf();
+  m.innerHTML = `<h4><span>Zeichenfläche</span><small>x ${mm(w[0])} m · y ${mm(w[1])} m</small></h4>
+   <div class="cRow"><label>Element hier einfügen</label><select data-f="add"><option value="">– auswählen –</option>${opts}</select></div>
+   <div class="cRow"><label>Modus des Szenarios</label><select data-f="phase">${[['hold', 'Halten'], ['lower', 'Ablassen'], ['raise', 'Aufziehen']].map(([v, t2]) => `<option value="${v}" ${ph === v ? 'selected' : ''}>${t2}</option>`).join('')}</select></div>
+   <label class="cChk"><input type="checkbox" data-f="forces" ${showF ? 'checked' : ''}> Kräfte anzeigen</label>
+   <label class="cChk"><input type="checkbox" data-f="names" ${sc.settings.names !== false ? 'checked' : ''}> Beschriftungen anzeigen</label>
+   <div class="cBtns"><button type="button" data-fa="note">✎ Notiz hier</button><button type="button" data-fa="fit">Ansicht einpassen</button><button type="button" data-fa="undo" ${undo.length ? '' : 'disabled'}>↶ Rückgängig</button><button type="button" data-fa="redo" ${redo.length ? '' : 'disabled'}>↷ Wiederholen</button></div>`;
+  m.hidden = false;
+  const W = innerWidth / z, H = innerHeight / z, r = zRect(m);
+  m.style.left = Math.max(8, Math.min(W - r.width - 8, ctx.cx / z + 6)) + 'px';
+  m.style.top = Math.max(8, Math.min(H - r.height - 8, ctx.cy / z + 6)) + 'px';
+}
 $('#ctxMenu').addEventListener('change', e => {
+  const f = e.target.dataset.f;
+  if (f && ctx && ctx.target.free) {
+    const z = UIZ(), r0 = zRect(stage), p = [ctx.cx / z - r0.left, ctx.cy / z - r0.top];
+    if (f === 'add' && e.target.value) { const t = e.target.value; ctxClose(); if (t === 'absorber') { setTool('place:absorber'); return; } placeAt(t, p); return; }
+    if (f === 'phase') { $('#phaseSel').value = e.target.value; $('#phaseSel').dispatchEvent(new Event('change', {bubbles: true})); }
+    if (f === 'forces') $('#tForce').click();
+    if (f === 'names') { if (e.target.checked) delete sc.settings.names; else sc.settings.names = false; changed(); }
+    return;
+  }
   const c = e.target.dataset.c; if (!c || !ctx) return;
   const o = $('#propSec').querySelector('#' + c); if (!o) return;
   if (o.type === 'checkbox') o.checked = e.target.checked; else o.value = e.target.value;
@@ -1464,6 +1495,13 @@ $('#ctxMenu').addEventListener('change', e => {
   setTimeout(() => { if (ctx) { renderProps(); ctxRender(); } }, 0);
 });
 $('#ctxMenu').addEventListener('click', e => {
+  const fa = e.target.closest('[data-fa]');
+  if (fa && ctx && ctx.target.free) {
+    const z = UIZ(), r0 = zRect(stage), p = [ctx.cx / z - r0.left, ctx.cy / z - r0.top], k = fa.dataset.fa; ctxClose();
+    if (k === 'note') { placeAt('note', p); const n = sel && sel.n && sc.nodes.find(x => x.id === sel.n); if (n && n.type === 'note') editNote(n); }
+    else if (k === 'fit') $('#tFit').click(); else if (k === 'undo') $('#tUndo').click(); else if (k === 'redo') $('#tRedo').click();
+    return;
+  }
   const a = e.target.closest('[data-a]'); if (!a || !ctx) return;
   if (a.dataset.a === 'rot') { const n = sc.nodes.find(x => x.id === ctx.target.n); if (n) { snap(); const r = ((+n.rot || 0) + 90) % 360; if (r) n.rot = r; else delete n.rot; changed(); renderProps(); ctxRender(); } return; }
   const t = ctx.target; ctxClose();
@@ -1480,13 +1518,13 @@ function ctxTargetAt(el) {
   if (gs) return sc.segments.some(x => x.id === gs.dataset.s) ? {s: gs.dataset.s} : null;
   return null;
 }
-svg.addEventListener('contextmenu', e => { e.preventDefault(); const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target); /* Zeiger ist ggf. am SVG gefangen */ if (t) { drag = null; ctxOpen(t, e.clientX, e.clientY); } });
+svg.addEventListener('contextmenu', e => { e.preventDefault(); const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target); /* Zeiger ist ggf. am SVG gefangen */ drag = null; ctxOpen(t || {free: true}, e.clientX, e.clientY); });
 // Langes Drücken (Touch): 550 ms ohne Bewegung
 let lpTimer = null, lpStart = null;
 svg.addEventListener('pointerdown', e => {
   clearTimeout(lpTimer); lpTimer = null;
   if (e.pointerType === 'mouse' || tool !== 'select') return;
-  const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target); if (!t) return;
+  const t = ctxTargetAt(document.elementFromPoint(e.clientX, e.clientY) || e.target) || {free: true};
   lpStart = [e.clientX, e.clientY];
   lpTimer = setTimeout(() => { lpTimer = null; if (ptrs.size > 1) return; drag = null; ctxOpen(t, lpStart[0], lpStart[1]); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} }, 550);
 });
@@ -1911,7 +1949,7 @@ function up(e) {
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
     if (tool === 'place:absorber') { pending = null; cursor = null; draw(); toast('Bandfalldämpfer verbindet zwei Elemente: erst das eine, dann das andere antippen'); }
-    else if (tool.startsWith('place:')) { const w = S2W(...p); const t = tool.slice(6); if (t === 'lanyard') addLanyard('magVmt3', w, p); else if (t === 'tmb') addVehicle('brontoTLK', snapV(w[0]), snapV(w[1])); else if (t === 'egs') { nextPod = 'egs'; placeOnRope('pod', p, w); } else placeOnRope(t, p, w); setTool('select'); }
+    else if (tool.startsWith('place:')) { placeAt(tool.slice(6), p); setTool('select'); }
     else if (tool === 'connect') { pending = null; cursor = null; draw(); }
     else { sel = null; renderProps(); draw(); syncTools(); }
   }
@@ -2009,7 +2047,7 @@ function fld(id, lab, val, type = 'text', extra = '') { return `<div class="fiel
 function renderProps() {
   const P = $('#propSec');
   $('#panel').classList.toggle('hasSel', !!sel); renderRes();
-  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Rechtsklick bzw. langes Drücken öffnet ein Kontextmenü mit den wichtigsten Eigenschaften. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
+  if (!sel) { P.innerHTML = `<h3>Auswahl</h3><p class="muted" style="margin:0">Element oder Seil antippen, um Name, Bruchlast und Anmerkungen zu bearbeiten. Rechtsklick bzw. langes Drücken öffnet ein Kontextmenü mit den wichtigsten Eigenschaften – auf freier Fläche eines zum Einfügen von Elementen und Notizen an dieser Stelle. Neue Elemente unten aus der Leiste setzen, mit <b>Verbinden</b> Seile und Schlingen ziehen. Ein Seil lässt sich nachträglich auf eine Rolle, einen Karabiner oder ein Gerät <b>ziehen</b> – oder ein Element auf ein Seil.</p>`; return; }
   if (sel.n) {
     const n = sc.nodes.find(x => x.id === sel.n); if (!n) { sel = null; return renderProps(); }
     if (n.type === 'note') { P.innerHTML = `<h3>Notiz</h3><div class="field"><label for="pName">Text</label><textarea id="pName" rows="6">${esc(n.name)}</textarea></div><p class="muted" style="margin:-4px 0 10px">Tipp: Doppelklick bzw. Doppeltipp auf die Notiz im Plan bearbeitet sie direkt. Die Größe lässt sich an den Ziehpunkten rechts und unten ändern.</p>${n.nw || n.nh ? '<button class="btn" id="pNoteSize" type="button" style="margin:0 0 10px">Größe automatisch</button> ' : ''}<button class="btn dan" id="pDel">Löschen</button>`; bindProps(n); { const b = $('#pNoteSize'); if (b) b.onclick = () => { snap(); delete n.nw; delete n.nh; changed(); }; } return; }
@@ -2592,7 +2630,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.61.0';
+const APP_VERSION = '1.62.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
