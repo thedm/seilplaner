@@ -1,7 +1,14 @@
 {
-  "version": "1.58.0",
+  "version": "1.58.1",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.58.1",
+      "date": "2026-11-29",
+      "items": [
+        "Ausfall-Animation: Leichte Ausrüstung (Abseil-/Sicherungsgeräte, Rollen, Karabiner, Klemmen) fällt bei kurz schlaffem Seil nicht mehr frei nach unten, sondern wird vom Seil bewegt – z. B. wird ein über eine Schlinge angeschlagenes Abseilgerät nach dem Ausfall einer Umlenkung in Richtung der neuen Seillinie gezogen."
+      ]
+    },
     {
       "version": "1.58.0",
       "date": "2026-11-29",

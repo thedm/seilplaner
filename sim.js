@@ -8,6 +8,9 @@
   const NONMECH = new Set(['note', 'hazard', 'obstacle', 'ladder']);
   const MASSY = new Set(['load', 'person']);
   const REDIR = new Set(['pulley', 'karabiner', 'pod']);
+  // Leichte Ausrüstung (Geräte, Rollen, Karabiner, Klemmen): wird im Wesentlichen vom Seil bewegt. Ihr Eigengewicht ist gegenüber
+  // Person/Last und dem nachschlagenden Seil vernachlässigbar – sie fällt bei kurz schlaffem Seil nicht frei herunter.
+  const LIGHT = new Set(['pulley', 'karabiner', 'device', 'grab', 'arrester', 'ring', 'knot', 'absorber', 'brake']);
 
   function simulate(sc, opt = {}) {
     if (opt.bridge) sc = opt.bridge(sc);
@@ -20,7 +23,7 @@
     const P = new Map();
     for (const n of nodes) {
       const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;
-      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) || (opt.hold && opt.hold.has(n.id)) ? 0 : 1 / m, mass: MASSY.has(n.type) });
+      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) || (opt.hold && opt.hold.has(n.id)) ? 0 : 1 / m, mass: MASSY.has(n.type), gf: LIGHT.has(n.type) ? 0.1 : 1 });
     }
     // Kippende Hochpunkte (opt.tip): Kopf und Füße werden ein beweglicher starrer Körper (Seitenansicht).
     // Fuß lose: steht auf dem Boden (Reibung), kann abheben und wegrutschen. Fuß fest verankert: bleibt am Ort, der Hochpunkt dreht um ihn.
@@ -132,7 +135,7 @@
         for (const p of list) {
           if (!p.w) continue;
           const vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp;
-          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy - g * h * h;
+          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy - g * (p.gf ?? 1) * h * h;
         }
         for (let k = 0; k < iters; k++) { for (const c of chains) solveChain(c); for (const p of list) collide(p); }
       }
