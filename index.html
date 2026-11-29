@@ -487,14 +487,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.50.2"></script>
-<script src="dlk.js?v=1.50.2"></script>
-<script src="solver.js?v=1.50.2"></script>
-<script src="sim.js?v=1.50.2"></script>
-<script src="templates.js?v=1.50.2"></script>
-<script src="devices.js?v=1.50.2"></script>
-<script src="qr.js?v=1.50.2"></script>
-<script src="share.js?v=1.50.2"></script>
+<script src="pod.js?v=1.51.0"></script>
+<script src="dlk.js?v=1.51.0"></script>
+<script src="solver.js?v=1.51.0"></script>
+<script src="sim.js?v=1.51.0"></script>
+<script src="templates.js?v=1.51.0"></script>
+<script src="devices.js?v=1.51.0"></script>
+<script src="qr.js?v=1.51.0"></script>
+<script src="share.js?v=1.51.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2014,8 +2014,17 @@ function absProps(n) {
      <div class="ro"><span>Gewicht</span><b>${M.weight} g</b></div>
      <div class="ro"><span>Rettung</span><b>${M.rescue ? 'ja' : 'nein'}</b></div>
      <p class="muted" style="margin:6px 0 4px">${esc(M.notes)} Der Bandfalldämpfer begrenzt den Fangstoß bei einem Sturz, indem er aufreißt – im statischen Plan wirkt er wie ein Verbindungsglied; nach einer Auslösung aussondern.</p>
-     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '<p class="muted" style="margin:0 0 10px">Bandfalldämpfer zwischen zwei Verbindungen (z. B. Auffanggerät – Gurt). Modell wählen für Last- und Längenangaben.</p>';
-  return `<div class="field"><label for="pModel">Bandfalldämpfer / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${ABS.map(f => `<option value="${f.id}" ${n.model === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>${info}`;
+     <a href="${esc(M.src)}" target="_blank" rel="noopener" style="font-size:14px">Herstellerseite</a></div>` : '<p class="muted" style="margin:0 0 10px">Bandfalldämpfer als Verbindungsglied – verbindet beliebig viele Elemente (z. B. Auffanggerät – Gurt, zwei Anschlagschlingen – Person). Modell wählen für Last- und Längenangaben.</p>';
+  return `<div class="field"><label for="pModel">Bandfalldämpfer / Modell</label><select id="pModel"><option value="">generisch – eigene Angaben</option>${ABS.map(f => `<option value="${f.id}" ${n.model === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>${info}${absConn(n)}`;
+}
+// Anschlüsse eines Bandfalldämpfers, getrennt nach den beiden Enden (Achse = stärkster Strang)
+function absConn(n) {
+  const segs = sc.segments.filter(s => s.a === n.id || s.b === n.id); if (!segs.length) return '';
+  const G = +sc.settings.g || 9.81, f = segs.map(s => { const o = sc.nodes.find(q => q.id === (s.a === n.id ? s.b : s.a)), t = Math.max(0, (res.tension && res.tension.get(s.id)) || 0), l = o ? Math.hypot(o.x - n.x, o.y - n.y) || 1 : 1; return {s, o, t, d: o ? [(o.x - n.x) / l, (o.y - n.y) / l] : [0, 0]}; });
+  const ax = f.reduce((m, x) => x.t > m.t ? x : m, f[0]), side = x => x.d[0] * ax.d[0] + x.d[1] * ax.d[1] >= 0 ? 0 : 1;
+  const li = x => `<div class="ro"><span>${esc(x.o ? label(x.o) : '?')} · ${esc(x.s.name || (x.s.kind === 'sling' ? 'Schlinge' : 'Seil'))}</span><b>${x.t > 1 ? nf(x.t / G, 0) + ' kg' : '–'}</b></div>`;
+  const A = f.filter(x => !side(x)), B = f.filter(x => side(x));
+  return `<div class="kpi" style="margin-bottom:10px"><span>Anschlüsse: ${segs.length}${segs.length > 2 ? ' – mehrere Elemente verbunden' : ''}</span>${A.map(li).join('')}${B.length ? '<div class="muted" style="margin:4px 0 2px;font-size:13px">anderes Ende</div>' + B.map(li).join('') : ''}</div>`;
 }
 function plateProps(n) {
   const M = devModel(n), nl = res.nodeLoad.get(n.id) || 0, tgt = +sc.settings.sf || 10, sf = M && nl > 1 ? M.mbs * 1000 / nl : null;
@@ -2419,7 +2428,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.50.2';
+const APP_VERSION = '1.51.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2585,7 +2594,7 @@ async function unpackSc(t) {
     if (f === 'C') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
     return SH.expand(JSON.parse(new TextDecoder().decode(u)), catName);
   }
-  let u = unb64u(t.slice(1)); // älteres Format (v1.50.2): Base64url
+  let u = unb64u(t.slice(1)); // älteres Format (v1.51.0): Base64url
   if (f === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Browser kann den Link nicht entpacken'); u = await pipeBytes(u, new DecompressionStream('deflate-raw')); }
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));

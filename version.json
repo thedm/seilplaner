@@ -1,7 +1,16 @@
 {
-  "version": "1.50.2",
-  "date": "2026-11-28",
+  "version": "1.51.0",
+  "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.51.0",
+      "date": "2026-11-29",
+      "items": [
+        "Bandfalldämpfer verbindet beliebig viele Elemente (z. B. zwei Anschlagschlingen und eine Person).",
+        "Belastung des Bandfalldämpfers wird bei mehreren Anschlüssen richtig als durchgeleitete Kraft berechnet (statt halbe Summe aller Stränge).",
+        "Eigenschaften zeigen alle Anschlüsse mit Last, getrennt nach beiden Enden."
+      ]
+    },
     {
       "version": "1.50.2",
       "date": "2026-11-29",

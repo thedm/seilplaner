@@ -324,6 +324,16 @@
         for (const x of incident(n.id)) { if (x.kind !== 'sling') continue; const d = dirFrom(x, n.id); if (d) { gx += d[0] * tension.get(x.id); gy += d[1] * tension.get(x.id); } }
         nodeLoad.set(n.id, Math.hypot(gx, gy));
       }
+      else if (n.type === 'absorber') {
+        // Bandfalldämpfer mit beliebig vielen Anschlüssen: Kräfte nach den beiden Enden trennen
+        // (Achse = stärkster Strang); Last = Resultierende einer Seite
+        const fs = incident(n.id).map(x => { const d = dirFrom(x, n.id), t = Math.max(0, tension.get(x.id) || 0); return d ? [d[0] * t, d[1] * t] : null; }).filter(Boolean);
+        const ax = fs.reduce((m, f) => Math.hypot(f[0], f[1]) > Math.hypot(m[0], m[1]) ? f : m, [0, 0]);
+        let px = 0, py = 0, qx = 0, qy = 0;
+        for (const f of fs) { if (f[0] * ax[0] + f[1] * ax[1] >= 0) { px += f[0]; py += f[1]; } else { qx += f[0]; qy += f[1]; } }
+        const e = ext(n); qx += e[0]; qy += e[1];
+        nodeLoad.set(n.id, Math.max(Math.hypot(px, py), Math.hypot(qx, qy)));
+      }
       else nodeLoad.set(n.id, (sum + Math.abs(ext(n)[1])) / 2);
     }
     // Hochpunkte (Multipods): Beine als Druckstäbe, Abspannungen als Zugglieder
