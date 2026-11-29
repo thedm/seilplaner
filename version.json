@@ -1,7 +1,14 @@
 {
-  "version": "1.59.0",
+  "version": "1.59.1",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.59.1",
+      "date": "2026-11-29",
+      "items": [
+        "Ausfall-Animation: Fällt eine Umlenkung (Karabiner, Rolle, Hochpunkt) aus, liegt das Seil zunächst noch an der alten Stelle und wird erst von der fallenden Person bzw. Last aus dieser Position in die neue Seillinie herausgezogen – statt sofort gerade zu springen."
+      ]
+    },
     {
       "version": "1.59.0",
       "date": "2026-11-29",

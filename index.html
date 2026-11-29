@@ -495,14 +495,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.59.0"></script>
-<script src="dlk.js?v=1.59.0"></script>
-<script src="solver.js?v=1.59.0"></script>
-<script src="sim.js?v=1.59.0"></script>
-<script src="templates.js?v=1.59.0"></script>
-<script src="devices.js?v=1.59.0"></script>
-<script src="qr.js?v=1.59.0"></script>
-<script src="share.js?v=1.59.0"></script>
+<script src="pod.js?v=1.59.1"></script>
+<script src="dlk.js?v=1.59.1"></script>
+<script src="solver.js?v=1.59.1"></script>
+<script src="sim.js?v=1.59.1"></script>
+<script src="templates.js?v=1.59.1"></script>
+<script src="devices.js?v=1.59.1"></script>
+<script src="qr.js?v=1.59.1"></script>
+<script src="share.js?v=1.59.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1161,7 +1161,7 @@ function renderSVG(v, w, h, opt = {}) {
   const ovl = r => occ.reduce((a, q) => a + Math.max(0, Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0)) * Math.max(0, Math.min(r.y1, q.y1) - Math.max(r.y0, q.y0)), 0);
   const pick = (cands, rectOf) => { let best = null, bo = Infinity; for (const c of cands) { const o2 = ovl(rectOf(c)); if (o2 < 1) return c; if (o2 < bo) { bo = o2; best = c; } } return best; };
   for (const n of sc.nodes) {
-    if (n.type === 'obstacle' || n.type === 'hazard' && false) continue;
+    if (n.type === 'obstacle' || n.type === 'ropePt') continue;
     const [px, py] = P(n.x, n.y);
     if (n.type === 'note') { const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = ''; for (const wd of words) { if ((cur + ' ' + wd).trim().length > 26) { lines.push(cur); cur = wd; } else cur = (cur + ' ' + wd).trim(); } if (cur) lines.push(cur); occ.push(box(px, py, Math.max(60, Math.max(...lines.map(l => l.length)) * 7 + 16), lines.length * 17 + 12)); continue; }
     occ.push(n.type === 'person' ? box(px - 20, py - 24, 40, 52) : n.type === 'load' ? box(px - 18, py - 16, 36, 34) : box(px - 16, py - 16, 32, 32));
@@ -1235,7 +1235,7 @@ function renderSVG(v, w, h, opt = {}) {
     const [px, py] = P(n.x, n.y), isSel = SEL && SEL.n === n.id, isPend = opt.live && pending === n.id;
     let extra = '';
     if (isFixed(n) && n.type !== 'anchor' && n.type !== 'haul' && n.type !== 'brake' && n.type !== 'pod' && n.type !== 'ladderPt') extra = `<path d="M-9 -19H9" stroke="var(--ink)" stroke-width="2.5"/>${[-6, 0, 6].map(x => `<path d="M${x} -20 l4 -5" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}`;
-    if (n.type === 'obstacle') continue;
+    if (n.type === 'obstacle' || n.type === 'ropePt') continue;
     if (n.type === 'note') {
       const txt = (n.name || 'Notiz').slice(0, 160), words = txt.split(/\s+/), lines = []; let cur = '';
       for (const wd of words) { if ((cur + ' ' + wd).trim().length > 26) { lines.push(cur); cur = wd; } else cur = (cur + ' ' + wd).trim(); } if (cur) lines.push(cur);
@@ -1522,7 +1522,7 @@ function startAnim(which) {
   const tip = new Set(base.nodes.filter(x => x.tipped).map(x => x.id)), simBase = JSON.parse(JSON.stringify(base));
   for (const x of simBase.nodes) if (tip.has(x.id)) x.failed = false;
   const sim = window.SRHT_SIM.simulate(simBase, {phase: phaseOf(), bridge: window.SRHT.bridgeFailed, tip});
-  const animSc = JSON.parse(JSON.stringify(window.SRHT.bridgeFailed(simBase)));
+  const animSc = JSON.parse(JSON.stringify(window.SRHT.bridgeFailed(window.SRHT_SIM.ropePoints(simBase))));
   for (const x of animSc.nodes) if (sim.podFeet && sim.podFeet.has(x.id)) x._legs = sim.podFeet.get(x.id);
   anim = {orig: sc, origRes: res, origF: showF, origView: Object.assign({}, view), animSc, post, sim, raf: 0, sel};
   sc = animSc; res = anim.origRes; showF = false;
@@ -2549,7 +2549,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.59.0';
+const APP_VERSION = '1.59.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

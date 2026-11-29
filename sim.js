@@ -12,7 +12,22 @@
   // Person/Last und dem nachschlagenden Seil vernachlässigbar – sie fällt bei kurz schlaffem Seil nicht frei herunter.
   const LIGHT = new Set(['pulley', 'karabiner', 'device', 'grab', 'arrester', 'ring', 'knot', 'absorber', 'brake']);
 
+  // Ausgefallene Umlenkung: das Seil liegt im ersten Moment noch an der alten Stelle und wird erst herausgezogen.
+  // Dafür läuft es über einen freien Seilpunkt (Typ ropePt) an der Stelle der Umlenkung – ohne Halt, nur vom Seil bewegt.
+  function ropePoints(sc) {
+    const fr = (sc.nodes || []).filter(n => n.failed && (n.type === 'pulley' || n.type === 'karabiner' || n.type === 'pod'));
+    if (!fr.length) return sc;
+    sc = JSON.parse(JSON.stringify(sc));
+    for (const n of fr) {
+      const rs = sc.segments.filter(s => !s.failed && s.kind !== 'sling' && !s.guy && (s.a === n.id || s.b === n.id));
+      if (rs.length !== 2) continue;
+      const id = '~rp_' + n.id; sc.nodes.push({ id, type: 'ropePt', x: n.x, y: n.y, of: n.id });
+      for (const s of rs) { if (s.a === n.id) s.a = id; else s.b = id; }
+    }
+    return sc;
+  }
   function simulate(sc, opt = {}) {
+    sc = ropePoints(sc);
     if (opt.bridge) sc = opt.bridge(sc);
     const phase = opt.phase || (sc.settings && sc.settings.phase) || 'lower';
     const damp = opt.damp || 0.999, dur = opt.dur || 4, fps = opt.fps || 30, sub = 10, iters = 14, g = 9.81;
@@ -23,7 +38,7 @@
     const P = new Map();
     for (const n of nodes) {
       const m = MASSY.has(n.type) ? (+n.mass || 100) : n.type === 'brake' || n.type === 'haul' || n.type === 'end' ? 0.4 : 2;
-      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) || (opt.hold && opt.hold.has(n.id)) ? 0 : 1 / m, mass: MASSY.has(n.type), gf: LIGHT.has(n.type) ? 0.1 : 1 });
+      P.set(n.id, { id: n.id, x: n.x, y: n.y, px: n.x, py: n.y, w: isFixed(n) || (opt.hold && opt.hold.has(n.id)) ? 0 : 1 / m, mass: MASSY.has(n.type), gf: n.type === 'ropePt' ? 0 : LIGHT.has(n.type) ? 0.1 : 1 });
     }
     // Kippende Hochpunkte (opt.tip): Kopf und Füße werden ein beweglicher starrer Körper (Seitenansicht).
     // Fuß lose: steht auf dem Boden (Reibung), kann abheben und wegrutschen. Fuß fest verankert: bleibt am Ort, der Hochpunkt dreht um ihn.
@@ -48,7 +63,7 @@
     const isGuy = s => s.guy && [s.a, s.b].some(id => byId.get(id).type === 'pod');
     const ropes = segs.filter(s => s.kind !== 'sling' && !isGuy(s));
     const at = id => ropes.filter(s => s.a === id || s.b === id);
-    const isRed = n => (REDIR.has(n.type) || (n.type === 'knot' && n.knot === 'dfish')) && !(n.type === 'pulley' && n.pcd);
+    const isRed = n => (REDIR.has(n.type) || n.type === 'ropePt' || (n.type === 'knot' && n.knot === 'dfish')) && !(n.type === 'pulley' && n.pcd);
     const col = x => x.color || 'a';
     // Partnerstrang an einer Umlenkung: bei zwei Strängen der andere, sonst der Strang gleicher Farbe (Doppelrolle, mehrere Seile)
     const partner = (id, sg) => { const n = byId.get(id); if (!isRed(n)) return null; const rs = at(id); if (rs.length === 2) return rs.find(x => x !== sg); const same = rs.filter(x => x !== sg && col(x) === col(sg)); return same.length === 1 ? same[0] : null; };
@@ -159,7 +174,7 @@
     const hitGround = list.some(p => p.mass && Math.abs(p.y - ground) < 1e-6);
     return { frames, sag, fps, ground, drop, trail, moved, hitGround, podFeet };
   }
-  const api = { simulate };
+  const api = { simulate, ropePoints };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SRHT_SIM = api;
 })(typeof self !== 'undefined' ? self : this);
