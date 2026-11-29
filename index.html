@@ -374,6 +374,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <div class="field"><label for="sSf">Ziel-Sicherheitsfaktor</label><input id="sSf" type="number" step="1" min="1" inputmode="decimal"></div></div>
    <div class="row2"><div class="field"><label for="sGrid">Fangraster (m, 0 = aus)</label><input id="sGrid" type="number" step="0.05" min="0" inputmode="decimal"></div>
    <div class="field"><label for="sG">Erdbeschleunigung g</label><input id="sG" type="number" step="0.01" inputmode="decimal"></div></div>
+   <label class="check"><input type="checkbox" id="sNames"> Beschriftungen der Elemente im Plan anzeigen</label>
    <div class="btns"><button class="btn pri" id="bSave">Speichern</button><button class="btn" id="bDup">Als Kopie speichern</button></div>
   </div>
   <div>
@@ -487,14 +488,14 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.54.0"></script>
-<script src="dlk.js?v=1.54.0"></script>
-<script src="solver.js?v=1.54.0"></script>
-<script src="sim.js?v=1.54.0"></script>
-<script src="templates.js?v=1.54.0"></script>
-<script src="devices.js?v=1.54.0"></script>
-<script src="qr.js?v=1.54.0"></script>
-<script src="share.js?v=1.54.0"></script>
+<script src="pod.js?v=1.55.0"></script>
+<script src="dlk.js?v=1.55.0"></script>
+<script src="solver.js?v=1.55.0"></script>
+<script src="sim.js?v=1.55.0"></script>
+<script src="templates.js?v=1.55.0"></script>
+<script src="devices.js?v=1.55.0"></script>
+<script src="qr.js?v=1.55.0"></script>
+<script src="share.js?v=1.55.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1128,7 +1129,7 @@ function renderSVG(v, w, h, opt = {}) {
   for (const n of sc.nodes) {
     if (n.type === 'obstacle') {
       const [px, py] = P(n.x, n.y), ww = (+n.w || 0) * v.s, hh = (+n.h || 0) * v.s, isSel = SEL && SEL.n === n.id;
-      o += `<g data-n="${esc(n.id)}"><rect x="${px}" y="${py}" width="${Math.max(ww, 6)}" height="${Math.max(hh, 6)}" fill="url(#${HID})" stroke="${isSel ? 'var(--acc)' : 'var(--ink)'}" stroke-width="${isSel ? 3 : 2}"/>${n.name && ww > 40 ? `<text x="${px + 8}" y="${py + 20}" font-size="14" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(n.name.slice(0, Math.max(4, ww / 8)))}</text>` : ''}</g>`;
+      o += `<g data-n="${esc(n.id)}"><rect x="${px}" y="${py}" width="${Math.max(ww, 6)}" height="${Math.max(hh, 6)}" fill="url(#${HID})" stroke="${isSel ? 'var(--acc)' : 'var(--ink)'}" stroke-width="${isSel ? 3 : 2}"/>${n.name && ww > 40 && !n.nhide && sc.settings.names !== false ? `<text x="${px + 8}" y="${py + 20}" font-size="14" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(n.name.slice(0, Math.max(4, ww / 8)))}</text>` : ''}</g>`;
     }
     if (n.type === 'hazard' && +n.r > 0) { const [px, py] = P(n.x, n.y); o += `<circle cx="${px}" cy="${py}" r="${+n.r * v.s}" fill="var(--bad)" fill-opacity=".1" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`; }
     if (n.type === 'pod' && window.SRHT_POD) o += podFrame(n, P, v, opt);
@@ -1228,15 +1229,21 @@ function renderSVG(v, w, h, opt = {}) {
     }
     const nl = res && res.nodeLoad.get(n.id), st = statusOf(nl, n.mbs);
     o += `<g data-n="${esc(n.id)}"${RUNN && !RUNN.has(n.id) ? ' opacity=".4"' : ''} transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${isSel || isPend ? `<circle r="22" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2"/>` : ''}<circle r="22" fill="transparent"/>${extra}${n.failed ? `<g opacity=".35">${sym(n.type, n)}</g><path d="M-13 -13l26 26M13 -13l-26 26" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/>` : sym(n.type, n)}${st.k === 'warn' || st.k === 'bad' ? `<circle cx="13" cy="-13" r="6" fill="${st.c}" stroke="var(--bg)" stroke-width="2"/>` : ''}`;
-    if (opt.names !== false && n.type === 'arrester' && n.absorber) { const F = ABS.find(f => f.id === n.absorber); if (F) o += `<text y="${n.name ? 42 : 28}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">+ ${esc(F.name.replace(/^(Petzl|Edelrid) /, ''))}</text>`; }
-    if (opt.names !== false && n.name) {
+    // Beschriftung: eigene Ebene, verschiebbar (n.nlo = Versatz der Textmitte in px) und ausblendbar (n.nhide, global settings.names)
+    if (opt.names !== false && sc.settings.names !== false && !n.nhide && (n.name || (n.type === 'arrester' && n.absorber))) {
+      const F = n.type === 'arrester' && n.absorber ? ABS.find(f => f.id === n.absorber) : null, sub = F ? '+ ' + F.name.replace(/^(Petzl|Edelrid) /, '') : '';
       const ly = n.type === 'load' ? 44 : n.type === 'person' ? (n.role === 'heavy' ? 30 : n.role === 'patient' || n.role === 'both' ? 56 : 74) : n.type === 'anchor' ? 36 : 28;
       const top = n.type === 'person' ? -34 : n.type === 'load' ? -24 : -22, side = n.type === 'person' ? 26 : 22;
-      const nm = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name, tw = nm.length * 6.5;
-      const rr = ([dx, dy, an]) => box(px + dx - (an === 'middle' ? tw / 2 : an === 'end' ? tw : 0) - 2, py + dy - 12, tw + 4, 16);
-      const c = pick([[0, ly, 'middle'], [0, top, 'middle'], [side, 4, 'start'], [-side, 4, 'end'], [0, ly + 15, 'middle'], [0, top - 15, 'middle'], [side, 19, 'start'], [-side, 19, 'end'], [side, -11, 'start'], [-side, -11, 'end']], rr);
-      occ.push(rr(c));
-      o += `<text x="${c[0]}" y="${c[1]}" text-anchor="${c[2]}" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(nm)}</text>`;
+      const nm = n.name ? (n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name) : '', tw = Math.max(nm.length * 6.5, sub.length * 6), hh = nm && sub ? 30 : 16;
+      let lo = n.nlo, auto = '';
+      if (!lo) {
+        const rr = ([dx, dy, an]) => { const cx = an === 'start' ? dx + tw / 2 : an === 'end' ? dx - tw / 2 : dx; return box(px + cx - tw / 2 - 2, py + dy - 12, tw + 4, hh); };
+        const c = pick([[0, ly, 'middle'], [0, top - (hh - 16), 'middle'], [side, 4, 'start'], [-side, 4, 'end'], [0, ly + 15, 'middle'], [0, top - 15 - (hh - 16), 'middle'], [side, 19, 'start'], [-side, 19, 'end'], [side, -11, 'start'], [-side, -11, 'end']], rr);
+        occ.push(rr(c)); lo = [c[2] === 'start' ? c[0] + tw / 2 : c[2] === 'end' ? c[0] - tw / 2 : c[0], c[1]].map(v => Math.round(v)); auto = ` data-auto="${lo[0]},${lo[1]}"`;
+      } else occ.push(box(px + lo[0] - tw / 2 - 2, py + lo[1] - 12, tw + 4, hh));
+      const lx = px + lo[0], ly2 = py + lo[1], far = Math.hypot(lo[0], lo[1]) > 60;
+      if (far) labels += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(ly2 - 4).toFixed(1)}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
+      labels += `<g data-lbl="nm:${esc(n.id)}"${auto}${RUNN && !RUNN.has(n.id) ? ' opacity=".4"' : ''} style="cursor:move" transform="translate(${lx.toFixed(1)} ${ly2.toFixed(1)})">${far ? `<rect x="${(-tw / 2 - 4).toFixed(1)}" y="-13" width="${(tw + 8).toFixed(1)}" height="${hh + 2}" rx="4" fill="var(--bg)" fill-opacity=".85"/>` : ''}${nm ? `<text text-anchor="middle" font-size="12.5" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(nm)}</text>` : ''}${sub ? `<text y="${nm ? 14 : 0}" text-anchor="middle" font-size="11.5" fill="var(--belay)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(sub)}</text>` : ''}</g>`;
     }
     o += '</g>';
   }
@@ -1355,7 +1362,7 @@ $('#tDel').onclick = delSel;
    Rechtsklick (Maus) oder langes Drücken (Touch) auf ein Element oder Seil. Das Menü spiegelt ausgewählte Felder
    des Eigenschaftenbereichs; eine Änderung wird an das Originalfeld weitergegeben, damit alle Folgelogik (Modellwechsel,
    Namensanpassung, Rückgängig) genau wie dort greift. */
-const CTX_FIELDS = ['pName', 'pRot', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pFail'];
+const CTX_FIELDS = ['pName', 'pRot', 'pRole', 'pMass', 'pModel', 'pMode', 'pEye', 'pKind', 'pCol', 'pMbs', 'pLany', 'pEgsStd', 'pCfg', 'pStiel', 'pDlk', 'pDlkAng', 'pDlkLen', 'pJib', 'pFix', 'pSlack', 'pGuy', 'pFootFix', 'pHobble', 'pBasket', 'pNhide', 'pFail'];
 let ctx = null;
 function ctxClose() { ctx = null; const m = $('#ctxMenu'); m.hidden = true; m.innerHTML = ''; }
 function ctxOpen(target, cx, cy) {
@@ -1747,8 +1754,8 @@ svg.addEventListener('pointerdown', e => {
   if (rh) { const [id, dir] = rh.dataset.rh.split(':'), n = sc.nodes.find(x => x.id === id); if (n) { drag = {kind: 'resize', n, dir, o: {x: n.x, y: n.y, w: +n.w || 0, h: +n.h || 0}, start: p, moved: false}; return; } }
   const gl = e.target.closest('[data-lbl]');
   if (gl && tool === 'select') {
-    const [k, id] = gl.dataset.lbl.split(':'), obj = k === 's' ? sc.segments.find(x => x.id === id) : sc.nodes.find(x => x.id === id);
-    if (obj) { drag = {kind: 'lbl', obj, k, id, start: p, base: obj.lo ? obj.lo.slice() : gl.dataset.auto ? gl.dataset.auto.split(',').map(Number) : [0, 0], moved: false}; return; }
+    const [k, id] = gl.dataset.lbl.split(':'), obj = k === 's' ? sc.segments.find(x => x.id === id) : sc.nodes.find(x => x.id === id), prop = k === 'nm' ? 'nlo' : 'lo';
+    if (obj) { drag = {kind: 'lbl', obj, k, id, prop, start: p, base: obj[prop] ? obj[prop].slice() : gl.dataset.auto ? gl.dataset.auto.split(',').map(Number) : [0, 0], moved: false}; return; }
   }
   const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
   if (tool === 'anim' && (gn || gs)) {
@@ -1795,7 +1802,7 @@ svg.addEventListener('pointermove', e => {
   if (dist > 5) drag.moved = true;
   if (drag.kind === 'lbl' && drag.moved) {
     if (!drag.snapped) { snap(); drag.snapped = true; }
-    drag.obj.lo = [Math.round(drag.base[0] + p[0] - drag.start[0]), Math.round(drag.base[1] + p[1] - drag.start[1])]; draw(); return;
+    drag.obj[drag.prop] = [Math.round(drag.base[0] + p[0] - drag.start[0]), Math.round(drag.base[1] + p[1] - drag.start[1])]; draw(); return;
   }
   if (drag.kind === 'rope' && drag.moved) { drag.p = p; drag.target = ropeDropTarget(p, drag.seg); draw(); drawRopeDrag(drag); return; }
   if (drag.kind === 'resize' && drag.moved) {
@@ -1954,6 +1961,7 @@ function renderProps() {
        <div class="field"><label for="pArt">Art</label><select id="pArt">${OBS.map(h => `<option ${h === n.art ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
        ${fld('pName', 'Bezeichnung', n.name)}
        <div class="row2">${fld('pW', 'Breite (m)', n.w, 'number', 'min="0.1"')}${fld('pH', 'Höhe (m)', n.h, 'number', 'min="0.1"')}</div>
+       <label class="check"><input type="checkbox" id="pNhide" ${n.nhide ? 'checked' : ''}> Beschriftung im Plan ausblenden</label>
        <div class="row2">${fld('pX', 'Linke Kante x (m)', Math.round(n.x * 100) / 100, 'number')}${fld('pY', 'Oberkante y (m)', Math.round(n.y * 100) / 100, 'number')}</div>
        <div class="field"><label for="pNote">Anmerkung</label><textarea id="pNote" rows="3">${esc(n.note)}</textarea></div>
        <button class="btn dan" id="pDel">Hindernis löschen</button>`;
@@ -1968,6 +1976,7 @@ function renderProps() {
      ${n.type === 'anchor' ? `<div class="field"><label for="pRot">Ausrichtung des Symbols</label><select id="pRot">${ANCHOR_ROT.map(([v, t]) => `<option value="${v}" ${(+n.rot || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
      ${n.type === 'person' ? `<div class="field"><label for="pRole">Person</label><select id="pRole">${Object.entries(ROLES).map(([k, [t, m]]) => `<option value="${k}" ${k === n.role ? 'selected' : ''}>${t} (Richtwert ${m} kg)</option>`).join('')}</select></div>${n.role === 'heavy' ? litterProps(n) : ''}` : ''}
      ${n.type === 'device' ? devProps(n) : n.type === 'grab' ? clampProps(n) : n.type === 'arrester' ? arrProps(n) : n.type === 'karabiner' ? karaProps(n) : n.type === 'ring' ? plateProps(n) : n.type === 'absorber' ? absProps(n) : n.type === 'pulley' ? pulleyProps(n) : n.type === 'pod' ? podProps(n) : n.type === 'knot' ? knotProps(n) : ''}
+     <label class="check"><input type="checkbox" id="pNhide" ${n.nhide ? 'checked' : ''}> Beschriftung im Plan ausblenden</label>${n.nlo && !n.nhide ? '<button class="btn" id="pNloReset" type="button" style="margin:0 0 10px">Beschriftung an Standardposition</button>' : ''}
      <label class="check" style="color:var(--bad)"><input type="checkbox" id="pFail" ${n.failed ? 'checked' : ''}> ausgefallen – Versagen simulieren</label>
      ${MECH(n) ? '<button class="btn animBtn" id="bAnim" type="button" title="Zeigt als kleine Animation, wie sich das Seilsystem verhält, wenn dieses Element versagt"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Ausfall animieren</button>' : ''}
      ${n.type === 'pulley' ? `<label class="check"><input type="checkbox" id="pPcd" ${n.pcd ? 'checked' : ''}> mit Rücklaufsperre (hält im Modus „Halten“ die Last)</label>` : ''}
@@ -2387,6 +2396,8 @@ function bindProps(o) {
   }
   on('pDel', 'click', delSel);
   on('pFail', 'change', e => set('failed', e.target.checked || '', true));
+  on('pNhide', 'change', e => set('nhide', e.target.checked || '', true));
+  on('pNloReset', 'click', () => set('nlo', '', true));
   on('bAnim', 'click', () => startAnim(sel));
   on('pPcd', 'change', e => set('pcd', e.target.checked || '', true));
   on('pLo', 'click', () => set('lo', '', true));
@@ -2440,7 +2451,7 @@ const getSaved = () => store.get('srht.saved', {});
 function renderScen() {
   const m = sc.meta, st = sc.settings;
   $('#mKind').value = m.kind || 'Übung'; $('#mDate').value = m.date || ''; $('#mPlace').value = m.place || ''; $('#mLead').value = m.lead || ''; $('#mNotes').value = m.notes || '';
-  $('#sFac').value = st.factor; $('#sSf').value = st.sf; $('#sGrid').value = st.grid; $('#sG').value = st.g;
+  $('#sNames').checked = st.names !== false; $('#sFac').value = st.factor; $('#sSf').value = st.sf; $('#sGrid').value = st.grid; $('#sG').value = st.g;
   { const keys = Object.keys(TPL), used = new Set(['Leer']), F = (TPL.folders || []).map(f => ({name: f.name, items: keys.filter(k => f.match ? f.match.test(k) : (f.items || []).includes(k))}));
     F.forEach(f => f.items.forEach(k => used.add(k))); const rest = keys.filter(k => !used.has(k)); if (rest.length) F.push({name: 'Weitere', items: rest});
     let open = store.get('srht.tplOpen', null); if (!Array.isArray(open)) open = F.length ? [F[0].name] : [];
@@ -2453,6 +2464,7 @@ function renderScen() {
 const metaMap = {mKind: 'kind', mDate: 'date', mPlace: 'place', mLead: 'lead', mNotes: 'notes'}, setMap = {sFac: 'factor', sSf: 'sf', sGrid: 'grid', sG: 'g'};
 for (const [id, k] of Object.entries(metaMap)) $('#' + id).addEventListener('input', e => { sc.meta[k] = e.target.value; persist(); });
 for (const [id, k] of Object.entries(setMap)) $('#' + id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (!isNaN(v) && (v > 0 || k === 'grid')) { sc.settings[k] = v; changed(); } });
+$('#sNames').addEventListener('change', e => { if (e.target.checked) delete sc.settings.names; else sc.settings.names = false; changed(); });
 function saveCur(copy) {
   const all = getSaved();
   if (copy) { sc = JSON.parse(JSON.stringify(sc)); sc.id = uid('sc'); sc.meta.title = (sc.meta.title || 'Szenario') + ' (Kopie)'; }
@@ -2512,7 +2524,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.54.0';
+const APP_VERSION = '1.55.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

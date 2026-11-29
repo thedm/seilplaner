@@ -1,7 +1,16 @@
 {
-  "version": "1.54.0",
+  "version": "1.55.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.55.0",
+      "date": "2026-11-29",
+      "items": [
+        "Beschriftungen von Elementen lassen sich im Plan verschieben: Beschriftung greifen und an die gewünschte Stelle ziehen (bei größerem Abstand mit Hilfslinie zum Element).",
+        "Beschriftung je Element ausblendbar (Eigenschaften oder Kontextmenü: „Beschriftung im Plan ausblenden“), verschobene Beschriftung lässt sich an die Standardposition zurücksetzen.",
+        "Szenarien: Schalter „Beschriftungen der Elemente im Plan anzeigen“ blendet alle Beschriftungen auf einmal aus, z. B. für Beamer oder Whiteboard."
+      ]
+    },
     {
       "version": "1.54.0",
       "date": "2026-11-29",
