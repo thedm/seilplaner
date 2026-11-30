@@ -394,6 +394,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <h2 style="font-size:26px;margin:22px 0 10px">Gespeichert</h2>
    <div class="list" id="saved"></div>
    <h2 style="font-size:26px;margin:22px 0 10px">Austausch</h2>
+   <div class="kpi" id="moveBox" hidden style="margin-bottom:12px"><b>Neue Adresse: seilplaner.info</b><p class="muted" style="margin:4px 0 8px">Gespeicherte Szenarien liegen nur in diesem Browser unter der bisherigen Adresse. Mit einem Klick werden sie nach seilplaner.info übertragen (die Daten stecken im Link, kein Server).</p><div class="btns"><button class="btn pri" id="bMove">Szenarien nach seilplaner.info übertragen</button><button class="btn" id="bMoveHide">Ausblenden</button></div></div>
    <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="bShare">Per Link / QR teilen</button><button class="btn" id="bScan">QR-Code scannen</button><button class="btn" id="bSvg">Plan als SVG</button><button class="btn" id="bExp">Als Datei exportieren</button><button class="btn" id="bCopy">JSON kopieren</button><label class="btn" style="display:flex;align-items:center">Datei importieren<input id="fImp" type="file" accept=".json,application/json" hidden></label></div>
    <div class="field"><label for="tImp">oder JSON hier einfügen</label><textarea id="tImp" rows="3"></textarea></div>
    <button class="btn" id="bImp">Eingefügtes laden</button>
@@ -509,15 +510,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.64.0"></script>
-<script src="dlk.js?v=1.64.0"></script>
-<script src="solver.js?v=1.64.0"></script>
-<script src="sim.js?v=1.64.0"></script>
-<script src="templates.js?v=1.64.0"></script>
-<script src="devices.js?v=1.64.0"></script>
-<script src="qr.js?v=1.64.0"></script>
-<script src="qrdec.js?v=1.64.0"></script>
-<script src="share.js?v=1.64.0"></script>
+<script src="pod.js?v=1.65.0"></script>
+<script src="dlk.js?v=1.65.0"></script>
+<script src="solver.js?v=1.65.0"></script>
+<script src="sim.js?v=1.65.0"></script>
+<script src="templates.js?v=1.65.0"></script>
+<script src="devices.js?v=1.65.0"></script>
+<script src="qr.js?v=1.65.0"></script>
+<script src="qrdec.js?v=1.65.0"></script>
+<script src="share.js?v=1.65.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2569,7 +2570,7 @@ $('#v-rechner').addEventListener('input', calcAll);
 /* ---------- Szenarien ---------- */
 const getSaved = () => store.get('srht.saved', {});
 function renderScen() {
-  const m = sc.meta, st = sc.settings;
+  const m = sc.meta, st = sc.settings; moveBoxShow();
   $('#mKind').value = m.kind || 'Übung'; $('#mDate').value = m.date || ''; $('#mPlace').value = m.place || ''; $('#mLead').value = m.lead || ''; $('#mNotes').value = m.notes || '';
   $('#sNames').checked = st.names !== false; $('#sFac').value = st.factor; $('#sSf').value = st.sf; $('#sGrid').value = st.grid; $('#sG').value = st.g;
   { const keys = Object.keys(TPL), used = new Set(['Leer']), F = (TPL.folders || []).map(f => ({name: f.name, items: keys.filter(k => f.match ? f.match.test(k) : (f.items || []).includes(k))}));
@@ -2644,7 +2645,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.64.0';
+const APP_VERSION = '1.65.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2815,7 +2816,15 @@ async function unpackSc(t) {
   else if (f !== 'j') throw new Error('Unbekanntes Link-Format');
   return JSON.parse(new TextDecoder().decode(u));
 }
-const shareBase = () => location.origin + location.pathname;
+// Bevorzugte Adresse der App – geteilte Links und QR-Codes zeigen immer dorthin (lokale Entwicklung ausgenommen)
+const CANON = 'https://seilplaner.info/', onCanon = /^(www\.)?seilplaner\.info$/.test(location.hostname);
+const isLocal = location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname);
+const shareBase = () => (isLocal ? location.origin + location.pathname : CANON);
+// Umzug: alle gespeicherten Szenarien komprimiert im Link an die neue Adresse übergeben
+async function packAll() { const raw = new TextEncoder().encode(JSON.stringify({v: 1, saved: getSaved()})); return typeof CompressionStream === 'function' ? 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))) : 'j' + b64u(raw); }
+function moveBoxShow() { let hide = false; try { hide = localStorage.getItem('srht.moveHide') === '1'; } catch (e) {} $('#moveBox').hidden = onCanon || isLocal || hide || !Object.keys(getSaved()).length; }
+$('#bMove').onclick = async () => { try { const d = await packAll(); location.href = CANON + '#m=' + d; } catch (e) { toast('Übertragung nicht möglich – bitte einzeln exportieren'); } };
+$('#bMoveHide').onclick = () => { try { localStorage.setItem('srht.moveHide', '1'); } catch (e) {} moveBoxShow(); };
 let shareLink = '';
 const makeQr = t => { if (!window.SRHT_QR) return null; const m = SRHT_QR.encode(t, {ecc: 'M'}); return m && m.version <= 22 ? m : SRHT_QR.encode(t, {ecc: 'L'}); };
 $('#shareNotes').onchange = () => openShare();
@@ -2900,6 +2909,20 @@ $('#sharePng').onclick = () => {
   cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname().replace(/\.srht\.json$/, '') + '_qr.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
 };
 async function importFromHash() {
+  const mm = location.hash.match(/^#m=([A-Za-z0-9_-]+)$/);
+  if (mm) { // Umzug von der bisherigen Adresse
+    history.replaceState(null, '', location.pathname + location.search + '#szenarien');
+    try {
+      const t = mm[1]; let u = unb64u(t.slice(1)); if (t[0] === 'z') u = await pipeBytes(u, new DecompressionStream('deflate-raw'));
+      const d = JSON.parse(new TextDecoder().decode(u)), inc = (d && d.saved) || {}, all = getSaved(), ids = Object.keys(inc), neu = ids.filter(id => !all[id]);
+      if (!ids.length) toast('Keine Szenarien im Link');
+      else if (await ask(`${ids.length} gespeicherte Szenarien von der bisherigen Adresse übernehmen? ${neu.length < ids.length ? (ids.length - neu.length) + ' davon sind hier schon vorhanden und bleiben unverändert. ' : ''}Vorhandene Szenarien bleiben erhalten.`)) {
+        for (const id of neu) all[id] = inc[id];
+        toast(store.set('srht.saved', all) ? `${neu.length} Szenarien übernommen` : 'Speichern auf diesem Gerät nicht möglich');
+      }
+    } catch (e) { toast('Übertragungslink ungültig oder beschädigt'); }
+    route(); renderScen(); return true;
+  }
   const m = location.hash.match(/^#s=([A-Za-z0-9_*+.:-]+)$/); if (!m) return false;
   history.replaceState(null, '', location.pathname + location.search + '#plan');
   try {
@@ -3006,8 +3029,8 @@ function route() {
   if (v === 'geraete') renderDb();
   if (v === 'bericht') requestAnimationFrame(renderReport);
 }
-window.addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) importFromHash(); else route(); });
-load(); res = solve(sc); updateTake(); renderRes(); renderProps(); renderLegend(); syncTools(); setTool('select'); if (/^#s=/.test(location.hash)) importFromHash(); else route();
+window.addEventListener('hashchange', () => { if (/^#[sm]=/.test(location.hash)) importFromHash(); else route(); });
+load(); res = solve(sc); updateTake(); renderRes(); renderProps(); renderLegend(); syncTools(); setTool('select'); if (/^#[sm]=/.test(location.hash)) importFromHash(); else route();
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 }
 </script>
