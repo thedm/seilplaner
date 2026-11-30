@@ -1,7 +1,14 @@
 {
-  "version": "1.65.1",
+  "version": "1.66.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.66.0",
+      "date": "2026-11-30",
+      "items": [
+        "Standard-Bruchlast für Seile auf 22 kN gesenkt (Mindestbruchkraft nach EN 1891 Typ A ohne Endverbindung; bisher 30 kN) – für neu gezeichnete Seile und in allen Vorlagen. Bereits gespeicherte Szenarien behalten ihre Werte; die Bruchlast lässt sich je Seilabschnitt in den Eigenschaften ändern."
+      ]
+    },
     {
       "version": "1.65.1",
       "date": "2026-11-30",

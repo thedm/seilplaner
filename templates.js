@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const N = (id, type, x, y, o = {}) => Object.assign({ id, type, x, y }, o);
-  const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, (o.kind || 'rope') === 'rope' ? { dia: 11 } : {}, o);
+  const S = (id, a, b, o = {}) => Object.assign({ id, a, b, kind: 'rope' }, (o.kind || 'rope') === 'rope' ? { dia: 11, mbs: 22 } : {}, o);
   // Anschlagpunkt-Symbole sinnvoll ausrichten: auf/unter/neben einem Hindernis an dessen Fläche, sonst entgegen der Zugrichtung
   // (Seil zieht nach unten → Decke, nach rechts → Wand links, nach links → Wand rechts, nach oben → Boden)
   const orientAnchors = (nodes, segments) => {
@@ -63,14 +63,14 @@
       N('n1', 'note', -3.5, 4.2, { name: 'Sicherungsseil läuft schlaff mit (Zweiseiltechnik).' })
     ], [
       S('s0', 'a1', 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
-      S('s1', 'd1', 'e1', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'e1', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
-      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 30 }),
-      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' }),
+      S('s1', 'd1', 'e1', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'e1', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 22 }),
+      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 22 }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 22, slack: true, color: 'b' }),
       S('s3', 'a2', 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
-      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' })
+      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' })
     ]),
     'Flaschenzug 3:1 (Z-System) über Kante': () => base('Aufzug 3:1', [
       N('e', 'pulley', 0, 0, { name: 'Kantenrolle', fixed: true }),
@@ -98,7 +98,7 @@
     ], [
       S('s1', 'a1', 'm', { kind: 'sling', name: 'Schenkel links', mbs: 22 }),
       S('s2', 'a2', 'm', { kind: 'sling', name: 'Schenkel rechts', mbs: 22 }),
-      S('s3', 'm', 'l', { name: 'Hauptseil', mbs: 30 })
+      S('s3', 'm', 'l', { name: 'Hauptseil', mbs: 22 })
     ], 'Öffnungswinkel unter 90° halten – darüber steigt die Kraft je Schenkel stark an.', { phase: 'hold' }),
     'Seilbahn mit Durchhang': () => base('Seilbahn', [
       N('a1', 'anchor', -15, 0, { name: 'Anschlag Start' }),
@@ -106,8 +106,8 @@
       N('r', 'pulley', 0, -1.5, { name: 'Laufrolle', mbs: 30 }),
       N('l', 'load', 0, -2.6, { name: 'Last', mass: 200 })
     ], [
-      S('s1', 'a1', 'r', { name: 'Tragseil', mbs: 30 }),
-      S('s2', 'r', 'a2', { name: 'Tragseil', mbs: 30 }),
+      S('s1', 'a1', 'r', { name: 'Tragseil', mbs: 22 }),
+      S('s2', 'r', 'a2', { name: 'Tragseil', mbs: 22 }),
       S('s3', 'r', 'l', { kind: 'sling', name: 'Gehänge', mbs: 22 })
     ], '10 % Durchhang bei 30 m Spannweite: Die Seilkraft liegt beim Vielfachen der Last.', { phase: 'hold' }),
     'Seilzugang mit Auffanggerät': () => base('Seilzugang', [
@@ -137,7 +137,7 @@
       Object.assign(d, { name: 'Seilwinde Skylotec ActSafe RCX Rescue', model: 'actsafeRCX', motor: true, mode: undefined, ratio: undefined });
       Object.assign(sc.nodes.find(n => n.id === 'b1'), { name: 'Seilsack / Seilreserve', x: -6.2, y: 0.1 });
       sc.segments = sc.segments.filter(x => x.id !== 's1b' && x.id !== 's1c');
-      sc.segments.push(S('s1b', 'd1', 'b1', { name: 'Hauptseil (loses Ende)', mbs: 30 }));
+      sc.segments.push(S('s1b', 'd1', 'b1', { name: 'Hauptseil (loses Ende)', mbs: 22 }));
       sc.nodes.push(N('n1', 'note', -3.5, 4.2, { name: 'Winde hebt, senkt und hält; Sicherungsseil (Clutch) läuft schlaff mit.' }));
       sc.meta.notes = 'Beispiel: akkubetriebene Seilwinde am Anschlag, Hauptseil über Kantenrolle zur Last, unabhängiges Sicherungsseil. Modus Halten / Ablassen / Aufziehen – die Winde arbeitet in allen Modi motorisch. Werte sind Beispiele.';
       return sc;
@@ -349,15 +349,15 @@
       N('o2', 'obstacle', 0.6, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 4, h: 10 }),
       N('h1', 'hazard', 0, -0.3, { name: 'Schachtöffnung', art: 'Absturzkante', r: 0, note: 'Retter an der Öffnung sichern' })
     ], [
-      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22 }),
       S('sk', 'p', 'k1', { kind: 'sling', name: 'Schlinge am Kopf', mbs: 22, slack: true }),
-      S('s4', 'd2', 'u2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s4u', 'u2', 'k1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s5', 'k1', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+      S('s4', 'd2', 'u2', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s4u', 'u2', 'k1', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s5', 'k1', 'l1', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 22, slack: true, color: 'b' })
     ], VZ + 'Gleichschenkliges Dreibein (je 2 Außen- + 1 Innenbein) über einer Schachtöffnung. Haupt- und Sicherungsseil laufen über den Kopf (Kopfrolle bzw. Karabiner am Kopf) und werden am Fuß des Einzelbeins umgelenkt – so bleibt die Resultierende sicher im Fußdreieck. Füße mit Hobble-Gurten sichern.', { phase: 'lower' }),
     'Arizona Vortex · Easel-Dreibein an der Kante': () => base('Arizona Vortex – Easel-Dreibein an der Kante', [
       V('p', 0.25, 0, { cfg: 'easel', dir: 1, tilt: 12, name: 'Vortex Easel' }),
@@ -367,9 +367,9 @@
       N('o1', 'obstacle', -9, 0, { name: 'Gebäude', art: 'Gebäude', w: 9, h: 11 }),
       N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Hochpunkt hält das Seil von der Kante fern' })
     ], [
-      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22 })
     ], VZ + 'A-Frame-Teil (2 + 1) steht an der Kante und ist leicht über die Kante geneigt, das Easel-Bein (3 + 1) stützt nach hinten ab. Der Kopf liegt über der Kante – das Seil läuft frei, ohne Kantenkontakt. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Arizona Vortex · A-Frame mit Rückabspannung': () => base('Arizona Vortex – A-Frame über die Kante', [
       V('p', 0.3, 0, { cfg: 'aframe', dir: 1, tilt: 15, name: 'Vortex A-Frame' }),
@@ -382,10 +382,10 @@
       N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'A-Frame neigt sich über die Kante' })
     ], [
       S('g', 'p', 'g1', { kind: 'sling', name: 'Rückabspannung', mbs: 22, guy: true }),
-      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22 })
     ], VZ + 'Zweibein (je 2 + 1) quer zur Zeichenebene, 15° über die Kante geneigt. Das Hauptseil wird am Fuß umgelenkt, damit die Resultierende vor der Beinachse liegt – die Rückabspannung hält den Kopf. Die Seilkraft muss in der Ebene des Rahmens bleiben. Ggf. seitlich zusätzlich abspannen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Arizona Vortex · Seitliches A-Frame über Öffnung': () => base('Arizona Vortex – Seitliches A-Frame', [
       V('p', 0, 0, { cfg: 'sidea', spread: 3, name: 'Vortex seitliches A-Frame' }),
@@ -395,9 +395,9 @@
       N('o1', 'obstacle', -6, 0, { name: 'Boden', art: 'Sonstiges', w: 5.3, h: 8 }),
       N('o2', 'obstacle', 0.7, 0, { name: 'Boden', art: 'Sonstiges', w: 5.3, h: 8 })
     ], [
-      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+      S('s1', 'd1', 'p', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22 })
     ], VZ + 'Zweibein in der Zeichenebene über einer Bodenöffnung, beide Seiten quer zur Ebene abgespannt. Die Resultierende muss zwischen den Beinen liegen – das Gerät deshalb nicht zu flach anordnen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Arizona Vortex · Gin Pole (Einbein) an der Kante': () => base('Arizona Vortex – Gin Pole', [
       V('p', 0.15, 0, { cfg: 'gin', dir: 1, tilt: 15, name: 'Vortex Gin Pole' }),
@@ -410,10 +410,10 @@
       N('h1', 'hazard', 0, -0.2, { name: 'Absturzkante', art: 'Absturzkante', r: 0, note: 'Mastfuß gegen Wegrutschen sichern' })
     ], [
       S('g', 'p', 'g1', { kind: 'sling', name: 'Rückabspannung', mbs: 22, guy: true }),
-      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 30 }),
-      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30 })
+      S('s1', 'd1', 'u1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1u', 'u1', 'p', { name: 'Hauptseil', mbs: 22 }),
+      S('s2', 'p', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22 })
     ], VZ + 'Einbein (1 Außen- + 1 Innenbein, Gin-Pole-Kopf), 15° über die Kante geneigt. Hauptseil am Mastfuß umgelenkt, Rückabspannung in der Zeichenebene, zwei weitere Abspannungen seitlich (mind. drei, ideal 120° versetzt). Die Seilkraft soll möglichst in Mastrichtung wirken. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Schwerlasttrage – Ablassen mit Hängegeschirr': () => base('Schwerlasttrage – Ablassen mit Hängegeschirr', [
       N('d1', 'device', 0, 0.6, { name: 'Ablassgerät (für 350 kg geeignet wählen)', fixed: true, mode: 'auto' }),
@@ -423,8 +423,8 @@
       N('th', 'litterEnd', -1.1, -8.2, { name: 'Trage Kopfende', parent: 't', side: 'head' }),
       N('tf', 'litterEnd', 1.1, -8.2, { name: 'Trage Fußende', parent: 't', side: 'foot' })
     ], [
-      S('s1', 'd1', 'r', { name: 'Hauptseil', mbs: 30, dia: 12.5 }),
-      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 30, dia: 12.5 }),
+      S('s1', 'd1', 'r', { name: 'Hauptseil', mbs: 22, dia: 12.5 }),
+      S('s1b', 'd1', 'b1', { name: 'Hauptseil (auslaufend)', mbs: 22, dia: 12.5 }),
       S('h1', 'r', 'th', { kind: 'sling', name: 'Hängegeschirr Kopfende', mbs: 22 }),
       S('h2', 'r', 'tf', { kind: 'sling', name: 'Hängegeschirr Fußende', mbs: 22 })
     ], 'Schwerlasttrage (350 kg) waagerecht am Hängegeschirr. Kopf- und Fußende sind eigene Anschlagpunkte; die Kraft verteilt sich nach Lage und Winkel der Geschirrstränge. Neigung der Trage in den Eigenschaften einstellen. Gerät nach Arbeitslast auswählen – viele Abseilgeräte sind nur bis ca. 250–280 kg zugelassen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
@@ -441,13 +441,13 @@
       N('n1', 'note', -14, 15, { name: 'Hauptseil vom Festpunkt unter dem Korb senkrecht in den Schacht, Sicherung vom Festpunkt am Drehkranz über die Schachtkante.' })
     ]), [
       S('s0', tp.id, 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
-      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
-      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 30 }),
+      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 22 }),
+      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 22 }),
       S('s3', tn.id, 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
-      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 22, slack: true, color: 'b' })
     ], 'Drehleiter als Hochpunkt über einem Schacht (Steigung 65°, 16 m ausgefahren). Festpunkt unter dem Korbboden (Magirus RC400: 400 kg), Festpunkt am untersten Leiterteil (4000 kg). Steigung, Länge und Lastöse in den Eigenschaften der Drehleiter einstellen. Zulässige Lasten nach Herstellerdatenblatt – maßgeblich sind Bedienungsanleitung und Lastdiagramm des Fahrzeugs. Werte sind Beispiele.'); },
     'Drehleiter – Top-Rope-Sicherung mit Abfahrgerät': () => { const L = DL('dl', 0, 0, { model: 'rosenbauer', eye: 'tip650', ang: 57, len: 30, dir: 1, basket: false, name: 'Drehleiter Rosenbauer' }), tp = L[1], tn = L[2], r = v => Math.round(v * 100) / 100; return base('Drehleiter Top-Rope', L.concat([
       N('d1', 'device', 5.99, 0.78, { name: 'Petzl Maestro S', model: 'maestroS', fixed: false, ratio: 20, mode: 'auto', mbs: 36, hasPulley: true }),
@@ -461,12 +461,12 @@
       N('n2', 'note', 21.2, 28.2, { name: 'Bandfalldämpfer an der oberen Umlenkung lediglich zur Materialschonung der DLK' })
     ]), [
       S('s0', tn.id, 'k1', { kind: 'sling', name: 'Schlinge', mbs: 22 }),
-      S('s1', 'd1', 'k1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
-      S('s2', 'k1', 'p1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
-      S('s3', 'p1', 'l1', { name: 'Hauptseil', mbs: 30, dia: 11 }),
+      S('s1', 'd1', 'k1', { name: 'Hauptseil', mbs: 22, dia: 11 }),
+      S('s2', 'k1', 'p1', { name: 'Hauptseil', mbs: 22, dia: 11 }),
+      S('s3', 'p1', 'l1', { name: 'Hauptseil', mbs: 22, dia: 11 }),
       S('s4', 'd1', 'a1', { kind: 'sling', name: 'Schlinge', mbs: 22 }),
       S('s5', tp.id, 'p1', { kind: 'sling', name: 'Petzl ASAP’SORBER 20', mbs: 22, abs: 'asapsorber20' }),
-      S('s6', 'b1', 'd1', { name: 'Hauptseil', mbs: 30, dia: 11 })
+      S('s6', 'b1', 'd1', { name: 'Hauptseil', mbs: 22, dia: 11 })
     ], 'Top-Rope-Sicherung eines Retters über die Leiterspitze einer Rosenbauer-Drehleiter; Abfahrgerät (Petzl Maestro S) am Boden, Umlenkung über den Festpunkt am Drehkranz. Lasten so dargestellt, als sei der Retter bereits ins System gefallen.', { phase: 'hold' }); },
     'Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)': () => { const L = DL('dl', 0, 0, { model: 'magirus', eye: 'top', ang: 55, len: 14, dir: 1, name: 'Drehleiter Magirus' }), tp = L[1], r = v => Math.round(v * 100) / 100; return base('Drehleiter – Tragenrettung mit Verbindungsmittel (Magirus)', L.concat([
       N('vp', 'ring', tp.x, r(tp.y - 0.3), { name: 'Riggingplatte Verbindungsmittel 6 m', lanyard: 'magVmt6' }),
@@ -492,13 +492,13 @@
       N('n1', 'note', -11, 13, { name: 'Hauptseil vom Festpunkt unter dem Korb senkrecht in den Schacht, Sicherung vom Festpunkt am Hauptausleger über die Schachtkante.' })
     ]), [
       S('s0', tp.id, 'd1', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22 }),
-      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 30 }),
-      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 30 }),
-      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 30 }),
+      S('s1', 'd1', 'l1', { name: 'Hauptseil', mbs: 22 }),
+      S('s1b', 'd1', 'k1', { name: 'Hauptseil (auslaufend)', mbs: 22 }),
+      S('s1c', 'k1', 'b1', { name: 'Hauptseil (Bremsseil)', mbs: 22 }),
       S('s3', tn.id, 'd2', { kind: 'sling', name: 'Anschlagschlinge', mbs: 22, slack: true }),
-      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 30, slack: true, color: 'b' }),
-      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 30, slack: true, color: 'b' })
+      S('s4', 'd2', 'e2', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s5', 'e2', 'l1', { name: 'Sicherungsseil', mbs: 22, slack: true, color: 'b' }),
+      S('s4b', 'd2', 'b2', { name: 'Sicherungsseil (auslaufend)', mbs: 22, slack: true, color: 'b' })
     ], 'Teleskopmastbühne (Bronto Skylift F-RLX) über einem Schacht: Mastneigung 45°, Mast 14 m, Korbarm waagerecht. Festpunkt unter dem Korb (Lastöse, F51RLX: 500 kg) und am Hauptausleger (Hubeinrichtung 2000 kg laut Datenblatt F32RLX/F40RLX). Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen. Werte vom eigenen Fahrzeug übernehmen – Werte sind Beispiele.'); },
     'EGS – Dreibock: Person aus einem Schacht ablassen/retten': () => { const P = EG('p1', 0, 0, { cfg: 'tripod', spread: 2.5, dir: -1, name: 'EGS Dreibock (3 × Vertikalstiel 3 m)' }), f = POD ? POD.geom(P).legs[0].foot : [-1.44, -3.1], fx = Math.round((P.x + f[0]) * 100) / 100; return base('EGS – Dreibock: Person aus einem Schacht ablassen/retten', [
       P,
@@ -510,10 +510,10 @@
       N('o2', 'obstacle', 0.6, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 8, h: 9 }),
       N('n1', 'note', -11, 6, { name: 'Seil vom Gerät über eine Rolle am Fuß des Einzelbeins zum Kopf und senkrecht in den Schacht – die Kraft bleibt im Fußdreieck.' })
     ], [
-      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 })
+      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 22 })
     ], EZ + 'Dreibock im senkrechten Zug bis 3 kN. Werte sind Beispiele.'); },
     'EGS – Mastkran: Ablassen über eine Kante': () => { const P = EG('p1', 0, 0, { cfg: 'aframe', spread: 2.0, tilt: 15, dir: 1, name: 'EGS Mastkran (2 × Vertikalstiel 3 m, abgespannt)' }), f = POD ? POD.geom(P).legs[0].foot : [-0.8, -3.1], fx = Math.round((P.x + f[0]) * 100) / 100; return base('EGS – Mastkran: Ablassen über eine Kante', [
       P,
@@ -525,11 +525,11 @@
       N('o1', 'obstacle', -12, 0, { name: 'Gelände', art: 'Fels / Gelände', w: 11.7, h: 10 }),
       N('n1', 'note', -11, 6.5, { name: 'Mastkran zur Last geneigt (Ausladung ca. 1/5–1/3 der Höhe), Seil über eine Rolle am Mastfuß, nach hinten am Erdanker abgespannt.' })
     ], [
-      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 }),
-      S('g1', 'p1', 'a2', { name: 'Abspannung', guy: true, mbs: 30, color: 'b' })
+      S('s1', 'd1', 'u1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s1b', 'u1', 'p1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s2', 'p1', 'l1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 22 }),
+      S('g1', 'p1', 'a2', { name: 'Abspannung', guy: true, mbs: 22, color: 'b' })
     ], EZ + 'Mastkran aus zwei Beinen mit Dreibockkopfteil und Einsteckring, nach hinten abgespannt; bis 3 kN. Werte sind Beispiele.'); },
     'EGS – Anschlagrahmen: Abseilen aus einem Fenster': () => base('EGS – Anschlagrahmen: Abseilen aus einem Fenster', [
       N('a1', 'anchor', -1.6, 6.2, { name: 'EGS Anschlagrahmen', egsWll: 3, note: 'zwischen Boden und Decke eingeklemmt (Raumhöhe 2,10–2,70 m, Öffnung max. 1,70 m)' }),
@@ -541,9 +541,9 @@
       N('n1', 'note', -8, 10, { name: 'Anschlagrahmen vor dem Fenster zwischen Boden und Decke eingeklemmt, Gerät mit Karabiner an einer Lochscheibe.' })
     ], [
       S('s0', 'a1', 'd1', { kind: 'sling', name: 'Anschlag an der Lochscheibe', mbs: 22 }),
-      S('s1', 'd1', 'e1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s2', 'e1', 'l1', { name: 'Arbeitsseil', mbs: 30 }),
-      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 30 })
+      S('s1', 'd1', 'e1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s2', 'e1', 'l1', { name: 'Arbeitsseil', mbs: 22 }),
+      S('s3', 'd1', 'b1', { name: 'Arbeitsseil (Bremsseite)', mbs: 22 })
     ], EZ + 'Etagengleicher Anschlagpunkt bis 3 kN. Werte sind Beispiele.'),
     'Leer': () => base('Neues Szenario', [], [])
   };

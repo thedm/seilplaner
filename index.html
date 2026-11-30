@@ -510,15 +510,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.65.1"></script>
-<script src="dlk.js?v=1.65.1"></script>
-<script src="solver.js?v=1.65.1"></script>
-<script src="sim.js?v=1.65.1"></script>
-<script src="templates.js?v=1.65.1"></script>
-<script src="devices.js?v=1.65.1"></script>
-<script src="qr.js?v=1.65.1"></script>
-<script src="qrdec.js?v=1.65.1"></script>
-<script src="share.js?v=1.65.1"></script>
+<script src="pod.js?v=1.66.0"></script>
+<script src="dlk.js?v=1.66.0"></script>
+<script src="solver.js?v=1.66.0"></script>
+<script src="sim.js?v=1.66.0"></script>
+<script src="templates.js?v=1.66.0"></script>
+<script src="devices.js?v=1.66.0"></script>
+<script src="qr.js?v=1.66.0"></script>
+<script src="qrdec.js?v=1.66.0"></script>
+<script src="share.js?v=1.66.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1842,7 +1842,7 @@ function connect(a, b) {
   snap();
   const s = {id: uid('s'), a, b, kind, name: kind === 'sling' ? 'Schlinge' : COLNAME[conCol], color: conCol};
   if (kind !== 'sling') { s.dia = 11; sc.segments.push(s); const nb = ropeRun(s).find(x => x !== s && x.dia); sc.segments.pop(); if (nb) s.dia = nb.dia; }
-  s.mbs = kind === 'sling' ? 22 : 30;
+  s.mbs = 22; // Seil: Mindestbruchkraft EN 1891 Typ A ohne Endverbindung; Schlinge: 22 kN
   if (conCol === 'b') s.slack = true;
   { const A = sc.nodes.find(n => n.id === a), B = sc.nodes.find(n => n.id === b); if (A && B && [A, B].some(n => n.type === 'litterEnd') && [A, B].some(n => n.type === 'karabiner' || n.type === 'ring')) { s.kind = 'sling'; s.name = 'Hängegeschirr'; delete s.slack; }
     if (A && B && [A, B].some(n => n.type === 'pod') && [A, B].some(n => n.type === 'anchor')) { s.guy = true; s.name = 'Abspannung'; delete s.slack; } }
@@ -2645,7 +2645,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.65.1';
+const APP_VERSION = '1.66.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
