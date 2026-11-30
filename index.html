@@ -296,6 +296,8 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <div class="tools">
    <button class="tb" id="tSel" title="Auswählen / Verschieben" aria-label="Auswählen"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="currentColor"/></svg></button>
    <button class="tb" id="tCon" title="Verbinden (Seil/Schlinge)" aria-label="Verbinden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M7.5 15.5l9-7"/></svg></button>
+   <button class="tb" id="tDist" title="Abstand messen: zwei Punkte antippen" aria-label="Abstand messen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+   <button class="tb" id="tAng" title="Winkel messen: Schenkelpunkt, Scheitel, Schenkelpunkt antippen" aria-label="Winkel messen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h16M4 20L16 5"/><path d="M11 20a7 7 0 0 0-2.6-5.4"/></svg></button>
    <button class="tb" id="tUndo" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 7H4V2"/><path d="M4 7a9 9 0 1 1-1 7"/></svg></button>
    <button class="tb" id="tRedo" title="Wiederholen" aria-label="Wiederholen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 7"/></svg></button>
    <button class="tb" id="tDel" title="Auswahl löschen" aria-label="Löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
@@ -513,15 +515,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.66.1"></script>
-<script src="dlk.js?v=1.66.1"></script>
-<script src="solver.js?v=1.66.1"></script>
-<script src="sim.js?v=1.66.1"></script>
-<script src="templates.js?v=1.66.1"></script>
-<script src="devices.js?v=1.66.1"></script>
-<script src="qr.js?v=1.66.1"></script>
-<script src="qrdec.js?v=1.66.1"></script>
-<script src="share.js?v=1.66.1"></script>
+<script src="pod.js?v=1.67.0"></script>
+<script src="dlk.js?v=1.67.0"></script>
+<script src="solver.js?v=1.67.0"></script>
+<script src="sim.js?v=1.67.0"></script>
+<script src="templates.js?v=1.67.0"></script>
+<script src="devices.js?v=1.67.0"></script>
+<script src="qr.js?v=1.67.0"></script>
+<script src="qrdec.js?v=1.67.0"></script>
+<script src="share.js?v=1.67.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1313,7 +1315,7 @@ function renderSVG(v, w, h, opt = {}) {
     }
     o += '</g>';
   }
-  return o + labels + (opt.live ? obsHandles(P, v, SEL) : '');
+  return o + labels + (opt.live ? obsHandles(P, v, SEL) + (meas.list.length || meas.pts.length ? measSvg(P, opt.cursor && MEAS_T.has(tool) ? measPoint(opt.cursor) : null) : '') : '');
 }
 // Ziehpunkte zum Ändern der Hindernisgröße (Kanten und Ecken) – nur am ausgewählten Hindernis
 const RH_CUR = {n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize'};
@@ -1406,7 +1408,9 @@ function palShow(k) {
   box.querySelectorAll('.pal').forEach(b => b.setAttribute('aria-pressed', String(tool === 'place:' + b.dataset.t)));
 }
 function setTool(t) {
+  if (!MEAS_T.has(t)) meas = {pts: [], list: []}; else if (t !== tool) meas.pts = [];
   tool = t; pending = null; if (t !== 'select') nextPod = null;
+  $('#tDist').setAttribute('aria-pressed', String(t === 'mdist')); $('#tAng').setAttribute('aria-pressed', String(t === 'mang'));
   document.querySelectorAll('.pal[data-t]').forEach(b => b.setAttribute('aria-pressed', String(t === 'place:' + b.dataset.t)));
   document.querySelectorAll('.pal.cat').forEach(b => b.setAttribute('aria-pressed', String(PAL_CATS.some(c => c[0] === b.dataset.cat && c[2].some(x => t === 'place:' + x)))));
   $('#tSel').setAttribute('aria-pressed', String(t === 'select'));
@@ -1414,8 +1418,55 @@ function setTool(t) {
   $('#tFail').setAttribute('aria-pressed', String(t === 'fail'));
   $('#tAnim').setAttribute('aria-pressed', String(t === 'anim'));
   $('#connbar').hidden = t !== 'connect';
-  hint(t === 'place:absorber' ? 'Bandfalldämpfer: erstes Element antippen, dann das zweite – die Verbindung erhält die Nennlänge des Modells.' : t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'lanyard' ? 'Verbindungsmittel (Magirus Tragenrettung): auf einen Festpunkt (z. B. Leiterspitze) oder die Fläche tippen – Riggingplatte oben, Karabiner 3 m darunter. Länge 3 oder 6 m in den Eigenschaften.' : t.slice(6) === 'egs' ? 'THW-Einsatzgerüstsystem: auf ein Seil tippen – der Dreibockkopf wird dort zur Umlenkung – oder auf den Boden. Standardaufbau (Dreibock, Mastkran) in den Eigenschaften wählen.' : t.slice(6) === 'tmb' ? 'Teleskopmastbühne (Bronto Skylift): auf den Boden tippen – dort steht das Fahrzeug. Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
+  hint(t === 'mdist' ? 'Abstand messen: zwei Punkte antippen – an Elementen rastet die Messung ein. Mehrere Messungen möglich; anderes Werkzeug beendet.' : t === 'mang' ? 'Winkel messen: Punkt auf dem ersten Schenkel, dann den Scheitel, dann einen Punkt auf dem zweiten Schenkel antippen.' : t === 'place:absorber' ? 'Bandfalldämpfer: erstes Element antippen, dann das zweite – die Verbindung erhält die Nennlänge des Modells.' : t === 'anim' ? 'Element oder Seil antippen, dessen Versagen animiert werden soll.' : t === 'fail' ? 'Element oder Seil antippen: Ausfall an/aus. Redundanz wird sofort geprüft.' : t === 'connect' ? 'Element antippen, dann nächstes – Seil läuft weiter. Leere Fläche beendet.' : t.startsWith('place:') ? (SPLIT.has(t.slice(6)) ? `${TYPES[t.slice(6)].name}: auf die Fläche tippen – oder auf ein Seil, um es dort einzusetzen` : t.slice(6) === 'pod' ? 'Hochpunkt (Arizona Vortex): auf ein Seil tippen – der Kopf wird dort zur Umlenkung – oder auf den Boden, dann stehen dort die Füße. Aufbau in den Eigenschaften wählen.' : t.slice(6) === 'lanyard' ? 'Verbindungsmittel (Magirus Tragenrettung): auf einen Festpunkt (z. B. Leiterspitze) oder die Fläche tippen – Riggingplatte oben, Karabiner 3 m darunter. Länge 3 oder 6 m in den Eigenschaften.' : t.slice(6) === 'egs' ? 'THW-Einsatzgerüstsystem: auf ein Seil tippen – der Dreibockkopf wird dort zur Umlenkung – oder auf den Boden. Standardaufbau (Dreibock, Mastkran) in den Eigenschaften wählen.' : t.slice(6) === 'tmb' ? 'Teleskopmastbühne (Bronto Skylift): auf den Boden tippen – dort steht das Fahrzeug. Mastneigung, Mastlänge und Korbarm in den Eigenschaften einstellen.' : t.slice(6) === 'ladder' ? 'Drehleiter: auf den Boden tippen – dort steht das Fahrzeug (Drehkranz). Steigung, Länge und Lastöse in den Eigenschaften einstellen.' : t.slice(6) === 'end' ? 'Seilende: tippen, dann mit dem Seil verbinden – das Seil endet frei (z. B. unter einem Auffanggerät)' : `Auf die Fläche tippen: ${TYPES[t.slice(6)].name} setzen`) : '');
   draw();
+}
+/* ---------- Messwerkzeuge: Abstand und Winkel (nur Anzeige, wird nicht gespeichert) ---------- */
+const MEAS_T = new Set(['mdist', 'mang']), MEAS_C = '#9b3fd4';
+let meas = {pts: [], list: []};
+function measPoint(p) { // an Elementen einrasten, sonst Raster
+  const hit = sc.nodes.filter(n => n.type !== 'obstacle' && n.type !== 'note' && n.type !== 'hazard').map(n => { const q = W2S(n.x, n.y); return {n, d: Math.hypot(q[0] - p[0], q[1] - p[1])}; }).sort((a, b) => a.d - b.d)[0];
+  if (hit && hit.d < 16) return [hit.n.x, hit.n.y];
+  return S2W(...p).map(snapV);
+}
+function measAdd(p) {
+  meas.pts.push(measPoint(p));
+  const need = tool === 'mang' ? 3 : 2;
+  if (meas.pts.length >= need) { meas.list.push({kind: tool, pts: meas.pts.slice(0, need)}); meas.pts = []; }
+  draw();
+}
+function measSvg(P, cursorW) {
+  let o = '';
+  const lab = (x, y, t) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="${MEAS_C}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(t)}</text>`;
+  const dot = (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${MEAS_C}"/>`;
+  const one = (kind, W, live) => {
+    const S = W.map(w => P(w[0], w[1])), op = live ? ' opacity=".7"' : '';
+    o += `<g pointer-events="none"${op}>`;
+    if (kind === 'mdist' && S.length === 2) {
+      const [a, b] = S, d = Math.hypot(W[1][0] - W[0][0], W[1][1] - W[0][1]), dx = Math.abs(W[1][0] - W[0][0]), dy = Math.abs(W[1][1] - W[0][1]);
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * 7, ny = (b[0] - a[0]) / L * 7;
+      o += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${MEAS_C}" stroke-width="2" stroke-dasharray="7 4"/>`;
+      for (const q of [a, b]) o += `<line x1="${(q[0] - nx).toFixed(1)}" y1="${(q[1] - ny).toFixed(1)}" x2="${(q[0] + nx).toFixed(1)}" y2="${(q[1] + ny).toFixed(1)}" stroke="${MEAS_C}" stroke-width="2"/>`;
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      o += lab(mx, my - 8, `${nf(d, 2)} m`) + `<text x="${mx.toFixed(1)}" y="${(my + 10).toFixed(1)}" text-anchor="middle" font-size="11" fill="${MEAS_C}" paint-order="stroke" stroke="var(--bg)" stroke-width="3">↔ ${nf(dx, 2)} · ↕ ${nf(dy, 2)} m · ${nf(ang, 1)}° zur Waagerechten</text>`;
+    } else if (kind === 'mang') {
+      if (S.length >= 2) o += `<line x1="${S[0][0]}" y1="${S[0][1]}" x2="${S[1][0]}" y2="${S[1][1]}" stroke="${MEAS_C}" stroke-width="2"/>`;
+      if (S.length === 3) {
+        const v = S[1]; o += `<line x1="${v[0]}" y1="${v[1]}" x2="${S[2][0]}" y2="${S[2][1]}" stroke="${MEAS_C}" stroke-width="2"/>`;
+        const a1 = Math.atan2(S[0][1] - v[1], S[0][0] - v[0]), a2 = Math.atan2(S[2][1] - v[1], S[2][0] - v[0]);
+        let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        const deg = Math.abs(da) * 180 / Math.PI, r = Math.max(18, Math.min(46, 0.35 * Math.min(Math.hypot(S[0][0] - v[0], S[0][1] - v[1]), Math.hypot(S[2][0] - v[0], S[2][1] - v[1]))));
+        const p1 = [v[0] + r * Math.cos(a1), v[1] + r * Math.sin(a1)], p2 = [v[0] + r * Math.cos(a1 + da), v[1] + r * Math.sin(a1 + da)], am = a1 + da / 2;
+        o += `<path d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${da > 0 ? 1 : 0} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" fill="${MEAS_C}" fill-opacity=".12" stroke="${MEAS_C}" stroke-width="2"/>`;
+        o += lab(v[0] + (r + 18) * Math.cos(am), v[1] + (r + 18) * Math.sin(am) + 4, `${nf(deg, 1)}°`);
+      }
+    }
+    for (const q of S) o += dot(q[0], q[1]);
+    o += '</g>';
+  };
+  for (const m of meas.list) one(m.kind, m.pts, false);
+  if (meas.pts.length && MEAS_T.has(tool)) one(tool, cursorW ? meas.pts.concat([cursorW]) : meas.pts, true);
+  return o;
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = t ? 'block' : 'none'; }
 $('#hint').addEventListener('click', () => hint(''));
@@ -1426,6 +1477,8 @@ $('#palSub').addEventListener('click', e => { const b = e.target.closest('.pal[d
 document.addEventListener('pointerdown', e => { if (palOpen && !e.target.closest('#palSub') && !e.target.closest('#palette')) palShow(null); });
 $('#tSel').onclick = () => setTool('select');
 $('#tCon').onclick = () => setTool(tool === 'connect' ? 'select' : 'connect');
+$('#tDist').onclick = () => setTool(tool === 'mdist' ? 'select' : 'mdist');
+$('#tAng').onclick = () => setTool(tool === 'mang' ? 'select' : 'mang');
 $('#connbar').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   if (b.dataset.kind) { conKind = b.dataset.kind; document.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
@@ -1873,6 +1926,7 @@ svg.addEventListener('pointerdown', e => {
     const [k, id] = gl.dataset.lbl.split(':'), obj = k === 's' ? sc.segments.find(x => x.id === id) : sc.nodes.find(x => x.id === id), prop = k === 'nm' ? 'nlo' : 'lo';
     if (obj) { drag = {kind: 'lbl', obj, k, id, prop, start: p, base: obj[prop] ? obj[prop].slice() : gl.dataset.auto ? gl.dataset.auto.split(',').map(Number) : [0, 0], moved: false}; return; }
   }
+  if (MEAS_T.has(tool)) { drag = {kind: 'pan', start: p, v: {...view}, moved: false}; return; }
   const gn = e.target.closest('[data-n]'), gs = e.target.closest('[data-s]');
   if (tool === 'anim' && (gn || gs)) {
     const obj = gn ? sc.nodes.find(x => x.id === gn.dataset.n) : sc.segments.find(x => x.id === gs.dataset.s);
@@ -1908,6 +1962,7 @@ svg.addEventListener('pointermove', e => {
   const p = local(e);
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
   if ((tool === 'connect' || tool === 'place:absorber') && pending) { cursor = p; draw(); }
+  if (MEAS_T.has(tool) && meas.pts.length && (!drag || !drag.moved)) { cursor = p; draw(); }
   if (!drag) return;
   if (drag.kind === 'pinch' && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1966,7 +2021,8 @@ function up(e) {
   if (drag.kind === 'resize') { drag = null; hint(''); changed(); return; }
   if (drag.kind === 'lbl') { if (drag.moved) persist(); sel = drag.k === 's' ? {s: drag.id} : {n: drag.id}; renderProps(); draw(); syncTools(); drag = null; return; }
   if (drag.kind === 'pan' && !drag.moved && !drag.keep) {
-    if (tool === 'place:absorber') { pending = null; cursor = null; draw(); toast('Bandfalldämpfer verbindet zwei Elemente: erst das eine, dann das andere antippen'); }
+    if (MEAS_T.has(tool)) measAdd(p);
+    else if (tool === 'place:absorber') { pending = null; cursor = null; draw(); toast('Bandfalldämpfer verbindet zwei Elemente: erst das eine, dann das andere antippen'); }
     else if (tool.startsWith('place:')) { placeAt(tool.slice(6), p); setTool('select'); }
     else if (tool === 'connect') { pending = null; cursor = null; draw(); }
     else { sel = null; renderProps(); draw(); syncTools(); }
@@ -2648,7 +2704,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.66.1';
+const APP_VERSION = '1.67.0';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
