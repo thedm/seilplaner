@@ -1,7 +1,15 @@
 {
-  "version": "1.63.0",
+  "version": "1.64.0",
   "date": "2026-11-29",
   "changelog": [
+    {
+      "version": "1.64.0",
+      "date": "2026-11-30",
+      "items": [
+        "Szenarien → Austausch: „QR-Code scannen“ liest den QR-Code eines geteilten Systems mit der Kamera oder aus einem Foto/Bild und öffnet das System. Teilen funktioniert damit komplett ohne Netzwerk (Code am einen Gerät zeigen, am anderen scannen).",
+        "Eigener QR-Code-Leser ohne fremde Bibliotheken (Perspektivkorrektur, Fehlerkorrektur nach Reed-Solomon); wenn der Browser einen eingebauten Barcode-Leser hat, wird dieser zusätzlich genutzt."
+      ]
+    },
     {
       "version": "1.63.0",
       "date": "2026-11-29",

@@ -50,6 +50,7 @@ Lokal testen: `python3 -m http.server` im Ordner, dann http://localhost:8000 öf
 - Szenario-Modus Halten / Ablassen / Aufziehen: Geräte mit Betriebsart „automatisch“ folgen dem Modus
   (Halten = blockiert, Ablassen = Bremshand, Aufziehen = Rolle bzw. Rücklaufsperre); im Modus Halten ist die
   Zugmannschaft entlastet und Rollen mit Rücklaufsperre halten die Last. Entlastete Stränge werden gestrichelt.
+- Teilen ohne Server: der Plan steckt komprimiert im Link bzw. QR-Code. Unter „Szenarien“ liest ein eigener QR-Code-Leser (qrdec.js, ohne fremde Bibliotheken) den Code über die Kamera oder aus einem Foto – komplett offline.
 - Versionsnummer in der Kopfzeile mit Update-Prüfung und Changelog.
 - Hinweisfenster beim Start: Haftungsausschluss, Marken- und Urheberrechte der Hersteller (vollständige Übersicht), Hinweis zur AGBF-Empfehlung 2019, QR-Code-Marke und Schriftlizenz (abschaltbar, jederzeit über „Hinweise“ erreichbar).
 - Ausklappbare Legende der Seile (Farbe, Ø, Abschnitte, Länge, max. Kraft); Seiltabelle im Bericht.
