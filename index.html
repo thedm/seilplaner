@@ -394,7 +394,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <h2 style="font-size:26px;margin:22px 0 10px">Gespeichert</h2>
    <div class="list" id="saved"></div>
    <h2 style="font-size:26px;margin:22px 0 10px">Austausch</h2>
-   <div class="kpi" id="moveBox" hidden style="margin-bottom:12px"><b>Neue Adresse: seilplaner.info</b><p class="muted" style="margin:4px 0 8px">Gespeicherte Szenarien liegen nur in diesem Browser unter der bisherigen Adresse. Mit einem Klick werden sie nach seilplaner.info übertragen (die Daten stecken im Link, kein Server).</p><div class="btns"><button class="btn pri" id="bMove">Szenarien nach seilplaner.info übertragen</button><button class="btn" id="bMoveHide">Ausblenden</button></div></div>
+   <div class="kpi" id="moveBox" hidden style="margin-bottom:12px"><b>Neue Adresse: seilplaner.link</b><p class="muted" style="margin:4px 0 8px">Gespeicherte Szenarien liegen nur in diesem Browser unter der bisherigen Adresse. Mit einem Klick werden sie nach seilplaner.link übertragen (die Daten stecken im Link, kein Server).</p><div class="btns"><button class="btn pri" id="bMove">Szenarien nach seilplaner.link übertragen</button><button class="btn" id="bMoveHide">Ausblenden</button></div></div>
    <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="bShare">Per Link / QR teilen</button><button class="btn" id="bScan">QR-Code scannen</button><button class="btn" id="bSvg">Plan als SVG</button><button class="btn" id="bExp">Als Datei exportieren</button><button class="btn" id="bCopy">JSON kopieren</button><label class="btn" style="display:flex;align-items:center">Datei importieren<input id="fImp" type="file" accept=".json,application/json" hidden></label></div>
    <div class="field"><label for="tImp">oder JSON hier einfügen</label><textarea id="tImp" rows="3"></textarea></div>
    <button class="btn" id="bImp">Eingefügtes laden</button>
@@ -510,15 +510,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.65.0"></script>
-<script src="dlk.js?v=1.65.0"></script>
-<script src="solver.js?v=1.65.0"></script>
-<script src="sim.js?v=1.65.0"></script>
-<script src="templates.js?v=1.65.0"></script>
-<script src="devices.js?v=1.65.0"></script>
-<script src="qr.js?v=1.65.0"></script>
-<script src="qrdec.js?v=1.65.0"></script>
-<script src="share.js?v=1.65.0"></script>
+<script src="pod.js?v=1.65.1"></script>
+<script src="dlk.js?v=1.65.1"></script>
+<script src="solver.js?v=1.65.1"></script>
+<script src="sim.js?v=1.65.1"></script>
+<script src="templates.js?v=1.65.1"></script>
+<script src="devices.js?v=1.65.1"></script>
+<script src="qr.js?v=1.65.1"></script>
+<script src="qrdec.js?v=1.65.1"></script>
+<script src="share.js?v=1.65.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2645,7 +2645,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.65.0';
+const APP_VERSION = '1.65.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -2817,7 +2817,7 @@ async function unpackSc(t) {
   return JSON.parse(new TextDecoder().decode(u));
 }
 // Bevorzugte Adresse der App – geteilte Links und QR-Codes zeigen immer dorthin (lokale Entwicklung ausgenommen)
-const CANON = 'https://seilplaner.info/', onCanon = /^(www\.)?seilplaner\.info$/.test(location.hostname);
+const CANON = 'https://seilplaner.link/', onCanon = /^(www\.)?seilplaner\.link$/.test(location.hostname);
 const isLocal = location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname);
 const shareBase = () => (isLocal ? location.origin + location.pathname : CANON);
 // Umzug: alle gespeicherten Szenarien komprimiert im Link an die neue Adresse übergeben
