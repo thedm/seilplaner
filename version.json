@@ -1,7 +1,19 @@
 {
-  "version": "1.67.0",
-  "date": "2026-11-29",
+  "version": "1.68.0",
+  "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.68.0",
+      "date": "2026-12-04",
+      "items": [
+        "Reibung an Umlenkungen: Rollen, Karabiner, Hochpunkte und Geräte mit Rolle haben einen Wirkungsgrad. Beim Aufziehen steigt die nötige Zugkraft, beim Ablassen wird die Bremsseite entlastet, beim Halten wird ohne Reibung gerechnet (sichere Seite). Werte für 180° Umlenkung, kleinere Winkel werden umgerechnet. Herstellerwerte (z. B. Petzl RESCUE 95 %, Edelrid PIKE RESCUE 98 %, Maestro S 86 %), sonst gekennzeichnete Annahmen (Karabiner 50 %, Rolle 90 %, Rock Exotica nach Rollengröße). Eigener Wert je Element möglich; Reibung je Szenario abschaltbar. Die Übersetzung wird mit Reibung und ideal angezeigt.",
+        "Endverbindungen: Für Seilenden an Festpunkten, Personen und Lasten lässt sich ein Knoten wählen – Mastwurf (60 %), Doppelter Achterknoten (76 %) oder Palstek (67 %). Der Sicherheitsfaktor des Seilabschnitts wird mit der verminderten Bruchlast geprüft; im Plan erscheint ein Knotensymbol am Seilende.",
+        "Material und Seilbedarf: Stückliste aus dem Plan (Seile, Geräte, Rollen, Klemmen, Karabiner, Schlingen …) und Seilbedarf je Seil (gezeichnete Länge + 10 % + Reserve für Endverbindungen, Bremshand und Zugende, mit passender Lieferlänge) – im Ergebnisbereich und im Bericht.",
+        "Mehrfachauswahl: neues Werkzeug (Rahmen aufziehen oder Elemente antippen), am Rechner auch Umschalt-/Strg-Klick und Strg+A. Ausgewählte Elemente gemeinsam verschieben, kopieren (Strg+C/Strg+V), duplizieren (Strg+D) oder löschen.",
+        "Bausteine: Auswahl als eigenen Baustein speichern und in jedem Szenario über das Kontextmenü der freien Fläche einfügen; Verwaltung unter Szenarien.",
+        "Bleibende Bemaßung: Abstands- und Winkelmessungen bleiben im Plan, wandern mit angehängten Elementen mit, lassen sich benennen und löschen und erscheinen im Bericht, im SVG-Export und beim Teilen."
+      ]
+    },
     {
       "version": "1.67.0",
       "date": "2026-11-30",

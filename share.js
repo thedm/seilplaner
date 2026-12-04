@@ -51,6 +51,8 @@
     const m = {}; for (const [k, v] of Object.entries(sc.meta || {})) if (v !== '' && v != null) m[META[k] || '!' + k] = k === 'notes' ? ptx(v) : v; if (Object.keys(m).length) out.m = m;
     const g = {}; for (const [k, v] of Object.entries(sc.settings || {})) if (SET_DEF[k] !== v) g[k] = v; if (Object.keys(g).length) out.g = g;
     for (const [k, v] of Object.entries(sc)) if (!['id', 'meta', 'settings', 'nodes', 'segments'].includes(k)) out['!' + k] = v;
+    // Bemaßungen: Bezüge auf Elemente auf die beim Entpacken vergebenen Kennungen (n0, n1, …) umstellen
+    if (Array.isArray(sc.dims)) out['!dims'] = sc.dims.map(d => Object.assign({}, d, { pts: d.pts.map(q => { const r = Object.assign({}, q); if (q.n != null) { if (ids.has(q.n) && typeof ids.get(q.n) === 'number') r.n = 'n' + ids.get(q.n).toString(36); else delete r.n; } return r; }) }));
     return out;
   }
 

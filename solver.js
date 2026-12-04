@@ -1,7 +1,10 @@
 /* Seilplaner – Statik-Löser und Rechner
    Modell: ebene Seitenansicht, y nach oben, Längen in m, Massen in kg, Kräfte in N.
-   Seile/Schlingen sind reine Zugglieder. Rollen und Karabiner-Umlenkungen sind ideal
-   (gleiche Seilkraft auf beiden Seiten, keine Reibung). */
+   Seile/Schlingen sind reine Zugglieder. Reibung an Umlenkungen (Rollen, Karabiner, Hochpunkte) über
+   Wirkungsgrade: beim Aufziehen steigt die Seilkraft je Umlenkung zur Zugseite hin (T_Zug = T_Last / η),
+   beim Ablassen fällt sie zur Geräteseite hin (T_Gerät = η · T_Last), beim Halten gleich (Haftreibung
+   unbestimmt, sichere Seite). η gilt für 180° Umschlingung und wird für kleinere Umlenkwinkel nach der
+   Seilreibungsformel (Euler-Eytelwein) angepasst: η(θ) = η^(θ/180°). */
 (function (root) {
   'use strict';
   const TYPES = {
@@ -31,6 +34,23 @@
   const isMass = t => t === 'load' || t === 'person';
   const isRedirect = t => t === 'pulley' || t === 'karabiner' || t === 'pod';
   // Knoten: Seilverbindung (z. B. Doppelter Spierenstich) läuft wie ein durchgehendes Seil, Schlaufenknoten (Schmetterling) trennt die Seilkräfte wie eine Klemme
+  // Wirkungsgrad einer Umlenkung (0..1) bei 180°: eigener Wert > Rollenmodell (Hersteller/Annahme) > Standard
+  const EFF_DEF = { karabiner: 0.5, pulley: 0.9, pod: 0.9 };
+  let PULC = null;
+  const pulleyCat = () => PULC || (PULC = root.SRHT_PULLEYS || (typeof require === 'function' ? (() => { try { return require('./devices.js').pulleys || []; } catch (e) { return []; } })() : []));
+  const effOf = n => {
+    if (+n.reff > 0) return Math.min(1, +n.reff / 100);
+    if (n.type === 'pulley' && n.model) { const M = pulleyCat().find(p => p.id === n.model); if (M && M.eff) return M.eff / 100; }
+    return EFF_DEF[n.type] || 1;
+  };
+  // Wirkungsgrad der Rolle in einem Gerät mit Aufziehfunktion (z. B. Maestro): eigener Wert > Katalog > Annahme 85 %
+  let DEVC = null;
+  const devCat = () => DEVC || (DEVC = root.SRHT_DEVICES || (typeof require === 'function' ? (() => { try { return require('./devices.js'); } catch (e) { return []; } })() : []));
+  const devEff = n => {
+    if (+n.reff > 0) return Math.min(1, +n.reff / 100);
+    const M = n.model && [...devCat()].find(d => d && d.id === n.model); if (M && M.eff) return M.eff > 1 ? M.eff / 100 : M.eff;
+    return 0.85;
+  };
   const isRedirN = n => !!n && (isRedirect(n.type) || (n.type === 'knot' && n.knot === 'dfish'));
   const isFixed = n => n.type === 'anchor' || n.type === 'pod' || n.type === 'ladderPt' || n.type === 'haul' || n.type === 'brake' || !!n.fixed;
   const label = n => (n.name && n.name.trim()) || (TYPES[n.type] ? TYPES[n.type].name : n.type);
@@ -167,7 +187,7 @@
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (mode === 'pcd') continue;
       if (mode === 'locked') zero.add(out.id);
-      else devLinks.push([inn.id, out.id, mode === 'haul' ? 1 : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : Math.max(1, +n.ratio || 20)]);
+      else devLinks.push([inn.id, out.id, mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : Math.max(1, +n.ratio || 20)]);
     }
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
@@ -184,6 +204,20 @@
       }
       }
     }
+    // Reibung: Seite der Bedienung (Gerät, Zugmannschaft, Bremshand) eines Seilverlaufs bestimmen
+    const friction = st.friction !== false && phase !== 'hold';
+    const OPER = t => t === 'device' || t === 'haul' || t === 'brake';
+    const runEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 60; k++) { const o = other(cur, at); if (!o || !isRedirN(o)) return o; const nx = partner(o.id, cur); if (!nx) return o; at = o.id; cur = nx; } return null; };
+    const frictionK = (n, s1, s2) => { // T_s1 = k · T_s2
+      if (!friction || n.type === 'knot') return 1;
+      const e1 = runEnd(s1, n.id), e2 = runEnd(s2, n.id), o1 = !!e1 && OPER(e1.type), o2 = !!e2 && OPER(e2.type);
+      if (o1 === o2) return 1;
+      const dF = (sg) => { const o = other(sg, n.id); const dx = o.x - n.x, dy = o.y - n.y, L = Math.hypot(dx, dy); return L < 1e-6 ? null : [dx / L, dy / L]; }, d1 = dF(s1), d2 = dF(s2); if (!d1 || !d2) return 1;
+      const wrap = Math.PI - Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1]))); // Umschlingungswinkel
+      const eta = Math.pow(effOf(n), wrap / Math.PI); if (!(eta > 0)) return 1;
+      const kOp = phase === 'raise' ? 1 / eta : eta; // T_Bedienseite = kOp · T_Lastseite
+      return o1 ? kOp : 1 / kOp;
+    };
     // Gewichtetes Union-Find: T(seg) = w · T(Wurzel). Umlenkung: gleiche Kraft, Gerät: T_ein = k · T_aus
     const par = new Map(live.map(s => [s.id, [s.id, 1]]));
     const find = x => { const [p, w] = par.get(x); if (p === x) return [x, 1]; const [r, wr] = find(p); par.set(x, [r, w * wr]); return [r, w * wr]; };
@@ -207,7 +241,7 @@
           if (s1.slack !== s2.slack) warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: ein Strang ist als unbelastet markiert, der andere nicht.` });
           continue;
         }
-        union(s1.id, s2.id, 1, n);
+        union(s1.id, s2.id, frictionK(n, s1, s2), n);
       }
     }
     for (const [a, b, k] of devLinks) union(a, b, k, byId.get(segs.find(s => s.id === a).a) || nodes[0]);
@@ -476,7 +510,7 @@
     tyrolean: (Wn, L, f) => { const phi = Math.atan2(2 * f, L); return { T: Wn / (2 * Math.sin(phi)), angle: phi * 180 / Math.PI }; }
   };
 
-  const api = { TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed, isRedirect };
+  const api = { TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed, isRedirect, effOf, devEff, EFF_DEF };
   api.bridgeFailed = bridgeFailed;
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SRHT = api;
 })(this);
