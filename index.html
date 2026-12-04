@@ -97,7 +97,11 @@ main{min-height:0;position:relative}
 .matBox summary{cursor:pointer;font-weight:600}
 .matList{list-style:none;margin:8px 0 0;padding:0}.matList li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.matList li b{min-width:2.6em;text-align:right}.matList small{display:block;color:var(--mute);font-size:12.5px}
 #hint{background:var(--ink);color:var(--bg);padding:8px 14px;font-size:14px;font-weight:600;display:none;text-align:center;line-height:1.35;border-radius:10px;box-shadow:0 4px 14px #0004;cursor:pointer;opacity:.94}
-.phase{position:absolute;right:12px;top:42px;z-index:2;width:auto!important;min-height:40px!important;font-weight:600;box-shadow:0 1px 3px #0002}
+.phaseBar{position:absolute;right:12px;top:42px;z-index:2;display:flex;gap:6px;align-items:center}
+.phase{width:auto!important;min-height:40px!important;font-weight:600;box-shadow:0 1px 3px #0002}
+.fricBtn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;font-size:14px;box-shadow:0 1px 3px #0002;cursor:pointer;white-space:nowrap}
+.fricBtn[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fricBtn.idle{opacity:.6}
 .legend{position:absolute;right:12px;top:92px;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px #0002;max-width:min(320px,calc(100% - 80px));font-size:14px}
 .legend summary{cursor:pointer;min-height:40px;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
 .legend summary::-webkit-details-marker{display:none}
@@ -227,7 +231,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .tools .tb svg{width:max(17px,min(22px,62%));height:auto}
  .palette{left:10px}
  .scale{top:auto;bottom:86px}
- .phase{top:auto;bottom:118px;right:10px}
+ .phaseBar{top:auto;bottom:118px;right:10px}
  .legend{top:64px;right:10px;max-width:calc(100% - 20px)}
  #panel.open{max-height:calc(58dvh / var(--uiz, 1));overflow-y:auto}
  .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:6px 14px;position:sticky;top:0;background:var(--panel);z-index:1;border:0;width:100%;text-align:left;font-weight:600}
@@ -315,7 +319,8 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   </div>
   <div class="scale" id="scale"></div>
   <details class="legend" id="legend"><summary>Legende Seile</summary><ul id="legendList"></ul></details>
-  <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select>
+  <div class="phaseBar"><button type="button" id="tFric" class="fricBtn" aria-pressed="true" title="Reibung an Umlenkungen berücksichtigen (Wirkungsgrade) – antippen zum Ein- und Ausschalten">Reibung an</button>
+  <select id="phaseSel" class="phase" aria-label="Szenario-Modus" title="Szenario-Modus"><option value="hold">Modus: Halten</option><option value="lower">Modus: Ablassen</option><option value="raise">Modus: Aufziehen</option></select></div>
   <div class="palette" id="palette" aria-label="Geräte und Elemente nach Kategorien"></div>
   <div class="palSub" id="palSub" role="menu" aria-label="Elemente der Kategorie"></div>
   <div class="ctxMenu sizeMenu" id="sizeMenu" role="menu" aria-label="Allgemeine Größe" hidden></div>
@@ -522,15 +527,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.68.0"></script>
-<script src="dlk.js?v=1.68.0"></script>
-<script src="solver.js?v=1.68.0"></script>
-<script src="sim.js?v=1.68.0"></script>
-<script src="templates.js?v=1.68.0"></script>
-<script src="devices.js?v=1.68.0"></script>
-<script src="qr.js?v=1.68.0"></script>
-<script src="qrdec.js?v=1.68.0"></script>
-<script src="share.js?v=1.68.0"></script>
+<script src="pod.js?v=1.68.1"></script>
+<script src="dlk.js?v=1.68.1"></script>
+<script src="solver.js?v=1.68.1"></script>
+<script src="sim.js?v=1.68.1"></script>
+<script src="templates.js?v=1.68.1"></script>
+<script src="devices.js?v=1.68.1"></script>
+<script src="qr.js?v=1.68.1"></script>
+<script src="qrdec.js?v=1.68.1"></script>
+<script src="share.js?v=1.68.1"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1661,6 +1666,7 @@ function ctxRenderFree() {
    <div class="cRow"><label>Element hier einfügen</label><select data-f="add"><option value="">– auswählen –</option>${opts}</select></div>
    ${blocks().length ? `<div class="cRow"><label>Baustein hier einfügen</label><select data-f="block"><option value="">– auswählen –</option>${blocks().map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></div>` : ''}
    <div class="cRow"><label>Modus des Szenarios</label><select data-f="phase">${[['hold', 'Halten'], ['lower', 'Ablassen'], ['raise', 'Aufziehen']].map(([v, t2]) => `<option value="${v}" ${ph === v ? 'selected' : ''}>${t2}</option>`).join('')}</select></div>
+   <label class="cChk"><input type="checkbox" data-f="friction" ${sc.settings.friction !== false ? 'checked' : ''}> Reibung an Umlenkungen</label>
    <label class="cChk"><input type="checkbox" data-f="forces" ${showF ? 'checked' : ''}> Kräfte anzeigen</label>
    <label class="cChk"><input type="checkbox" data-f="names" ${sc.settings.names !== false ? 'checked' : ''}> Beschriftungen anzeigen</label>
    <div class="cBtns">${clip ? `<button type="button" data-fa="paste">Einfügen (${clip.nodes.length})</button>` : ''}<button type="button" data-fa="note">✎ Notiz hier</button><button type="button" data-fa="fit">Ansicht einpassen</button><button type="button" data-fa="undo" ${undo.length ? '' : 'disabled'}>↶ Rückgängig</button><button type="button" data-fa="redo" ${redo.length ? '' : 'disabled'}>↷ Wiederholen</button></div>`;
@@ -1677,6 +1683,7 @@ $('#ctxMenu').addEventListener('change', e => {
     if (f === 'add' && e.target.value) { const t = e.target.value; ctxClose(); if (t === 'absorber') { setTool('place:absorber'); return; } placeAt(t, p); return; }
     if (f === 'phase') { $('#phaseSel').value = e.target.value; $('#phaseSel').dispatchEvent(new Event('change', {bubbles: true})); }
     if (f === 'forces') $('#tForce').click();
+    if (f === 'friction') setFriction(e.target.checked);
     if (f === 'names') { if (e.target.checked) delete sc.settings.names; else sc.settings.names = false; changed(); }
     return;
   }
@@ -1868,9 +1875,11 @@ $('#tAnim').onclick = () => {
 $('#tForce').onclick = () => { showF = !showF; $('#tForce').setAttribute('aria-pressed', String(showF)); draw(); };
 function setPhase(v) { if (v === phaseOf()) return; snap(); sc.settings.phase = v; changed(); }
 $('#phaseSel').onchange = e => setPhase(e.target.value);
+function setFriction(on) { snap(); if (on) delete sc.settings.friction; else sc.settings.friction = false; changed(); toast(on ? 'Reibung an Umlenkungen wird berücksichtigt' : 'Reibung ausgeschaltet – Umlenkungen ideal'); }
+$('#tFric').onclick = () => setFriction(sc.settings.friction === false);
 $('#sPhase').onchange = e => setPhase(e.target.value);
 function syncTools() {
-  $('#phaseSel').value = phaseOf(); $('#sPhase').value = phaseOf(); $('#tUndo').disabled = !undo.length; $('#tRedo').disabled = !redo.length; $('#tDel').disabled = !sel; $('#scTitle').value = sc.meta.title || ''; }
+  $('#phaseSel').value = phaseOf(); { const fb = $('#tFric'), on = sc.settings.friction !== false; fb.setAttribute('aria-pressed', String(on)); fb.textContent = on ? 'Reibung an' : 'Reibung aus'; fb.classList.toggle('idle', phaseOf() === 'hold'); fb.title = (on ? 'Reibung an Umlenkungen wird berücksichtigt' : 'Reibung ausgeschaltet – Umlenkungen ideal') + (phaseOf() === 'hold' ? ' (im Modus Halten ohne Wirkung)' : '') + ' – antippen zum Umschalten'; if ($('#sFric')) $('#sFric').checked = on; } $('#sPhase').value = phaseOf(); $('#tUndo').disabled = !undo.length; $('#tRedo').disabled = !redo.length; $('#tDel').disabled = !sel; $('#scTitle').value = sc.meta.title || ''; }
 function delSel() {
   if (!sel) return; snap();
   if (sel.dim) { sc.dims = (sc.dims || []).filter(d => d.id !== sel.dim); sel = null; changed(); renderProps(); syncTools(); return; }
@@ -2463,7 +2472,7 @@ function effField(n) {
   const I = effInfo(n); if (!I) return '';
   const on = sc.settings.friction !== false;
   return `<div class="field"><label for="pREff">Wirkungsgrad ${n.type === 'device' ? 'beim Aufziehen ' : ''}(%) – ${+n.reff > 0 ? 'eigener Wert' : esc(I.src) + ': ' + nf(I.v, 0) + ' %'}</label><input id="pREff" type="number" min="10" max="100" step="1" inputmode="decimal" value="${+n.reff > 0 ? n.reff : ''}" placeholder="${nf(I.v, 0)}"></div>
-   <p class="muted" style="margin:-4px 0 10px">${on ? 'Reibung wird berücksichtigt: beim Aufziehen erhöht sie die nötige Zugkraft, beim Ablassen entlastet sie die Bremsseite. Wert gilt für 180° Umlenkung, kleinere Winkel werden umgerechnet.' : 'Reibung ist für dieses Szenario ausgeschaltet (Szenarien → Einstellungen).'}</p>`;
+   <p class="muted" style="margin:-4px 0 10px">${on ? 'Reibung wird berücksichtigt: beim Aufziehen erhöht sie die nötige Zugkraft, beim Ablassen entlastet sie die Bremsseite. Wert gilt für 180° Umlenkung, kleinere Winkel werden umgerechnet.' : 'Reibung ist für dieses Szenario ausgeschaltet (Schalter „Reibung“ im Plan).'}</p>`;
 }
 function endKnotUi(s, a, b) {
   const ends = [['knotA', a], ['knotB', b]].filter(([, n]) => endKnotOk(s, n));
@@ -2898,7 +2907,7 @@ function renderScen() {
 const metaMap = {mKind: 'kind', mDate: 'date', mPlace: 'place', mLead: 'lead', mNotes: 'notes'}, setMap = {sFac: 'factor', sSf: 'sf', sGrid: 'grid', sG: 'g'};
 for (const [id, k] of Object.entries(metaMap)) $('#' + id).addEventListener('input', e => { sc.meta[k] = e.target.value; persist(); });
 for (const [id, k] of Object.entries(setMap)) $('#' + id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (!isNaN(v) && (v > 0 || k === 'grid')) { sc.settings[k] = v; changed(); } });
-$('#sFric').addEventListener('change', e => { if (e.target.checked) delete sc.settings.friction; else sc.settings.friction = false; changed(); });
+$('#sFric').addEventListener('change', e => setFriction(e.target.checked));
 $('#sNames').addEventListener('change', e => { if (e.target.checked) delete sc.settings.names; else sc.settings.names = false; changed(); });
 function saveCur(copy) {
   const all = getSaved();
@@ -2960,7 +2969,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.68.0';
+const APP_VERSION = '1.68.1';
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

@@ -1,7 +1,14 @@
 {
-  "version": "1.68.0",
+  "version": "1.68.1",
   "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.68.1",
+      "date": "2026-12-04",
+      "items": [
+        "Reibung direkt im Plan ein- und ausschalten: Schalter „Reibung an/aus“ neben dem Modus (auch im Kontextmenü der freien Fläche und unter Szenarien). Die Einstellung gilt je Szenario, lässt sich rückgängig machen und wird beim Teilen mitgegeben."
+      ]
+    },
     {
       "version": "1.68.0",
       "date": "2026-12-04",
