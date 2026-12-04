@@ -1,7 +1,8 @@
 # Seilplaner – PWA
 
 **App öffnen:** https://seilplaner.link/  (weiterhin auch unter https://thedm.github.io/seilplaner/)  
-**Instagram:** https://www.instagram.com/seilplaner/
+**Instagram:** https://www.instagram.com/seilplaner/  
+**Fehler melden:** in der App über den Käfer-Knopf oder direkt unter https://github.com/thedm/seilplaner/issues/new?template=fehlermeldung.yml
 
 Planungswerkzeug für Seilsysteme der Speziellen Rettung aus Höhen und Tiefen (SRHT).
 

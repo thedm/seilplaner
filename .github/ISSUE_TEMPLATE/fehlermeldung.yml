@@ -1,0 +1,82 @@
+name: Fehler melden
+description: Etwas im Seilplaner funktioniert nicht oder rechnet falsch.
+title: "[Fehler] "
+labels: ["Fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass du einen Fehler meldest! Wenn du über den Knopf „Fehler melden“ in der App gekommen bist, sind Link, Version und Gerät schon ausgefüllt.
+
+        **Bitte keine personenbezogenen Daten** (Namen von Patienten, Einsatzadressen o. Ä.) eintragen – Issues sind öffentlich. Der Seilplaner ist ein Planungs- und Ausbildungswerkzeug und ersetzt keine Prüfung durch Fachkundige.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Fehlerbeschreibung
+      description: Was ist passiert? Was ist falsch dargestellt oder berechnet?
+      placeholder: z. B. „Beim Ausfall der Umlenkrolle wird die Last als gehalten angezeigt, obwohl …“
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link zum Szenario
+      description: In der App unter „Teilen“ (Link / QR) kopieren. Ohne Link lässt sich der Fehler oft nicht nachvollziehen.
+      placeholder: https://seilplaner.link/#s=…
+    validations:
+      required: false
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      description: Was hast du nacheinander gemacht?
+      placeholder: |
+        1. Vorlage „…“ geladen
+        2. Modus „Aufziehen“ gewählt
+        3. …
+    validations:
+      required: false
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartetes Verhalten
+      description: Was hättest du stattdessen erwartet (z. B. Kraft, Warnung, Darstellung)?
+    validations:
+      required: false
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich der App
+      options:
+        - Plan / Zeichenfläche
+        - Berechnung (Kräfte, Sicherheitsfaktor, Reibung)
+        - Ausfallsimulation / Animation
+        - Rechner
+        - Szenarien / Vorlagen / Teilen
+        - Geräte-Datenbank
+        - Bericht / Export
+        - Sonstiges
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version der App
+      description: Steht oben links neben dem Namen (z. B. v1.69.0).
+      placeholder: v1.69.0
+    validations:
+      required: false
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät und Browser
+      placeholder: z. B. iPhone 15, Safari / Windows 11, Chrome
+    validations:
+      required: false
+  - type: textarea
+    id: zusatz
+    attributes:
+      label: Weitere Hinweise oder Bildschirmfotos
+      description: Bildschirmfotos kannst du hier per Drag & Drop einfügen.
+    validations:
+      required: false

@@ -280,6 +280,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <button class="ver" id="verBtn" title="Auf neue Version prüfen"></button>
  <button class="ver" id="tourBtn" title="Tutorial starten" aria-label="Tutorial starten" style="min-width:36px;font-weight:800">?</button>
  <button class="ver" id="sizeBtn" title="Allgemeine Größe (z. B. für Whiteboard oder Beamer)" aria-label="Allgemeine Größe" aria-haspopup="menu" style="min-width:44px;font-weight:700">A<span style="font-size:.75em">A</span></button>
+ <button class="ver" id="bugBtn" title="Fehler melden (öffnet ein neues Issue auf GitHub mit Link zum aktuellen Szenario)" aria-label="Fehler melden" style="min-width:36px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 8a4 4 0 0 1 8 0"/><rect x="6.5" y="8" width="11" height="12" rx="5.5"/><path d="M12 12v8M3 13h3.5M17.5 13H21M4 7l3 2.5M20 7l-3 2.5M4 19l3-2M20 19l-3-2"/></svg></button>
  <button class="ver theme" id="themeBtn" title="Darstellung wechseln: automatisch / hell / dunkel" aria-label="Darstellung"></button>
  <input id="scTitle" type="text" aria-label="Titel des Szenarios">
  <nav aria-label="Bereiche">
@@ -414,7 +415,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <button class="btn" id="bImp">Eingefügtes laden</button>
    <h3 style="margin-top:22px">Bausteine</h3>
    <div id="blockList"></div>
-   <p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center"><a href="#" data-legal>Haftungsausschluss, Marken und Urheberrechte</a><a href="https://www.instagram.com/seilplaner/" target="_blank" rel="noopener" class="igLink"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>Seilplaner auf Instagram</a></p>
+   <p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center"><a href="#" data-legal>Haftungsausschluss, Marken und Urheberrechte</a><a href="#" data-bug>Fehler melden</a><a href="https://www.instagram.com/seilplaner/" target="_blank" rel="noopener" class="igLink"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>Seilplaner auf Instagram</a></p>
   </div>
  </div>
 </section>
@@ -527,15 +528,15 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.68.1"></script>
-<script src="dlk.js?v=1.68.1"></script>
-<script src="solver.js?v=1.68.1"></script>
-<script src="sim.js?v=1.68.1"></script>
-<script src="templates.js?v=1.68.1"></script>
-<script src="devices.js?v=1.68.1"></script>
-<script src="qr.js?v=1.68.1"></script>
-<script src="qrdec.js?v=1.68.1"></script>
-<script src="share.js?v=1.68.1"></script>
+<script src="pod.js?v=1.69.0"></script>
+<script src="dlk.js?v=1.69.0"></script>
+<script src="solver.js?v=1.69.0"></script>
+<script src="sim.js?v=1.69.0"></script>
+<script src="templates.js?v=1.69.0"></script>
+<script src="devices.js?v=1.69.0"></script>
+<script src="qr.js?v=1.69.0"></script>
+<script src="qrdec.js?v=1.69.0"></script>
+<script src="share.js?v=1.69.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2969,7 +2970,26 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.68.1';
+const APP_VERSION = '1.69.0';
+// Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
+const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
+function devInfo() {
+  const ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) ? (/iPad/.test(ua) ? 'iPad' : 'iPhone') + ' (iOS)' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'unbekannt';
+  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\/|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'unbekannt';
+  const pwa = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ', installierte App' : '';
+  return `${os}, ${br}${pwa}, ${innerWidth}×${innerHeight}`;
+}
+async function reportBug() {
+  let link = '';
+  try { if (sc.nodes.length) link = shareBase() + '#s=' + await packSc(); } catch (e) {}
+  const q = new URLSearchParams({template: 'fehlermeldung.yml', title: '[Fehler] ', version: 'v' + APP_VERSION, geraet: devInfo()});
+  if (link && link.length < 6000) q.set('link', link);
+  else if (link) q.set('zusatz', 'Der Link zum Szenario war zu lang für die automatische Übernahme – bitte in der App über „Teilen“ kopieren und oben einfügen.');
+  const url = ISSUE_URL + '?' + q.toString();
+  const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = url;
+}
+$('#bugBtn').onclick = () => reportBug();
+document.addEventListener('click', e => { const a = e.target.closest('[data-bug]'); if (a) { e.preventDefault(); reportBug(); } });
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 $('#verBtn').textContent = 'v' + APP_VERSION;
 async function fetchVersion() { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }

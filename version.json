@@ -1,7 +1,14 @@
 {
-  "version": "1.68.1",
+  "version": "1.69.0",
   "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.69.0",
+      "date": "2026-12-04",
+      "items": [
+        "Fehler melden: neuer Knopf (Käfer-Symbol) in der Kopfzeile und Link unter Szenarien. Er öffnet auf GitHub ein neues Issue mit Formular; Link zum aktuellen Szenario, App-Version sowie Gerät und Browser sind bereits ausgefüllt, abgefragt werden u. a. Fehlerbeschreibung, Schritte zum Nachstellen und erwartetes Verhalten."
+      ]
+    },
     {
       "version": "1.68.1",
       "date": "2026-12-04",
