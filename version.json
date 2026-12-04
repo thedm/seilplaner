@@ -1,7 +1,14 @@
 {
-  "version": "1.69.0",
+  "version": "1.70.0",
   "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.70.0",
+      "date": "2026-12-04",
+      "items": [
+        "Kürzere Teilen-Links und kleinere QR-Codes: neues Link-Format „D“ mit festem Wörterbuch (eigener Deflate-Code, offline). Eigene Szenarien werden etwa halb so lang (z. B. 1.006 → 452 Zeichen), unveränderte Vorlagen nur noch wenige Zeichen. Ältere Links öffnen weiterhin; Links im neuen Format brauchen mindestens v1.70.0."
+      ]
+    },
     {
       "version": "1.69.0",
       "date": "2026-12-04",
