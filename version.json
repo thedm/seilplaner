@@ -1,7 +1,15 @@
 {
-  "version": "1.70.0",
+  "version": "1.71.0",
   "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.71.0",
+      "date": "2026-12-04",
+      "items": [
+        "Bericht enthält immer den Teilen-QR-Code mit Link, sodass das Szenario aus dem Ausdruck wieder geöffnet werden kann",
+        "Bericht nennt die Softwareversion, Erstellungszeitpunkt sowie Reibungs- und Sicherheitsfaktor-Einstellung"
+      ]
+    },
     {
       "version": "1.70.0",
       "date": "2026-12-04",

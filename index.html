@@ -93,6 +93,11 @@ main{min-height:0;position:relative}
 .scanFrame{position:absolute;inset:10%;border:3px solid #ffffffb0;border-radius:14px;box-shadow:0 0 0 2000px #0005;pointer-events:none}
 .igLink{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .igLink svg{flex:none}
+.repShare{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;break-inside:avoid;page-break-inside:avoid}
+.repQr{background:#fff;padding:6px;border-radius:6px;line-height:0}
+.repQr svg{width:200px;height:auto;max-width:100%}
+.repShare>div:last-child{flex:1;min-width:220px}
+.repLink{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;word-break:break-all;margin:0;color:var(--mute)}
 .matBox{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}
 .matBox summary{cursor:pointer;font-weight:600}
 .matList{list-style:none;margin:8px 0 0;padding:0}.matList li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.matList li b{min-width:2.6em;text-align:right}.matList small{display:block;color:var(--mute);font-size:12.5px}
@@ -528,16 +533,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.70.0"></script>
-<script src="dlk.js?v=1.70.0"></script>
-<script src="solver.js?v=1.70.0"></script>
-<script src="sim.js?v=1.70.0"></script>
-<script src="templates.js?v=1.70.0"></script>
-<script src="devices.js?v=1.70.0"></script>
-<script src="qr.js?v=1.70.0"></script>
-<script src="qrdec.js?v=1.70.0"></script>
-<script src="sharedz.js?v=1.70.0"></script>
-<script src="share.js?v=1.70.0"></script>
+<script src="pod.js?v=1.71.0"></script>
+<script src="dlk.js?v=1.71.0"></script>
+<script src="solver.js?v=1.71.0"></script>
+<script src="sim.js?v=1.71.0"></script>
+<script src="templates.js?v=1.71.0"></script>
+<script src="devices.js?v=1.71.0"></script>
+<script src="qr.js?v=1.71.0"></script>
+<script src="qrdec.js?v=1.71.0"></script>
+<script src="sharedz.js?v=1.71.0"></script>
+<script src="share.js?v=1.71.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2957,11 +2962,21 @@ function renderReport() {
    ${(() => { const pods = sc.nodes.filter(n => n.type === 'pod'); if (!pods.length || !window.SRHT_POD) return ''; return `<h2 style="font-size:24px;margin:14px 0 6px">Hochpunkte</h2><table class="stack"><thead><tr><th>Bezeichnung</th><th>Aufbau</th><th>Kopfhöhe</th><th>Beinkräfte (Druck)</th><th>Abspannungen</th><th>MBS / WLL</th><th>Stückliste</th></tr></thead><tbody>${pods.map(n => { const g = SRHT_POD.geom(n), st = res.pods && res.pods.get(n.id), rt = SRHT_POD.rating(n), p = SRHT_POD.par(n); return `<tr><td>${esc(label(n))}</td><td>${SRHT_POD.isEgs(n) ? `EGS ${esc(SRHT_POD.EGS_NAME[p.cfg] || p.cfg)}, Vertikalstiele ${nf(+p.stiel, 1)} m je Bein` : `${esc(SRHT_POD.CFG[p.cfg].name)}, ${p.cfg === 'easel' ? `A-Frame ${p.aOut} + 1 (${p.aHoles} L.), Easel ${p.eOut} + 1 (${p.eHoles} L.)` : `${p.aOut} Außen- + 1 Innenbein (${p.aHoles} Löcher)`}, Füße ${p.foot === 'raptor' ? 'Raptor' : 'flach'}`}${st && !st.ok ? ' – <b style="color:var(--bad)">nicht standsicher</b>' : ''}</td><td class="n">${g.h ? nf(g.h, 2) + ' m' : '–'}</td><td class="n">${st ? st.legs.map(l => nf(l.C / 1000)).join(' / ') + ' kN' : '–'}</td><td class="n">${st && st.guys.size ? [...st.guys.values()].map(t => nf(t / 1000)).join(' / ') + ' kN' : '–'}</td><td class="n">${rt.wll ? 'zul. ' + nf(rt.wll, 0) + ' kN' : rt.mbs ? rt.mbs + ' / ' + nf(rt.mbs / 4, 1) + ' kN' : 'keine Angabe'}</td><td>${SRHT_POD.parts(n).map(x => x.n + '× ' + esc(x.name.replace(/ \(.*\)$/, '')) + (x.extra ? ' (+' + x.extra + ' über Kit)' : '')).join(', ')}</td></tr>`; }).join('')}</tbody></table>`; })()}
    ${hz.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Gefahren und Hindernisse</h2><table class="stack"><thead><tr><th>Bezeichnung</th><th>Art</th><th>Bereich / Maße</th><th>Maßnahme / Anmerkung</th></tr></thead><tbody>${hz.map(n => `<tr><td>${esc(label(n))}</td><td>${esc(n.type === 'hazard' ? 'Gefahr: ' + (n.art || '') : 'Hindernis: ' + (n.art || ''))}</td><td class="n">${n.type === 'hazard' ? (+n.r ? 'Radius ' + nf(+n.r, 1) + ' m' : 'Markierung') : nf(+n.w || 0, 1) + ' × ' + nf(+n.h || 0, 1) + ' m'}</td><td>${esc(n.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
    ${notes.length ? `<h2 style="font-size:24px;margin:14px 0 6px">Notizen</h2><ul>${notes.map(n => `<li>${esc(n.name)}</li>`).join('')}</ul>` : ''}
+   <h2 style="font-size:24px;margin:14px 0 6px">Szenario öffnen</h2>
+   <div class="repShare" id="repShare"><div class="muted">QR-Code wird erstellt …</div></div>
+   <p class="muted" style="margin:10px 0 0">Bericht erstellt mit Seilplaner v${APP_VERSION} am ${new Date().toLocaleString('de-DE', {dateStyle: 'medium', timeStyle: 'short'})} · ${CANON.replace(/^https:\/\/|\/$/g, '')} · Rechnung mit Reibung: ${sc.settings.friction !== false ? 'ja' : 'nein'} · Ziel-Sicherheitsfaktor ${nf(+sc.settings.sf || 10, 0)}</p>
    <p class="disc">Mit KI erstellt: Code, Rechenmodell und Gerätedaten stammen überwiegend aus einer KI und sind nicht vollständig fachlich geprüft – alle Angaben unabhängig prüfen. Planungshilfe, keine Freigabe. Statische Rechnung in der Zeichenebene mit idealen Rollen ohne Reibung; Ruck-, Sturz- und Dynamiklasten, Seildehnung, Knoten- und Kantenverluste sind nicht enthalten (ggf. über den Lastfaktor berücksichtigen). * = statisch unbestimmt, gleichmäßige Verteilung angenommen. Bruchlasten nach Herstellerangabe; Beurteilung vor Ort, Ausbildung und Dienstvorschriften haben Vorrang. <a href="#" data-legal class="noprint">Haftungsausschluss und Markenhinweise</a></p>`;
   const s = $('#repSvg'), w = s.clientWidth || 800, h = s.clientHeight || 480; fitView(v, w, h, sc.nodes, {bare: true}); s.innerHTML = renderSVG(v, w, h, {grid: true});
+  (async () => { // Teilen-QR-Code: Szenario aus dem ausgedruckten Bericht wieder öffnen
+    const box = $('#repShare'); if (!box) return;
+    try {
+      const link = shareBase() + '#s=' + await packSc(), qr = makeQr(link);
+      box.innerHTML = (qr ? `<div class="repQr">${SRHT_QR.toSVG(qr, {scale: 3})}</div>` : '') + `<div><p style="margin:0 0 6px">${qr ? 'QR-Code mit der Kamera oder in der App unter Szenarien → „QR-Code scannen“ lesen, um dieses Szenario im Seilplaner zu öffnen.' : 'Für einen QR-Code ist dieses Szenario zu groß – der Link funktioniert trotzdem.'}</p><p class="repLink">${esc(link)}</p><p class="muted" style="margin:4px 0 0">Link ${link.length} Zeichen${qr ? ` · QR-Code Version ${qr.version}, Fehlerkorrektur ${qr.ecc}` : ''} · Notizen zum Szenario ${$('#shareNotes').checked ? 'enthalten' : 'nicht enthalten'}</p></div>`;
+    } catch (e) { box.innerHTML = '<div class="muted">QR-Code konnte nicht erstellt werden.</div>'; }
+  })();
   $('#bPrint').onclick = () => { try { window.print(); } catch (e) { toast('Drucken hier nicht möglich'); } };
   $('#bRepCopy').onclick = async () => {
-    const txt = [`${m.title} (${m.kind || ''}, ${m.date || ''}, ${m.place || ''})`, `Gesamtlast ${kN(res.W)} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · Zug ${res.haul ? kN(res.haul) : '–'}`, '', ...sc.segments.map(s => `${s.name || 'Seil'}: ${s.slack ? 'unbelastet' : kN(res.tension.get(s.id) || 0)}`), '', ...W_.map(w => '! ' + w.msg)].join('\n');
+    const txt = [`${m.title} (${m.kind || ''}, ${m.date || ''}, ${m.place || ''})`, `Erstellt mit Seilplaner v${APP_VERSION} (${CANON})`, `Gesamtlast ${kN(res.W)} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · Zug ${res.haul ? kN(res.haul) : '–'}`, '', ...sc.segments.map(s => `${s.name || 'Seil'}: ${s.slack ? 'unbelastet' : kN(res.tension.get(s.id) || 0)}`), '', ...W_.map(w => '! ' + w.msg)].join('\n');
     try { await navigator.clipboard.writeText(txt); toast('Bericht kopiert'); } catch (e) { toast('Kopieren nicht möglich'); }
   };
 }
@@ -2971,7 +2986,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.70.0';
+const APP_VERSION = '1.71.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3144,7 +3159,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.70.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.71.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
