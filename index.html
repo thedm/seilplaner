@@ -533,16 +533,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.71.0"></script>
-<script src="dlk.js?v=1.71.0"></script>
-<script src="solver.js?v=1.71.0"></script>
-<script src="sim.js?v=1.71.0"></script>
-<script src="templates.js?v=1.71.0"></script>
-<script src="devices.js?v=1.71.0"></script>
-<script src="qr.js?v=1.71.0"></script>
-<script src="qrdec.js?v=1.71.0"></script>
-<script src="sharedz.js?v=1.71.0"></script>
-<script src="share.js?v=1.71.0"></script>
+<script src="pod.js?v=1.72.0"></script>
+<script src="dlk.js?v=1.72.0"></script>
+<script src="solver.js?v=1.72.0"></script>
+<script src="sim.js?v=1.72.0"></script>
+<script src="templates.js?v=1.72.0"></script>
+<script src="devices.js?v=1.72.0"></script>
+<script src="qr.js?v=1.72.0"></script>
+<script src="qrdec.js?v=1.72.0"></script>
+<script src="sharedz.js?v=1.72.0"></script>
+<script src="share.js?v=1.72.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2259,12 +2259,12 @@ var renderRes = function () {
 };
 let spof = null;
 // Lastübernahme: Seile/Schlingen, die vor dem Ausfall (nahezu) unbelastet waren und danach Last tragen
-function takeovers(before, after, scn) {
+function takeovers(before, after, scn, names) {
   const out = [];
   for (const x of scn.segments) {
     if (x.failed) continue;
     const t0 = before.tension.get(x.id) || 0, t1 = after.tension.get(x.id) || 0;
-    if (t0 < 50 && t1 >= 200) out.push({id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'), kN: t1 / 1000, slack: !!x.slack});
+    if (t0 < 50 && t1 >= 200) out.push({id: x.id, name: (names && names.get(x.id)) || x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil'), kN: t1 / 1000, slack: !!x.slack});
   }
   // gleichnamige Seilstücke zusammenfassen (größte Kraft)
   const m = new Map(); for (const o of out) { const p = m.get(o.name); if (!p) m.set(o.name, Object.assign({ids: [o.id]}, o)); else { p.ids.push(o.id); if (o.kN > p.kN) { p.kN = o.kN; p.id = o.id; } } }
@@ -2277,16 +2277,33 @@ function runSpofQuiet() { const r = renderRes; renderRes = () => {}; try { runSp
 function runSpof() {
   const base = JSON.parse(JSON.stringify(sc)); base.nodes.forEach(n => delete n.failed); base.segments.forEach(x => delete x.failed);
   const cands = [...base.nodes.filter(n => MECH(n) && !isMass(n.type)).map(n => ({k: 'n', id: n.id, name: label(n)})), ...base.segments.map(x => ({k: 's', id: x.id, name: x.name || (x.kind === 'sling' ? 'Schlinge' : 'Seil')}))];
-  const crit = [], take = [], r0 = solve(base);
+  // Ein durchlaufendes Seil (über Rollen, Karabiner, Geräte) besteht aus mehreren Abschnitten:
+  // jeder Abschnitt wird geprüft, das Seil aber nur einmal gezählt und gemeldet (kritisch, wenn ein Abschnitt kritisch ist)
+  const grp = new Map(), keyOf = new Map();
   for (const c of cands) {
+    let key = c.k + ':' + c.id;
+    if (c.k === 's') { const x = sc.segments.find(q => q.id === c.id); if (x && x.kind !== 'sling' && !x.guy) key = 'r:' + ropeRun(x).map(q => q.id).sort()[0]; }
+    keyOf.set(c, key);
+    if (!grp.has(key)) grp.set(key, {k: c.k, id: c.id, names: []});
+    const g = grp.get(key), bn = c.k === 's' ? c.name.replace(/\s*\([^)]*\)\s*$/, '') || c.name : c.name; // „Hauptseil (Bremsseil)“ → „Hauptseil“
+    if (!g.names.includes(bn)) g.names.push(bn);
+  }
+  const G = [...grp.values()]; G.forEach(g => g.name = g.names.join(' / '));
+  const seen = new Map(); for (const g of G) seen.set(g.name, (seen.get(g.name) || 0) + 1);
+  const cnt = new Map(); for (const g of G) if (seen.get(g.name) > 1) { const i = (cnt.get(g.name) || 0) + 1; cnt.set(g.name, i); g.name += ' ' + i; } // gleichnamige, getrennte Seile unterscheidbar machen
+  const segName = new Map(); for (const c of cands) if (c.k === 's') segName.set(c.id, grp.get(keyOf.get(c)).name);
+  const crit = [], takeBy = new Map(), r0 = solve(base);
+  for (const c of cands) {
+    const g = grp.get(keyOf.get(c)), cg = {k: g.k, id: g.id, name: g.name};
     const t = JSON.parse(JSON.stringify(base));
     const tx = (c.k === 'n' ? t.nodes : t.segments).find(x => x.id === c.id); if (tx.twin) continue; // doppelt ausgeführt (Verbindungsmittel: zwei Stränge, zwei Karabiner)
     tx.failed = true;
     const r1 = solve(t);
-    if (!r1.held) crit.push(c);
-    else { const tk = takeovers(r0, r1, t); if (tk.length) take.push({c, tk}); }
+    if (!r1.held) { if (!crit.some(q => q.name === cg.name)) crit.push(Object.assign(cg, {k: c.k, id: c.id})); }
+    else { const tk = takeovers(r0, r1, t, segName); if (tk.length) { const mx = Math.max(...tk.map(o => o.kN)), p = takeBy.get(cg.name); if (!p || mx > p.mx) takeBy.set(cg.name, {c: cg, tk, mx}); } } // je Bestandteil die stärkste Übernahme
   }
-  spof = {total: cands.length, crit, take}; renderRes();
+  const take = [...takeBy.values()].filter(o => !crit.some(q => q.name === o.c.name));
+  spof = {total: G.length, crit, take}; renderRes();
 }
 $('#resSec').addEventListener('click', e => {
   if (e.target.id === 'bSpof') { runSpof(); return; }
@@ -2986,7 +3003,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.71.0';
+const APP_VERSION = '1.72.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3159,7 +3176,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.71.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.72.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }

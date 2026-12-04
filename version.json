@@ -1,7 +1,15 @@
 {
-  "version": "1.71.0",
+  "version": "1.72.0",
   "date": "2026-12-04",
   "changelog": [
+    {
+      "version": "1.72.0",
+      "date": "2026-12-04",
+      "items": [
+        "Einzelfehler-Prüfung: Ein durchlaufendes Seil wird nur noch einmal aufgeführt, auch wenn es aus mehreren Abschnitten besteht (z. B. „Hauptseil“ statt „Hauptseil (auslaufend)“, „Hauptseil (Bremsseil)“ …). Kritisch ist das Seil, sobald der Ausfall eines Abschnitts zum Absturz führt.",
+        "Lastübernahme: je Bestandteil nur noch die stärkste Übernahme; gleichnamige, getrennte Seile oder Schlingen werden durchnummeriert."
+      ]
+    },
     {
       "version": "1.71.0",
       "date": "2026-12-04",
