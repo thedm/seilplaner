@@ -1,7 +1,14 @@
 {
-  "version": "1.73.0",
+  "version": "1.73.1",
   "date": "2026-12-06",
   "changelog": [
+    {
+      "version": "1.73.1",
+      "date": "2026-12-06",
+      "items": [
+        "Fehler melden: Direktes Senden ohne GitHub-Konto ist jetzt aktiv."
+      ]
+    },
     {
       "version": "1.73.0",
       "date": "2026-12-06",
