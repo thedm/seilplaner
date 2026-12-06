@@ -63,11 +63,13 @@ export default {
       '', '### Gerät und Browser', '', geraet || '_unbekannt_'
     ].join('\n');
 
+    const token = String(env.GITHUB_TOKEN || '').trim();
+    if (!token) return json({ ok: false, error: 'Im Dienst ist kein GITHUB_TOKEN hinterlegt.' }, 500, h);
     const api = `https://api.github.com/repos/${env.REPO || 'thedm/seilplaner'}/issues`;
     const send = labels => fetch(api, {
       method: 'POST',
       headers: {
-        'Authorization': 'Bearer ' + env.GITHUB_TOKEN,
+        'Authorization': 'Bearer ' + token,
         'Accept': 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
         'User-Agent': 'seilplaner-meldung'
@@ -76,7 +78,7 @@ export default {
     });
     let r = await send(['Fehler', 'ohne Konto']);
     if (r.status === 422 || r.status === 403) r = await send(null); // Labels fehlen oder dürfen nicht angelegt werden
-    if (!r.ok) return json({ ok: false, error: 'GitHub hat die Meldung nicht angenommen (' + r.status + ').' }, 502, h);
+    if (!r.ok) return json({ ok: false, error: r.status === 401 ? 'GitHub lehnt den Token ab (401) – Token prüfen bzw. neu anlegen.' : 'GitHub hat die Meldung nicht angenommen (' + r.status + ')' }, 502, h);
     const iss = await r.json();
     return json({ ok: true, number: iss.number, url: iss.html_url }, 201, h);
   }

@@ -3060,7 +3060,7 @@ $('#bugSend').onclick = async () => {
     $('#bugDesc').value = ''; $('#bugSteps').value = ''; $('#bugSend').hidden = true; $('#bugShare').hidden = true; $('#bugClose').textContent = 'Schließen';
   } catch (e) {
     $('#bugSend').disabled = false;
-    bugMsg(`Senden hat nicht geklappt: ${esc(e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message)}. Alternativ „Text teilen“ oder „GitHub“ nutzen.`, 'warnTxt');
+    bugMsg(`Senden hat nicht geklappt: ${esc(e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message.replace(/\.$/, ''))}. Alternativ „Text teilen“ oder „GitHub“ nutzen.`, 'warnTxt');
   }
 };
 $('#bugShare').onclick = async () => {
