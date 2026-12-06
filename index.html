@@ -9,8 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Barlow-Regular.woff" as="font" type="font/woff" crossorigin>
 <style>
 /* VOICE: nüchternes Einsatzwerkzeug – klar, robust, für Handschuhfinger und Tageslicht
    IDEA: die Seilskizze auf dem Einsatz-/Übungsplan, auf Millimeterraster
@@ -26,6 +25,18 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/Barlow-Regular.woff) format('woff')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/Barlow-Medium.woff) format('woff')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/Barlow-SemiBold.woff) format('woff')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/BarlowCondensed-SemiBold.woff) format('woff')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700 900;font-display:swap;src:url(fonts/BarlowCondensed-Bold.woff) format('woff')}
+#privBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));margin:0 auto;max-width:720px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;display:none;gap:10px 14px;align-items:center;flex-wrap:wrap;z-index:35;box-shadow:0 8px 30px #0006;font-size:14.5px;line-height:1.4}
+#privBar.on{display:flex}
+#privBar p{margin:0;flex:1;min-width:230px}
+#privBar a{color:inherit;text-decoration:underline}
+#privBar .btn{background:#ff5a1f;color:#fff;border-color:#ff5a1f}
+.privTxt h4{margin:12px 0 4px;font-size:16px}
+.privTxt p{margin:0 0 6px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr;height:calc(100dvh / var(--uiz, 1));width:calc(100vw / var(--uiz, 1))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -421,7 +432,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <button class="btn" id="bImp">Eingefügtes laden</button>
    <h3 style="margin-top:22px">Bausteine</h3>
    <div id="blockList"></div>
-   <p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center"><a href="#" data-legal>Haftungsausschluss, Marken und Urheberrechte</a><a href="#" data-bug>Fehler melden</a><a href="https://www.instagram.com/seilplaner/" target="_blank" rel="noopener" class="igLink"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>Seilplaner auf Instagram</a></p>
+   <p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center"><a href="#" data-legal>Haftungsausschluss, Marken und Urheberrechte</a><a href="#" data-privacy>Datenschutz</a><a href="#" data-bug>Fehler melden</a><a href="https://www.instagram.com/seilplaner/" target="_blank" rel="noopener" class="igLink"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>Seilplaner auf Instagram</a></p>
   </div>
  </div>
 </section>
@@ -436,6 +447,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
 <section id="v-bericht" class="view scrollv"><div class="report" id="report"></div></section>
 </main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="box"><p id="dlgTxt" style="margin:0"></p><div class="btns"><button class="btn pri" id="dlgOk">OK</button><button class="btn" id="dlgNo">Abbrechen</button></div></div></div>
+<div id="privBar" role="region" aria-label="Hinweis zu Cookies und Datenschutz"><p><b>Keine Cookies, kein Tracking.</b> Der Seilplaner speichert Szenarien und Einstellungen nur lokal in diesem Browser. Daten werden nur übertragen, wenn du selbst etwas teilst oder einen Fehler meldest. <a href="#" data-privacy>Datenschutz</a></p><button class="btn" id="privOk">Verstanden</button></div>
 <div id="legal" class="modal" role="dialog" aria-modal="true" aria-labelledby="legalTitle"><div class="box">
  <div class="head"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff5a1f"/><path d="M15 7v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="22" r="2" fill="#fff"/></svg><h2 id="legalTitle">Wichtige Hinweise</h2></div>
  <div class="body">
@@ -474,11 +486,34 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <li>Die Vorlagen „AGBF 1–6b (2019)“ sind eigene, schematische Umsetzungen der taktischen Grundvarianten aus Anhang 2 der Empfehlung „Spezielle Rettung aus Höhen und Tiefen“ (3. Auflage 2019) der Arbeitsgemeinschaft der Leiter der Berufsfeuerwehren (AGBF bund). Es werden keine Abbildungen oder Texte daraus wiedergegeben; die Urheberrechte am Dokument liegen bei der AGBF.</li>
    <li>Die Vorlagen sind nicht von der AGBF erstellt oder geprüft. Maßgeblich ist die jeweils gültige Fassung der Empfehlung und der örtlichen Vorschriften.</li>
   </ul>
+  <h3 id="privacy">Datenschutz</h3>
+  <div class="privTxt">
+   <p><b>Kurz gesagt:</b> keine Cookies, kein Konto, kein Tracking, keine Werbung. Szenarien und Einstellungen bleiben auf deinem Gerät. Daten verlassen das Gerät nur, wenn du selbst einen Link teilst oder eine Fehlermeldung sendest.</p>
+   <h4>Verantwortlich</h4>
+   <p>Dominik Martens<br><span class="warnTxt">[Anschrift folgt]</span><br>E-Mail: <span class="warnTxt">[folgt]</span></p>
+   <h4>Aufruf der App (Hosting)</h4>
+   <p>Die App wird über GitHub Pages ausgeliefert (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf und bei der Suche nach Updates (version.json) verarbeitet GitHub technisch notwendige Zugriffsdaten wie IP-Adresse, Zeitpunkt, abgerufene Datei und Browserkennung, um die Seite auszuliefern und abzusichern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sichere, funktionsfähige Bereitstellung). Dabei können Daten in die USA übermittelt werden; GitHub stützt sich nach eigenen Angaben auf das EU-US Data Privacy Framework bzw. Standardvertragsklauseln. Näheres: GitHub-Datenschutzerklärung.</p>
+   <h4>Speicherung auf deinem Gerät</h4>
+   <p>Die App nutzt keine Cookies. Im lokalen Speicher des Browsers (localStorage) und im Offline-Cache (Service Worker) liegen ausschließlich Daten, die für die Funktion nötig sind: deine Szenarien, Bausteine, Zwischenablage, Einstellungen (z. B. Schriftgröße) sowie ob Hinweise und Einführung schon gezeigt wurden. Diese Daten werden nicht übertragen. Grundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den gewünschten Dienst). Du kannst sie jederzeit über die Browser-Einstellungen („Websitedaten löschen“) entfernen – damit sind auch gespeicherte Szenarien weg.</p>
+   <h4>Schriften</h4>
+   <p>Die Schriften werden mit der App selbst ausgeliefert. Es besteht keine Verbindung zu Google oder anderen Schriftanbietern.</p>
+   <h4>Teilen per Link und QR-Code</h4>
+   <p>Der Plan steckt komprimiert im Link hinter dem „#“. Dieser Teil wird vom Browser nicht an den Server übertragen; die App liest ihn nur lokal. Wer den Link oder QR-Code erhält, kann den Plan samt Bezeichnungen (und, falls gewählt, Anmerkungen) sehen – bitte keine personenbezogenen Daten in Szenarien eintragen, die du teilst.</p>
+   <h4>QR-Code scannen</h4>
+   <p>Für den QR-Code-Leser fragt der Browser nach Zugriff auf die Kamera. Die Bilder werden nur auf dem Gerät ausgewertet, nicht gespeichert und nicht übertragen.</p>
+   <h4>Fehler melden</h4>
+   <p>Nur wenn du im Formular „Senden“ tippst, werden übertragen: deine Beschreibung, optional Schritte und der Link zum Szenario, die App-Version sowie Gerätetyp, Browser und Fenstergröße. Die Daten laufen über einen Weiterleitungsdienst bei Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA) und werden als <b>öffentlich sichtbarer Eintrag</b> (Issue) im GitHub-Projekt thedm/seilplaner gespeichert. Deine IP-Adresse wird dabei technisch von Cloudflare verarbeitet; der Dienst nutzt sie nur kurzzeitig im Arbeitsspeicher, um Missbrauch zu begrenzen, und speichert sie nicht. Sie erscheint nicht in der Meldung. Rechtsgrundlage ist deine Einwilligung durch das Absenden (Art. 6 Abs. 1 lit. a DSGVO) sowie das berechtigte Interesse an einer fehlerfreien App (lit. f). Meldungen werden gelöscht, sobald sie erledigt und nicht mehr nötig sind, oder auf Wunsch jederzeit. Mit „Text teilen“ oder „GitHub“ entscheidest du selbst über den Weg; dort gelten die Bedingungen des jeweiligen Dienstes.</p>
+   <h4>Links zu anderen Seiten</h4>
+   <p>Links zu Herstellern, GitHub oder Instagram öffnen fremde Seiten mit eigenen Datenschutzbestimmungen. Eine Verbindung entsteht erst beim Antippen.</p>
+   <h4>Deine Rechte</h4>
+   <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie auf Widerruf einer Einwilligung mit Wirkung für die Zukunft (Art. 15–21 und 7 Abs. 3 DSGVO). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der Landesbeauftragten für den Datenschutz Niedersachsen.</p>
+   <p class="muted">Stand: Dezember 2026</p>
+  </div>
   <h3>Sonstiges</h3>
   <ul>
    <li>„QR Code“ ist eine eingetragene Marke der DENSO WAVE INCORPORATED. Der QR-Code-Generator der App ist eine eigene Umsetzung nach ISO/IEC 18004 (Vorgehen angelehnt an die MIT-lizenzierte Bibliothek von Project Nayuki) und arbeitet vollständig offline.</li>
-   <li>Schriften: Barlow und Barlow Condensed (Jeremy Tribby), lizenziert unter der SIL Open Font License 1.1, ausgeliefert über Google Fonts.</li>
-   <li>Hinweise auf fehlerhafte Angaben bitte über das Projekt auf GitHub (thedm/seilplaner) melden.</li>
+   <li>Schriften: Barlow und Barlow Condensed (Jeremy Tribby), lizenziert unter der SIL Open Font License 1.1, mit der App ausgeliefert (keine Verbindung zu Google Fonts).</li>
+   <li>Hinweise auf fehlerhafte Angaben bitte über „<a href="#" data-bug>Fehler melden</a>“ (ohne Konto) oder direkt im Projekt auf GitHub (thedm/seilplaner).</li>
   </ul>
   <p style="margin:14px 0 0">Neuigkeiten und Beispiele: <a href="https://www.instagram.com/seilplaner/" target="_blank" rel="noopener" class="igLink"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>Seilplaner auf Instagram</a></p>
  </div>
@@ -529,7 +564,7 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
   <label class="check" style="margin:8px 0 0"><input type="checkbox" id="bugLink" checked> Link zum aktuellen Szenario mitsenden</label>
   <input type="text" id="bugHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <p class="muted" id="bugInfo" style="margin:8px 0 0;font-size:13px"></p>
-  <p class="muted" style="margin:6px 0 0;font-size:13px">Übertragung über einen Cloudflare-Dienst an GitHub. Der Seilplaner speichert dabei keine IP-Adresse und schreibt keine Gerätekennung in die Meldung – nur App-Version sowie Gerätetyp, Browser und Fenstergröße.</p>
+  <p class="muted" style="margin:6px 0 0;font-size:13px">Übertragung über einen Cloudflare-Dienst an GitHub. Der Seilplaner speichert dabei keine IP-Adresse und schreibt keine Gerätekennung in die Meldung – nur App-Version sowie Gerätetyp, Browser und Fenstergröße. <a href="#" data-privacy>Datenschutz</a></p>
   <p id="bugMsg" role="status" style="margin:10px 0 0"></p>
  </div>
  <div class="foot"><button class="btn" id="bugClose">Abbrechen</button><button class="btn" id="bugGh" title="Mit eigenem GitHub-Konto melden">GitHub</button><button class="btn" id="bugShare">Text teilen</button><button class="btn pri" id="bugSend">Senden</button></div>
@@ -550,16 +585,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.73.2"></script>
-<script src="dlk.js?v=1.73.2"></script>
-<script src="solver.js?v=1.73.2"></script>
-<script src="sim.js?v=1.73.2"></script>
-<script src="templates.js?v=1.73.2"></script>
-<script src="devices.js?v=1.73.2"></script>
-<script src="qr.js?v=1.73.2"></script>
-<script src="qrdec.js?v=1.73.2"></script>
-<script src="sharedz.js?v=1.73.2"></script>
-<script src="share.js?v=1.73.2"></script>
+<script src="pod.js?v=1.74.0"></script>
+<script src="dlk.js?v=1.74.0"></script>
+<script src="solver.js?v=1.74.0"></script>
+<script src="sim.js?v=1.74.0"></script>
+<script src="templates.js?v=1.74.0"></script>
+<script src="devices.js?v=1.74.0"></script>
+<script src="qr.js?v=1.74.0"></script>
+<script src="qrdec.js?v=1.74.0"></script>
+<script src="sharedz.js?v=1.74.0"></script>
+<script src="share.js?v=1.74.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -3020,7 +3055,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.73.2';
+const APP_VERSION = '1.74.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3112,6 +3147,12 @@ const LEGAL_V = 'v8';
 function showLegal() { $('#legal').classList.add('on'); try { $('#legalSkip').checked = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {} setTimeout(() => $('#legalOk').focus(), 50); }
 $('#legalOk').onclick = () => { try { localStorage.setItem('srht.legal', $('#legalSkip').checked ? LEGAL_V : ''); } catch (e) {} $('#legal').classList.remove('on'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) { e.preventDefault(); showLegal(); } });
+// Datenschutz: Abschnitt in „Wichtige Hinweise“; Hinweisbanner (keine Einwilligung nötig – nur technisch notwendige lokale Speicherung, keine Cookies)
+const PRIV_V = '1';
+function showPrivacy() { showLegal(); setTimeout(() => { const h = $('#privacy'); if (h) h.scrollIntoView({block: 'start'}); }, 60); }
+document.addEventListener('click', e => { if (e.target.closest('[data-privacy]')) { e.preventDefault(); $('#bugDlg').classList.remove('on'); showPrivacy(); } });
+$('#privOk').onclick = () => { try { localStorage.setItem('srht.privacy', PRIV_V); } catch (e) {} $('#privBar').classList.remove('on'); };
+try { if (localStorage.getItem('srht.privacy') !== PRIV_V) $('#privBar').classList.add('on'); } catch (e) { $('#privBar').classList.add('on'); }
 
 /* ---------- Tutorial (durchklickbare Einführung) ---------- */
 const TOUR = [
@@ -3232,7 +3273,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.73.2)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.74.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }

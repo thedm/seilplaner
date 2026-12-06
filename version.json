@@ -1,7 +1,16 @@
 {
-  "version": "1.73.2",
+  "version": "1.74.0",
   "date": "2026-12-06",
   "changelog": [
+    {
+      "version": "1.74.0",
+      "date": "2026-12-06",
+      "items": [
+        "Datenschutzerklärung (unter „Wichtige Hinweise“ und als eigener Link „Datenschutz“): Hosting, lokale Speicherung, Teilen-Links, Kamera beim QR-Scan, Fehlermeldungen und Rechte.",
+        "Hinweisbanner: keine Cookies, kein Tracking, Speicherung nur lokal.",
+        "Schriften werden jetzt mit der App ausgeliefert – keine Verbindung mehr zu Google Fonts, auch offline vollständig."
+      ]
+    },
     {
       "version": "1.73.2",
       "date": "2026-12-06",
