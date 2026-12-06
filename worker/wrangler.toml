@@ -1,0 +1,14 @@
+name = "seilplaner-meldung"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "thedm/seilplaner"
+ALLOWED_ORIGINS = "https://seilplaner.link,https://www.seilplaner.link,https://thedm.github.io,http://localhost:8765"
+
+# Optional: zusätzliche Mengenbegrenzung von Cloudflare (max. 3 Meldungen je IP und Minute).
+# Zum Aktivieren die folgenden Zeilen einkommentieren.
+# [[ratelimits]]
+# name = "RL"
+# namespace_id = "1001"
+# simple = { limit = 3, period = 60 }

@@ -1,7 +1,15 @@
 {
-  "version": "1.72.0",
-  "date": "2026-12-04",
+  "version": "1.73.0",
+  "date": "2026-12-06",
   "changelog": [
+    {
+      "version": "1.73.0",
+      "date": "2026-12-06",
+      "items": [
+        "Fehler melden ohne GitHub-Konto: eigenes Formular mit Beschreibung, Schritten und optionalem Szenario-Link. Gesendet wird über einen kleinen Weiterleitungsdienst direkt als Eintrag ins GitHub-Projekt.",
+        "Ohne Netz oder solange der Dienst nicht eingerichtet ist: Meldung als Text über das Teilen-Menü bzw. die Zwischenablage verschicken, oder wie bisher mit GitHub-Konto (Beschreibung wird übernommen)."
+      ]
+    },
     {
       "version": "1.72.0",
       "date": "2026-12-04",

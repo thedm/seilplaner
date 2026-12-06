@@ -98,6 +98,7 @@ main{min-height:0;position:relative}
 .repQr svg{width:200px;height:auto;max-width:100%}
 .repShare>div:last-child{flex:1;min-width:220px}
 .repLink{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;word-break:break-all;margin:0;color:var(--mute)}
+.warnTxt{color:var(--warn);font-weight:600}
 .matBox{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}
 .matBox summary{cursor:pointer;font-weight:600}
 .matList{list-style:none;margin:8px 0 0;padding:0}.matList li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.matList li b{min-width:2.6em;text-align:right}.matList small{display:block;color:var(--mute);font-size:12.5px}
@@ -517,6 +518,22 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  </div>
  <div class="foot"><button class="btn" id="shareClose">Schließen</button><button class="btn" id="sharePng">QR als Bild</button><button class="btn" id="shareNative" hidden>Teilen…</button><button class="btn pri" id="shareCopy">Link kopieren</button></div>
 </div></div>
+<div id="bugDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="bugTitle"><div class="box" style="max-width:560px">
+ <div class="head"><h2 id="bugTitle">Fehler melden</h2></div>
+ <div class="body" id="bugBody">
+  <p class="muted" style="margin:0 0 10px">Kein Konto nötig. Die Meldung erscheint als <b>öffentlicher Eintrag</b> im GitHub-Projekt des Seilplaners – bitte keine Namen, Einsatzadressen oder andere personenbezogenen Daten eintragen.</p>
+  <label class="lbl" for="bugDesc">Was ist passiert? *</label>
+  <textarea id="bugDesc" rows="5" maxlength="5000" style="width:100%" placeholder="z. B. „Beim Ausfall der Umlenkrolle wird die Last als gehalten angezeigt, obwohl …“"></textarea>
+  <label class="lbl" for="bugSteps" style="margin-top:8px">Schritte zum Nachstellen (optional)</label>
+  <textarea id="bugSteps" rows="3" maxlength="3000" style="width:100%" placeholder="1. Vorlage „…“ geladen&#10;2. …"></textarea>
+  <label class="check" style="margin:8px 0 0"><input type="checkbox" id="bugLink" checked> Link zum aktuellen Szenario mitsenden</label>
+  <input type="text" id="bugHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  <p class="muted" id="bugInfo" style="margin:8px 0 0;font-size:13px"></p>
+  <p class="muted" style="margin:6px 0 0;font-size:13px">Übertragung über einen Cloudflare-Dienst an GitHub. Der Seilplaner speichert dabei keine IP-Adresse und schreibt keine Gerätekennung in die Meldung – nur App-Version sowie Gerätetyp, Browser und Fenstergröße.</p>
+  <p id="bugMsg" role="status" style="margin:10px 0 0"></p>
+ </div>
+ <div class="foot"><button class="btn" id="bugClose">Abbrechen</button><button class="btn" id="bugGh" title="Mit eigenem GitHub-Konto melden">GitHub</button><button class="btn" id="bugShare">Text teilen</button><button class="btn pri" id="bugSend">Senden</button></div>
+</div></div>
 <div id="scanDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="scanTitle"><div class="box" style="max-width:560px">
  <div class="head"><h2 id="scanTitle">QR-Code lesen</h2></div>
  <div class="body">
@@ -533,16 +550,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.72.0"></script>
-<script src="dlk.js?v=1.72.0"></script>
-<script src="solver.js?v=1.72.0"></script>
-<script src="sim.js?v=1.72.0"></script>
-<script src="templates.js?v=1.72.0"></script>
-<script src="devices.js?v=1.72.0"></script>
-<script src="qr.js?v=1.72.0"></script>
-<script src="qrdec.js?v=1.72.0"></script>
-<script src="sharedz.js?v=1.72.0"></script>
-<script src="share.js?v=1.72.0"></script>
+<script src="pod.js?v=1.73.0"></script>
+<script src="dlk.js?v=1.73.0"></script>
+<script src="solver.js?v=1.73.0"></script>
+<script src="sim.js?v=1.73.0"></script>
+<script src="templates.js?v=1.73.0"></script>
+<script src="devices.js?v=1.73.0"></script>
+<script src="qr.js?v=1.73.0"></script>
+<script src="qrdec.js?v=1.73.0"></script>
+<script src="sharedz.js?v=1.73.0"></script>
+<script src="share.js?v=1.73.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -3003,7 +3020,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.72.0';
+const APP_VERSION = '1.73.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3012,15 +3029,54 @@ function devInfo() {
   const pwa = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ', installierte App' : '';
   return `${os}, ${br}${pwa}, ${innerWidth}×${innerHeight}`;
 }
+// Fehlermeldung ohne GitHub-Konto: Formular → Cloudflare Worker (worker/worker.js) → GitHub-Issue.
+// Ohne Dienst/Netz: Text über das Teilen-Menü bzw. die Zwischenablage, oder klassisch mit GitHub-Konto.
+const REPORT_API = ''; // URL des Workers, z. B. 'https://seilplaner-meldung.<konto>.workers.dev'
+let bugT0 = 0, bugLinkTxt = '';
 async function reportBug() {
-  let link = '';
-  try { if (sc.nodes.length) link = shareBase() + '#s=' + await packSc(); } catch (e) {}
-  const q = new URLSearchParams({template: 'fehlermeldung.yml', title: '[Fehler] ', version: 'v' + APP_VERSION, geraet: devInfo()});
-  if (link && link.length < 6000) q.set('link', link);
-  else if (link) q.set('zusatz', 'Der Link zum Szenario war zu lang für die automatische Übernahme – bitte in der App über „Teilen“ kopieren und oben einfügen.');
+  bugLinkTxt = '';
+  try { if (sc.nodes.length) bugLinkTxt = shareBase() + '#s=' + await packSc(); } catch (e) {}
+  $('#bugLink').checked = !!bugLinkTxt; $('#bugLink').disabled = !bugLinkTxt;
+  $('#bugLink').parentElement.lastChild.textContent = bugLinkTxt ? ' Link zum aktuellen Szenario mitsenden' : ' Kein Szenario geöffnet – ohne Link';
+  $('#bugInfo').textContent = `Seilplaner v${APP_VERSION} · ${devInfo()}`;
+  $('#bugMsg').textContent = ''; $('#bugMsg').className = ''; $('#bugHp').value = '';
+  $('#bugSend').disabled = false; $('#bugSend').hidden = !REPORT_API; $('#bugShare').hidden = false;
+  if (!REPORT_API) { $('#bugMsg').className = 'muted'; $('#bugMsg').textContent = 'Direktes Senden ist noch nicht eingerichtet – bitte „Text teilen“ oder „GitHub“ nutzen.'; }
+  bugT0 = Date.now(); $('#bugDlg').classList.add('on'); setTimeout(() => $('#bugDesc').focus(), 50);
+}
+function bugData() { return {beschreibung: $('#bugDesc').value.trim(), schritte: $('#bugSteps').value.trim(), link: $('#bugLink').checked ? bugLinkTxt : '', version: 'v' + APP_VERSION, geraet: devInfo()}; }
+function bugMsg(t, cls) { $('#bugMsg').className = cls || ''; $('#bugMsg').innerHTML = t; }
+$('#bugClose').onclick = () => $('#bugDlg').classList.remove('on');
+$('#bugSend').onclick = async () => {
+  const d = bugData(); if (d.beschreibung.length < 10) { bugMsg('Bitte den Fehler etwas genauer beschreiben (mind. 10 Zeichen).', 'warnTxt'); $('#bugDesc').focus(); return; }
+  if (!navigator.onLine) { bugMsg('Keine Netzverbindung. Mit „Text teilen“ lässt sich die Meldung trotzdem verschicken oder später senden.', 'warnTxt'); return; }
+  $('#bugSend').disabled = true; bugMsg('Wird gesendet …', 'muted');
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(REPORT_API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign(d, {website: $('#bugHp').value, t: Date.now() - bugT0})), signal: ctl.signal});
+    clearTimeout(to); const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'Fehler ' + r.status);
+    bugMsg(`<b style="color:var(--ok)">Danke! Die Meldung ist eingegangen${j.number ? ` (Nr. ${j.number})` : ''}.</b>${j.url ? ` <a href="${esc(j.url)}" target="_blank" rel="noopener">Meldung ansehen</a>` : ''}`);
+    $('#bugDesc').value = ''; $('#bugSteps').value = ''; $('#bugSend').hidden = true; $('#bugShare').hidden = true; $('#bugClose').textContent = 'Schließen';
+  } catch (e) {
+    $('#bugSend').disabled = false;
+    bugMsg(`Senden hat nicht geklappt: ${esc(e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message)}. Alternativ „Text teilen“ oder „GitHub“ nutzen.`, 'warnTxt');
+  }
+};
+$('#bugShare').onclick = async () => {
+  const d = bugData(); if (!d.beschreibung) { bugMsg('Bitte zuerst den Fehler beschreiben.', 'warnTxt'); $('#bugDesc').focus(); return; }
+  const txt = `Fehlermeldung Seilplaner ${d.version}\n\n${d.beschreibung}${d.schritte ? '\n\nSchritte:\n' + d.schritte : ''}\n\nGerät: ${d.geraet}${d.link ? '\nSzenario: ' + d.link : ''}`;
+  if (navigator.share) { try { await navigator.share({title: 'Fehlermeldung Seilplaner', text: txt}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(txt); bugMsg('Text kopiert – z. B. per Mail oder Instagram-Nachricht an den Seilplaner schicken.', 'muted'); } catch (e) { bugMsg('Kopieren nicht möglich.', 'warnTxt'); }
+};
+$('#bugGh').onclick = () => {
+  const d = bugData(), q = new URLSearchParams({template: 'fehlermeldung.yml', title: '[Fehler] ' + d.beschreibung.split('\n')[0].slice(0, 80), version: d.version, geraet: d.geraet});
+  if (d.beschreibung) q.set('beschreibung', d.beschreibung); if (d.schritte) q.set('schritte', d.schritte);
+  if (d.link && d.link.length < 6000) q.set('link', d.link);
+  else if (d.link) q.set('zusatz', 'Der Link zum Szenario war zu lang für die automatische Übernahme – bitte in der App über „Teilen“ kopieren und oben einfügen.');
   const url = ISSUE_URL + '?' + q.toString();
   const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = url;
-}
+};
 $('#bugBtn').onclick = () => reportBug();
 document.addEventListener('click', e => { const a = e.target.closest('[data-bug]'); if (a) { e.preventDefault(); reportBug(); } });
 const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
@@ -3176,7 +3232,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.72.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.73.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
