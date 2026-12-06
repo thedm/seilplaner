@@ -1,7 +1,14 @@
 {
-  "version": "1.73.1",
+  "version": "1.73.2",
   "date": "2026-12-06",
   "changelog": [
+    {
+      "version": "1.73.2",
+      "date": "2026-12-06",
+      "items": [
+        "Fehler melden: genauere Fehlermeldungen beim Senden."
+      ]
+    },
     {
       "version": "1.73.1",
       "date": "2026-12-06",

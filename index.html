@@ -550,16 +550,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.73.1"></script>
-<script src="dlk.js?v=1.73.1"></script>
-<script src="solver.js?v=1.73.1"></script>
-<script src="sim.js?v=1.73.1"></script>
-<script src="templates.js?v=1.73.1"></script>
-<script src="devices.js?v=1.73.1"></script>
-<script src="qr.js?v=1.73.1"></script>
-<script src="qrdec.js?v=1.73.1"></script>
-<script src="sharedz.js?v=1.73.1"></script>
-<script src="share.js?v=1.73.1"></script>
+<script src="pod.js?v=1.73.2"></script>
+<script src="dlk.js?v=1.73.2"></script>
+<script src="solver.js?v=1.73.2"></script>
+<script src="sim.js?v=1.73.2"></script>
+<script src="templates.js?v=1.73.2"></script>
+<script src="devices.js?v=1.73.2"></script>
+<script src="qr.js?v=1.73.2"></script>
+<script src="qrdec.js?v=1.73.2"></script>
+<script src="sharedz.js?v=1.73.2"></script>
+<script src="share.js?v=1.73.2"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -3020,7 +3020,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.73.1';
+const APP_VERSION = '1.73.2';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3232,7 +3232,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.73.1)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.73.2)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }

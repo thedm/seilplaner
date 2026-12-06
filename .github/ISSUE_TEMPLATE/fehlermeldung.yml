@@ -62,8 +62,8 @@ body:
     id: version
     attributes:
       label: Version der App
-      description: Steht oben links neben dem Namen (z. B. v1.73.1).
-      placeholder: v1.73.1
+      description: Steht oben links neben dem Namen (z. B. v1.73.2).
+      placeholder: v1.73.2
     validations:
       required: false
   - type: input
