@@ -1,7 +1,14 @@
 {
-  "version": "1.77.0",
+  "version": "1.78.0",
   "date": "2026-12-07",
   "changelog": [
+    {
+      "version": "1.78.0",
+      "date": "2026-12-07",
+      "items": [
+        "Werkzeugleiste scrollbar: Passt sie nicht auf den Bildschirm, lässt sie sich wischen bzw. mit dem Mausrad blättern. Ein Verlauf und Pfeil-Schaltflächen zeigen weitere Werkzeuge an."
+      ]
+    },
     {
       "version": "1.77.0",
       "date": "2026-12-07",

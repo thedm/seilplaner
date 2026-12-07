@@ -62,7 +62,16 @@ main{min-height:0;position:relative}
 #stage{grid-column:1;grid-row:1}#panel{grid-column:2;grid-row:1}
 #stage{position:relative;overflow:hidden;touch-action:none;background:var(--bg)}
 #svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
-.tools{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.tools{position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:6px;z-index:2;padding:4px;max-height:calc(100% - 12px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tools::-webkit-scrollbar{display:none}
+.tools>.tb{flex:none}
+/* Werkzeugleiste scrollbar: Verlauf zeigt weitere Werkzeuge an, Pfeiltasten blättern */
+.tools.moreEnd{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent)}
+.tools.moreStart{-webkit-mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent)}
+.tools.moreStart.moreEnd{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
+.toolScroll{position:absolute;z-index:3;width:46px;height:22px;left:10px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:none;place-items:center;box-shadow:0 1px 4px #0003;padding:0;cursor:pointer}
+.toolScroll.on{display:grid}
+.toolScroll svg{width:16px;height:16px}
 .tb{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;box-shadow:0 1px 3px #0002}
 .tb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tb:disabled{opacity:.35}
@@ -243,7 +252,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
  .stagePop{left:10px;right:10px;top:112px}
  #panel{border-left:0;border-top:1px solid var(--line);max-height:56px;transition:max-height .25s;overflow:hidden}
  #panel.hasSel:not(.open) .sheetHead{box-shadow:inset 4px 0 0 var(--acc)}
- .tools{flex-direction:row;right:10px;justify-content:safe center;gap:4px;padding-bottom:2px;overflow-x:auto;scrollbar-width:none}
+ .tools{flex-direction:row;left:10px;top:10px;right:10px;padding:0 0 2px;max-height:none;justify-content:safe center;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .tools.moreEnd{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent)}
+ .tools.moreStart{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 30px),transparent)}
+ .tools.moreStart.moreEnd{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+ .toolScroll{width:22px;height:max(26px,min(46px,calc((100% - 36px) / 10)));top:10px}
  .tools .tb{flex:none;width:max(26px,min(46px,calc((100% - 36px) / 10)));height:auto;aspect-ratio:1}
  .tools .tb svg{width:max(17px,min(22px,62%));height:auto}
  .palette{left:10px}
@@ -335,6 +348,8 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
    <button class="tb" id="tFail" title="Ausfall simulieren: Element antippen" aria-label="Ausfall simulieren" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
    <button class="tb" id="tForce" title="Kräfte anzeigen" aria-label="Kräfte anzeigen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v15M6 12l6 7 6-7"/></svg></button>
   </div>
+  <button class="toolScroll" id="toolUp" type="button" aria-label="Werkzeuge zurückblättern" title="Weitere Werkzeuge"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="toolScroll" id="toolDown" type="button" aria-label="Werkzeuge weiterblättern" title="Weitere Werkzeuge"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="scale" id="scale"></div>
   <details class="legend" id="legend"><summary>Legende Seile</summary><ul id="legendList"></ul></details>
   <div class="phaseBar"><button type="button" id="tFric" class="fricBtn" aria-pressed="true" title="Reibung an Umlenkungen berücksichtigen (Wirkungsgrade) – antippen zum Ein- und Ausschalten">Reibung an</button>
@@ -585,16 +600,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.77.0"></script>
-<script src="dlk.js?v=1.77.0"></script>
-<script src="solver.js?v=1.77.0"></script>
-<script src="sim.js?v=1.77.0"></script>
-<script src="templates.js?v=1.77.0"></script>
-<script src="devices.js?v=1.77.0"></script>
-<script src="qr.js?v=1.77.0"></script>
-<script src="qrdec.js?v=1.77.0"></script>
-<script src="sharedz.js?v=1.77.0"></script>
-<script src="share.js?v=1.77.0"></script>
+<script src="pod.js?v=1.78.0"></script>
+<script src="dlk.js?v=1.78.0"></script>
+<script src="solver.js?v=1.78.0"></script>
+<script src="sim.js?v=1.78.0"></script>
+<script src="templates.js?v=1.78.0"></script>
+<script src="devices.js?v=1.78.0"></script>
+<script src="qr.js?v=1.78.0"></script>
+<script src="qrdec.js?v=1.78.0"></script>
+<script src="sharedz.js?v=1.78.0"></script>
+<script src="share.js?v=1.78.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -3093,7 +3108,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.77.0';
+const APP_VERSION = '1.78.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3184,6 +3199,29 @@ setTimeout(() => { if (navigator.onLine !== false) checkUpdate(true); }, 1500);
 const LEGAL_V = 'v8';
 function showLegal() { $('#legal').classList.add('on'); try { $('#legalSkip').checked = localStorage.getItem('srht.legal') === LEGAL_V; } catch (e) {} setTimeout(() => $('#legalOk').focus(), 50); }
 $('#legalOk').onclick = () => { try { localStorage.setItem('srht.legal', $('#legalSkip').checked ? LEGAL_V : ''); } catch (e) {} $('#legal').classList.remove('on'); };
+// Werkzeugleiste: scrollbar, wenn der Bildschirm zu klein ist (senkrecht am Rand, auf schmalen Geräten waagerecht)
+(() => {
+  const T = document.querySelector('.tools'), up = $('#toolUp'), dn = $('#toolDown'); if (!T || !up || !dn) return;
+  const horiz = () => getComputedStyle(T).flexDirection === 'row';
+  const upd = () => {
+    const h = horiz(), pos = h ? T.scrollLeft : T.scrollTop, max = h ? T.scrollWidth - T.clientWidth : T.scrollHeight - T.clientHeight;
+    const s0 = pos > 2, s1 = pos < max - 2;
+    T.classList.toggle('moreStart', s0); T.classList.toggle('moreEnd', s1);
+    up.classList.toggle('on', s0); dn.classList.toggle('on', s1);
+    const r = T.getBoundingClientRect(), pr = T.offsetParent ? T.offsetParent.getBoundingClientRect() : {left: 0, top: 0}, z = UIZ();
+    const L = (r.left - pr.left) / z, Tp = (r.top - pr.top) / z, W = r.width / z, H = r.height / z;
+    if (h) { up.style.cssText = `left:${L}px;top:${Tp}px;bottom:auto;transform:none`; dn.style.cssText = `left:${L + W - dn.offsetWidth}px;top:${Tp}px;bottom:auto;transform:none`;
+      up.querySelector('svg').style.transform = 'rotate(-90deg)'; dn.querySelector('svg').style.transform = 'rotate(-90deg)'; }
+    else { up.style.cssText = `left:${L + 4}px;top:${Tp + 2}px`; dn.style.cssText = `left:${L + 4}px;top:${Tp + H - 24}px`; up.querySelector('svg').style.transform = dn.querySelector('svg').style.transform = ''; }
+  };
+  const step = d => { const h = horiz(), by = (h ? T.clientWidth : T.clientHeight) * 0.7 * d; T.scrollBy(h ? {left: by, behavior: 'smooth'} : {top: by, behavior: 'smooth'}); };
+  up.onclick = () => step(-1); dn.onclick = () => step(1);
+  T.addEventListener('scroll', upd, {passive: true});
+  T.addEventListener('wheel', e => { if (!horiz() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; T.scrollLeft += e.deltaY; e.preventDefault(); }, {passive: false}); // Mausrad blättert auch waagerecht
+  // ausgewähltes Werkzeug sichtbar halten
+  T.addEventListener('click', e => { const b = e.target.closest('.tb'); if (b) b.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'}); });
+  new ResizeObserver(upd).observe(T); window.addEventListener('resize', upd); setTimeout(upd, 300);
+})();
 document.addEventListener('click', e => { if (e.target.closest('[data-legal]')) { e.preventDefault(); showLegal(); } });
 // Datenschutz: Abschnitt in „Wichtige Hinweise“; Hinweisbanner (keine Einwilligung nötig – nur technisch notwendige lokale Speicherung, keine Cookies)
 const PRIV_V = '1';
@@ -3311,7 +3349,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.77.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.78.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
