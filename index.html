@@ -585,16 +585,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.74.0"></script>
-<script src="dlk.js?v=1.74.0"></script>
-<script src="solver.js?v=1.74.0"></script>
-<script src="sim.js?v=1.74.0"></script>
-<script src="templates.js?v=1.74.0"></script>
-<script src="devices.js?v=1.74.0"></script>
-<script src="qr.js?v=1.74.0"></script>
-<script src="qrdec.js?v=1.74.0"></script>
-<script src="sharedz.js?v=1.74.0"></script>
-<script src="share.js?v=1.74.0"></script>
+<script src="pod.js?v=1.75.0"></script>
+<script src="dlk.js?v=1.75.0"></script>
+<script src="solver.js?v=1.75.0"></script>
+<script src="sim.js?v=1.75.0"></script>
+<script src="templates.js?v=1.75.0"></script>
+<script src="devices.js?v=1.75.0"></script>
+<script src="qr.js?v=1.75.0"></script>
+<script src="qrdec.js?v=1.75.0"></script>
+<script src="sharedz.js?v=1.75.0"></script>
+<script src="share.js?v=1.75.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -2528,7 +2528,7 @@ function pulleyProps(n) {
      <div class="ro"><span>Seil-Ø</span><b>${M.rope[0] ? nf(M.rope[0], 0) + '–' : 'bis '}${nf(M.rope[1], 0)} mm</b></div>
      ${M.sheave ? `<div class="ro"><span>Rolle</span><b>${esc(M.sheave)}</b></div>` : ''}${M.pcd ? `<div class="ro"><span>Rücklaufsperre</span><b>integriert</b></div>` : ''}
      ${M.eff ? `<div class="ro"><span>Wirkungsgrad (${M.effAssumed ? 'Annahme' : 'Hersteller'})</span><b>${M.eff} %</b></div>` : ''}${M.swivel ? `<div class="ro"><span>Wirbel</span><b>integriert</b></div>` : ''}
-     <div class="ro"><span>Ausführung</span><b>${M.double ? 'Doppelrolle' + (M.family === 'Omni-Block' ? ' mit Becket' : '') : 'Einzelrolle'}</b></div>
+     <div class="ro"><span>Ausführung</span><b>${M.tandem ? 'Tandem-Laufrolle (2 Rollen in Reihe)' : M.double ? 'Doppelrolle' + (M.family === 'Omni-Block' ? ' mit Becket' : '') : 'Einzelrolle'}</b></div>
      ${M.bearing ? `<div class="ro"><span>Lager</span><b>${esc(M.bearing)}</b></div>` : ''}
      ${M.weight ? `<div class="ro"><span>Gewicht</span><b>${M.weight} g</b></div>` : ''}
      <p class="muted" style="margin:6px 0 2px">${esc(M.norms)}</p><p class="muted" style="margin:0 0 4px">${esc(M.notes)}</p>
@@ -3055,7 +3055,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.74.0';
+const APP_VERSION = '1.75.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3273,7 +3273,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.74.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.75.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
@@ -3438,7 +3438,7 @@ function dbRows(c, d) {
   if (c === 'desc') { add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wll ? d.wll + ' kg' + (d.wll1 ? ' (1 Person ' + d.wll1 + ' kg)' : '') : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Funktionen', [d.autoLock && 'Auto-Lock', d.antiPanic && 'Anti-Panik', d.pulley && 'Rolle/Aufziehen'].filter(Boolean).join(' · ') || 'nicht selbstsichernd'); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'tackle') { add('Übersetzung', d.ma + ':1' + (d.maReal ? ' (real ≈ ' + nf(d.maReal, 1) + ':1)' : '')); add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wllkN ? d.wllkN + ' kN' : d.wll ? d.wll + ' kg' : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Länge', d.length); add('Rücklaufsperre', d.pcd); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'motor') { add('Arbeitslast', d.wll && d.wll + ' kg'); add('Personen', d.persons); add('Seil-Ø', ropeTxt(d.rope)); add('Antrieb', d.drive); add('Geschwindigkeit', [d.up && 'auf ' + d.up + ' m/min', d.down && 'ab ' + d.down + ' m/min'].filter(Boolean).join(' · ')); add('Reichweite', d.range); add('Gewicht', d.weight && kgTxt(d.weight)); }
-  if (c === 'pulley') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll ? (d.wllKg ? d.wllKg + ' kg ≈ ' + nf(d.wll, 1) : d.wll) + ' kN' : null); add('Seil-Ø', ropeTxt(d.rope)); add('Rolle', d.sheave); add('Ausführung', (d.double ? 'Doppelrolle' : 'Einzelrolle') + (d.swivel ? ', Wirbel' : '') + (d.pcd ? ', Rücklaufsperre' : '') + (d.knot ? ', knotenpassierend' : '')); add('Wirkungsgrad', d.eff && d.eff + ' %' + (d.effAssumed ? ' (Annahme)' : '')); add('Gewicht', d.weight && kgTxt(d.weight)); }
+  if (c === 'pulley') { add('Bruchlast', d.mbs + ' kN'); add('Arbeitslast', d.wll ? (d.wllKg ? d.wllKg + ' kg ≈ ' + nf(d.wll, 1) : d.wll) + ' kN' : null); add('Seil-Ø', ropeTxt(d.rope)); add('Rolle', d.sheave); add('Ausführung', (d.tandem ? 'Tandem-Laufrolle mit Riggingplatte' : d.double ? 'Doppelrolle' : 'Einzelrolle') + (d.swivel ? ', Wirbel' : '') + (d.pcd ? ', Rücklaufsperre' : '') + (d.knot ? ', knotenpassierend' : '')); add('Wirkungsgrad', d.eff && d.eff + ' %' + (d.effAssumed ? ' (Annahme)' : '')); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'clamp') { add('Art', d.kind); add('Seil-Ø', ropeTxt(d.rope)); add('Arbeitslast', d.wll && d.wll + ' kg'); add(d.prusik ? 'Bruchlast Schlinge' : 'Bruchlast', d.mbs && d.mbs + ' kN'); if (d.prusik) add('Rutschbeginn', '3 Wickl. ≈ ' + nf(d.slip[3], 1) + ' kN · 4 Wickl. ≈ ' + nf(d.slip[4], 1) + ' kN'); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'arr') { add('Seil-Ø', ropeTxt(d.rope)); add('Sperrfunktion', d.lock ? 'ja (Lock)' : null); add('Falldämpfer', (d.absorbers || []).map(id => (ABS.find(a => a.id === id) || {name: id}).name).join(', ')); add('Gewicht', d.weight && kgTxt(d.weight)); }
   if (c === 'abs') { add('Für', (d.for || []).map(id => (ARR.find(a => a.id === id) || {name: id}).name).join(', ')); add('Länge', d.len && d.len + ' cm'); add('Arbeitslast', d.wll && d.wll + ' kg'); add('Rettungslast', d.rescue ? 'ja' : null); add('Bruchlast', d.mbs && d.mbs + ' kN'); add('Gewicht', d.weight && kgTxt(d.weight)); }
