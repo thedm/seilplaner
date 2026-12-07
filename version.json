@@ -1,7 +1,15 @@
 {
-  "version": "1.75.0",
+  "version": "1.76.0",
   "date": "2026-12-07",
   "changelog": [
+    {
+      "version": "1.76.0",
+      "date": "2026-12-07",
+      "items": [
+        "Seile dürfen jetzt parallel zwischen denselben zwei Elementen laufen (z. B. hin und zurück über eine Umlenkrolle, Skateblock mit Petzl REEVE) – die Stränge werden nebeneinander gezeichnet.",
+        "Seilende an Rolle oder Umlenkkarabiner anknoten: Endet ein Seil an einer Rolle, über die dasselbe Seil schon läuft, wird es automatisch dort angeknotet (Doppelter Achterknoten, änderbar). Angeknotete Enden laufen nicht über die Rolle, sondern wirken als Befestigung am Gerät (Öse, Riggingplatte)."
+      ]
+    },
     {
       "version": "1.75.0",
       "date": "2026-12-07",

@@ -156,7 +156,9 @@
     const guySegs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b && isGuy(s));
     const segs = (sc.segments || []).filter(s => !s.failed && byId.has(s.a) && byId.has(s.b) && s.a !== s.b && !isGuy(s)).map(s => anyFail && s.slack ? Object.assign({}, s, { slack: false }) : s);
     const warnings = [];
-    const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling');
+    // Seilende mit Endknoten an einer Rolle/Umlenkung: am Gerät angeknotet (Öse, Riggingplatte) – kein Strang der Umlenkung
+    const tiedAt = (s, id) => s.kind !== 'sling' && ((s.a === id && !!s.knotA) || (s.b === id && !!s.knotB)) && (n => !!n && (n.type === 'pulley' || n.type === 'karabiner'))(byId.get(id) || (orig.nodes || []).find(q => q.id === id));
+    const ropesAt = id => segs.filter(s => (s.a === id || s.b === id) && s.kind !== 'sling' && !tiedAt(s, id));
     // Strangpaare an einer Umlenkung: bei zwei Strängen diese, bei mehr (Doppelrolle, Haupt- und Sicherungsseil) je Seil (Farbe) ein Paar
     const ropeCol = x => x.color || 'a';
     const strandPairs = list => { if (list.length <= 2) return [list]; const g = new Map(); for (const x of list) { const k = ropeCol(x); g.set(k, (g.get(k) || []).concat(x)); } const groups = [...g.values()]; return groups.every(q => q.length <= 2) ? groups : null; };
@@ -192,7 +194,7 @@
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
     // Ausnahme: Rolle mit Rücklaufsperre klemmt das Seil (im Modus Halten oder nach einem Ausfall).
-    const origRopes = (id, col) => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id) && (!col || ropeCol(x) === col)).length;
+    const origRopes = (id, col) => (sc.segments || []).filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id) && !tiedAt(x, id) && (!col || ropeCol(x) === col)).length;
     for (const n of nodes) {
       if (!isRedirN(n) || (n.type === 'pulley' && n.pcd && (phase === 'hold' || anyFail))) continue;
       const all = ropesAt(n.id), multi = origRopes(n.id) > 2;

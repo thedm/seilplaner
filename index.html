@@ -585,16 +585,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.75.0"></script>
-<script src="dlk.js?v=1.75.0"></script>
-<script src="solver.js?v=1.75.0"></script>
-<script src="sim.js?v=1.75.0"></script>
-<script src="templates.js?v=1.75.0"></script>
-<script src="devices.js?v=1.75.0"></script>
-<script src="qr.js?v=1.75.0"></script>
-<script src="qrdec.js?v=1.75.0"></script>
-<script src="sharedz.js?v=1.75.0"></script>
-<script src="share.js?v=1.75.0"></script>
+<script src="pod.js?v=1.76.0"></script>
+<script src="dlk.js?v=1.76.0"></script>
+<script src="solver.js?v=1.76.0"></script>
+<script src="sim.js?v=1.76.0"></script>
+<script src="templates.js?v=1.76.0"></script>
+<script src="devices.js?v=1.76.0"></script>
+<script src="qr.js?v=1.76.0"></script>
+<script src="qrdec.js?v=1.76.0"></script>
+<script src="sharedz.js?v=1.76.0"></script>
+<script src="share.js?v=1.76.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -611,7 +611,9 @@ const END_KNOTS = {
   palstek: {name: 'Palstek', eff: 67, note: 'Prüfwerte 58–75 % (CMC-Versuche, Mittel 67 %); unter wechselnder Last nicht lagestabil – Ende sichern.', src: 'https://verticalsection.caves.org/nh/59/Rescue%20Knot%20Efficiency%20Revisited.pdf'},
   mastwurf: {name: 'Mastwurf', eff: 60, note: 'Annahme 60 % (Literaturangaben etwa 55–65 % am Karabiner); verstellbar, kann unter Last etwas Seil durchlassen.', src: ''}
 };
-const endKnotOk = (s, n) => s.kind !== 'sling' && !s.guy && !s.abs && !!n && !['pulley', 'device', 'grab', 'brake', 'haul', 'knot', 'arrester', 'hazard', 'obstacle', 'note'].includes(n.type) && !(n.type === 'karabiner' && sc.segments.filter(x => x.kind !== 'sling' && (x.a === n.id || x.b === n.id) && (x.color || 'a') === (s.color || 'a')).length > 1);
+const endKnotOk = (s, n) => s.kind !== 'sling' && !s.guy && !s.abs && !!n && !['device', 'grab', 'brake', 'haul', 'knot', 'arrester', 'hazard', 'obstacle', 'note'].includes(n.type);
+// Seilende an einer Rolle/Umlenkung angeknotet: läuft nicht über die Rolle, sondern ist am Gerät (Öse, Riggingplatte) befestigt
+const tiedAt = (s, id) => s.kind !== 'sling' && !s.guy && ((s.a === id && !!s.knotA) || (s.b === id && !!s.knotB)) && (n => !!n && (n.type === 'pulley' || n.type === 'karabiner'))(sc.nodes.find(q => q.id === id));
 const endKnotEff = s => { let e = 1; for (const [k, id] of [['knotA', s.a], ['knotB', s.b]]) { const K = END_KNOTS[s[k]]; if (K && endKnotOk(s, sc.nodes.find(n => n.id === id))) e = Math.min(e, (+s[k + 'Eff'] || K.eff) / 100); } return e; };
 const segMbs = s => (s.mbs ? s.mbs * endKnotEff(s) : s.mbs);
 const LANY = window.SRHT_LANYARDS || [];
@@ -1122,7 +1124,7 @@ function geoWarnings() {
     if (n.knot === 'butterfly' && k.ropes.length === 2 && !sc.segments.some(x => (x.a === n.id || x.b === n.id) && !k.ropes.includes(x))) out.push({lvl: 'info', node: n.id, msg: `${nm}: In der Schlaufe hängt nichts – Karabiner/Schlinge mit „Verbinden“ an den Knoten ziehen.`});
     for (const x of k.ropes) { const o = sc.nodes.find(q => q.id === (x.a === n.id ? x.b : x.a)); if (n.knot === 'dfish' && o && ['pulley', 'device', 'grab', 'arrester'].includes(o.type) && Math.hypot(o.x - n.x, o.y - n.y) < 0.5) out.push({lvl: 'warn', node: n.id, msg: `${nm}: Knoten liegt direkt an ${label(o)} – Seilverbindungen können nicht durch Rollen oder Geräte laufen.`}); }
   }
-  for (const n of sc.nodes) { if (n.type !== 'pulley' && n.type !== 'karabiner') continue; const rs = sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling' && !x.guy); const cols = new Set(rs.map(x => x.color || 'a')); const M = devModel(n);
+  for (const n of sc.nodes) { if (n.type !== 'pulley' && n.type !== 'karabiner') continue; const rs = sc.segments.filter(x => (x.a === n.id || x.b === n.id) && x.kind !== 'sling' && !x.guy && !tiedAt(x, n.id)); const cols = new Set(rs.map(x => x.color || 'a')); const M = devModel(n);
     if (rs.length > 2 && cols.size > 1 && !(M && M.double)) out.push({lvl: 'warn', node: n.id, msg: `${label(n)}: ${cols.size} Seile laufen über dieselbe Einzel-${n.type === 'pulley' ? 'rolle' : 'umlenkung'} – dafür eine Doppelrolle oder getrennte Umlenkungen verwenden. Fällt diese Umlenkung aus, sind alle Seile betroffen.`}); }
   for (const n of sc.nodes) { const M = n.type === 'pulley' && devModel(n); if (!M) continue; const nl = res.nodeLoad.get(n.id) || 0, nm = n.name || M.name;
     if (M.wll && nl > M.wll * 1000) out.push({lvl: 'warn', node: n.id, msg: `${nm}: ${nf(nl / 1000)} kN über der Arbeitslast von ${M.wll} kN (${M.name}).`});
@@ -2087,7 +2089,8 @@ function makeNode(type, x, y) {
 function connect(a, b) {
   if (a === b) return;
   const kind = conKind;
-  if (sc.segments.some(s => ((s.a === a && s.b === b) || (s.a === b && s.b === a)) && s.kind === kind)) { toast('Verbindung besteht bereits'); return; }
+  const dupl = sc.segments.filter(s => ((s.a === a && s.b === b) || (s.a === b && s.b === a)) && s.kind === kind);
+  if (dupl.length && (kind === 'sling' || dupl.length >= 3)) { toast('Verbindung besteht bereits'); return; } // Seile dürfen parallel laufen (z. B. hin und zurück über eine Rolle)
   snap();
   const s = {id: uid('s'), a, b, kind, name: kind === 'sling' ? 'Schlinge' : COLNAME[conCol], color: conCol};
   if (kind !== 'sling') { s.dia = 11; sc.segments.push(s); const nb = ropeRun(s).find(x => x !== s && x.dia); sc.segments.pop(); if (nb) s.dia = nb.dia; }
@@ -2100,7 +2103,14 @@ function connect(a, b) {
     Object.assign(s, {kind: 'sling', abs: F.id, name: F.name, mbs: F.mbs || 22}); delete s.slack; delete s.color; delete s.dia;
     sc.segments.push(s); fitAbs(s); sel = {s: s.id}; setTool('select'); changed(); toast(`${F.name} eingesetzt (${F.len} cm)`); return;
   }
-  sc.segments.push(s); sel = {s: s.id}; changed();
+  // Seil endet an einer Rolle/Umlenkung, über die dasselbe Seil schon läuft → dort angeknotet (z. B. Seilende an der Riggingplatte der Laufrolle)
+  let tiedMsg = '';
+  if (s.kind !== 'sling' && !s.guy) for (const [k, id] of [['knotA', a], ['knotB', b]]) {
+    const N = sc.nodes.find(n => n.id === id); if (!N || (N.type !== 'pulley' && N.type !== 'karabiner')) continue;
+    const same = sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === id || x.b === id) && (x.color || 'a') === (s.color || 'a') && !tiedAt(x, id));
+    if (same.length >= 2) { s[k] = 'dachter'; tiedMsg = `Seilende an ${label(N)} angeknotet (Doppelter Achterknoten) – Knoten in den Seileigenschaften änderbar`; }
+  }
+  sc.segments.push(s); sel = {s: s.id}; changed(); if (tiedMsg) toast(tiedMsg);
 }
 
 /* ---------- Zeiger ---------- */
@@ -2551,11 +2561,14 @@ function effField(n) {
    <p class="muted" style="margin:-4px 0 10px">${on ? 'Reibung wird berücksichtigt: beim Aufziehen erhöht sie die nötige Zugkraft, beim Ablassen entlastet sie die Bremsseite. Wert gilt für 180° Umlenkung, kleinere Winkel werden umgerechnet.' : 'Reibung ist für dieses Szenario ausgeschaltet (Schalter „Reibung“ im Plan).'}</p>`;
 }
 function endKnotUi(s, a, b) {
-  const ends = [['knotA', a], ['knotB', b]].filter(([, n]) => endKnotOk(s, n));
+  const redir = n => n.type === 'pulley' || n.type === 'karabiner';
+  // an Rollen/Umlenkungen nur anbieten, wenn das Seil dort angeknotet ist oder nicht genau zwei Stränge durchlaufen
+  const strands = n => sc.segments.filter(x => x.kind !== 'sling' && !x.guy && (x.a === n.id || x.b === n.id) && (x.color || 'a') === (s.color || 'a')).length;
+  const ends = [['knotA', a], ['knotB', b]].filter(([k, n]) => endKnotOk(s, n) && (!redir(n) || s[k] || strands(n) !== 2));
   if (!ends.length) return '';
-  const opts = k => `<option value="">kein Knoten (vernäht / ohne Abminderung)</option>${Object.entries(END_KNOTS).map(([id, K]) => `<option value="${id}" ${s[k] === id ? 'selected' : ''}>${esc(K.name)} – ${K.eff} %</option>`).join('')}`;
+  const opts = (k, n) => `<option value="">${redir(n) ? 'kein Knoten – Seil läuft über die ' + (n.type === 'pulley' ? 'Rolle' : 'Umlenkung') : 'kein Knoten (vernäht / ohne Abminderung)'}</option>${Object.entries(END_KNOTS).map(([id, K]) => `<option value="${id}" ${s[k] === id ? 'selected' : ''}>${esc(K.name)} – ${K.eff} %</option>`).join('')}`;
   const eff = endKnotEff(s);
-  return ends.map(([k, n]) => `<div class="field"><label for="p_${k}">Endverbindung an ${esc(label(n))}</label><select id="p_${k}" data-ek="${k}">${opts(k)}</select></div>`).join('')
+  return ends.map(([k, n]) => `<div class="field"><label for="p_${k}">${redir(n) ? 'Seilende an' : 'Endverbindung an'} ${esc(label(n))}</label><select id="p_${k}" data-ek="${k}">${opts(k, n)}</select>${redir(n) && s[k] ? '<p class="muted" style="margin:4px 0 0">Angeknotet (z. B. an Öse oder Riggingplatte) – das Seil läuft hier nicht über die Rolle.</p>' : ''}</div>`).join('')
     + (eff < 1 && s.mbs ? `<p class="muted" style="margin:-4px 0 10px">Geprüft wird mit ${nf(s.mbs * eff, 1)} kN (${Math.round(eff * 100)} % von ${nf(+s.mbs, 0)} kN wegen des Knotens). ${[...new Set(ends.map(([k]) => s[k]).filter(Boolean))].map(id => esc(END_KNOTS[id].note)).join(' ')}</p>` : '');
 }
 function absProps(n) {
@@ -2689,8 +2702,8 @@ function ropeRun(seg) {
   while (todo.length) {
     const cur = todo.pop();
     for (const nid of [cur.a, cur.b]) {
-      const nd = sc.nodes.find(x => x.id === nid); if (!nd || !PASS.has(nd.type)) continue;
-      for (const x of sc.segments) if (!run.has(x.id) && x.kind !== 'sling' && !x.guy && !seg.guy && col(x) === col(seg) && (x.a === nid || x.b === nid)) { run.add(x.id); todo.push(x); }
+      const nd = sc.nodes.find(x => x.id === nid); if (!nd || !PASS.has(nd.type) || tiedAt(cur, nid)) continue;
+      for (const x of sc.segments) if (!run.has(x.id) && x.kind !== 'sling' && !x.guy && !seg.guy && col(x) === col(seg) && (x.a === nid || x.b === nid) && !tiedAt(x, nid)) { run.add(x.id); todo.push(x); }
     }
   }
   return sc.segments.filter(x => run.has(x.id));
@@ -3055,7 +3068,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.75.0';
+const APP_VERSION = '1.76.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3273,7 +3286,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.75.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.76.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
