@@ -1,7 +1,14 @@
 {
-  "version": "1.76.0",
+  "version": "1.77.0",
   "date": "2026-12-07",
   "changelog": [
+    {
+      "version": "1.77.0",
+      "date": "2026-12-07",
+      "items": [
+        "Schlingen: Länge nachträglich in den Eigenschaften einstellen – als Zahl oder per Schnellwahl (0,6 bis 6 m). Wählbar, welches Ende fest bleibt; das andere rückt entlang der Schlinge nach (frei hängendes Ende lotrecht darunter)."
+      ]
+    },
     {
       "version": "1.76.0",
       "date": "2026-12-07",

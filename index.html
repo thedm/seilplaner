@@ -585,16 +585,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.76.0"></script>
-<script src="dlk.js?v=1.76.0"></script>
-<script src="solver.js?v=1.76.0"></script>
-<script src="sim.js?v=1.76.0"></script>
-<script src="templates.js?v=1.76.0"></script>
-<script src="devices.js?v=1.76.0"></script>
-<script src="qr.js?v=1.76.0"></script>
-<script src="qrdec.js?v=1.76.0"></script>
-<script src="sharedz.js?v=1.76.0"></script>
-<script src="share.js?v=1.76.0"></script>
+<script src="pod.js?v=1.77.0"></script>
+<script src="dlk.js?v=1.77.0"></script>
+<script src="solver.js?v=1.77.0"></script>
+<script src="sim.js?v=1.77.0"></script>
+<script src="templates.js?v=1.77.0"></script>
+<script src="devices.js?v=1.77.0"></script>
+<script src="qr.js?v=1.77.0"></script>
+<script src="qrdec.js?v=1.77.0"></script>
+<script src="sharedz.js?v=1.77.0"></script>
+<script src="share.js?v=1.77.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -823,15 +823,30 @@ const absOf = x => x && x.abs ? ABS.find(f => f.id === x.abs) : null;
 const absLen = x => { const F = absOf(x); return F ? F.len / 100 : null; };
 const absFixed = n => isFixed(n) || n.type === 'ladderPt' || !MECH(n);
 // Länge herstellen: das bewegliche Ende auf der Verbindungslinie auf die Nennlänge setzen
-function fitAbs(s, keepId) {
-  const len = absLen(s); if (!len) return;
+function fitAbs(s, keepId) { const len = absLen(s); if (len) return fitLen(s, len, keepId); }
+// Verbindung auf eine Länge bringen: das bewegliche Ende rückt entlang der Verbindung (frei hängendes Ende: lotrecht nach unten).
+// Rückgabe false, wenn beide Enden fest sind.
+function fitLen(s, len, keepId) {
+  if (!(len > 0)) return false;
   const a = sc.nodes.find(n => n.id === s.a), b = sc.nodes.find(n => n.id === s.b); if (!a || !b) return;
   let top = keepId ? (a.id === keepId ? a : b) : absFixed(a) ? a : absFixed(b) ? b : a; const bot = top === a ? b : a;
-  if (absFixed(bot) && !absFixed(top)) return fitAbs(s, bot.id);
-  if (absFixed(bot)) return;
+  if (absFixed(bot) && !absFixed(top)) return fitLen(s, len, bot.id);
+  if (absFixed(bot)) return false;
   const loose = !sc.segments.some(x => x !== s && (x.a === bot.id || x.b === bot.id)); // frei hängendes Ende: lotrecht unter dem anderen
   const dx = bot.x - top.x, dy = bot.y - top.y, d = Math.hypot(dx, dy), ux = d > 0.02 && !loose ? dx / d : 0, uy = d > 0.02 && !loose ? dy / d : -1;
   bot.x = Math.round((top.x + ux * len) * 100) / 100; bot.y = Math.round((top.y + uy * len) * 100) / 100;
+  return true;
+}
+const SLING_LENS = [0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6];
+function slingLenUi(s, a, b, L) {
+  if (s.kind !== 'sling' || s.abs || s.lanyard || s.guy) return '';
+  const fa = absFixed(a), fb = absFixed(b);
+  if (fa && fb) return `<p class="muted" style="margin:-4px 0 10px">Länge ${nf(L, 2)} m – beide Enden sind fest, zum Ändern ein Ende verschieben.</p>`;
+  const keep = s.lenKeep === s.b && !fb ? s.b : fa || !fb ? s.a : s.b;
+  const near = SLING_LENS.find(v => Math.abs(v - L) < 0.005);
+  return `<div class="row2"><div class="field"><label for="pSLen">Länge der Schlinge (m)</label><input id="pSLen" type="number" min="0.1" step="0.05" value="${Math.round(L * 100) / 100}" list="slingLens"><datalist id="slingLens">${SLING_LENS.map(v => `<option value="${v}">${nf(v, v % 1 ? 1 : 0)} m</option>`).join('')}</datalist></div>
+   <div class="field"><label for="pSKeep">Fest bleibt</label><select id="pSKeep">${[[a], [b]].map(([n]) => `<option value="${n.id}" ${keep === n.id ? 'selected' : ''} ${(n === a ? fb : fa) ? 'disabled' : ''}>${esc(label(n))}</option>`).join('')}</select></div></div>
+   <div class="chipRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px">${SLING_LENS.map(v => `<button type="button" class="btn sm${near === v ? ' pri' : ''}" data-slen="${v}" style="min-height:32px;padding:2px 10px">${nf(v, v % 1 ? 1 : 0)} m</button>`).join('')}</div>`;
 }
 // Seilabschnitt mit Überlänge (Animation): als durchhängende Kurve zeichnen (Parabel-Näherung, Durchhang nach unten)
 // Notiz: Text vollständig, Zeilenumbrüche aus dem Text bleiben erhalten, lange Zeilen werden umbrochen – das Feld wächst mit
@@ -2450,6 +2465,7 @@ function renderProps() {
      <div class="field"><label for="pCol">Farbe</label><select id="pCol">${Object.entries(COLTXT).map(([k, v]) => `<option value="${k}" ${(s.color || 'a') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
      ${s.kind !== 'sling' ? `<div class="row2"><div class="field"><label for="pPat">Muster</label><select id="pPat">${Object.entries(PATS).map(([k, v]) => `<option value="${k}" ${(s.pat || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field"><label>&nbsp;</label><button class="btn" id="bRopeStyle" type="button" style="display:flex;align-items:center;gap:8px;justify-content:center">${ropeSwatch(s.color, s.pat, false, false, s.color2)} Farbe &amp; Muster…</button></div></div><p class="muted" style="margin:-4px 0 10px">Farbe und Muster gelten für das ganze Seil.</p>` : ''}
      <div class="row2">${fld('pMbs', 'Bruchlast MBS (kN)', s.mbs, 'number', 'min="0"')}${s.kind !== 'sling' ? fld('pDia', 'Seil-Ø (mm)', s.dia ?? 11, 'number', 'min="5" max="16"') : ''}</div>
+     ${slingLenUi(s, a, b, L)}
      ${endKnotUi(s, a, b)}
      ${s.kind !== 'sling' && ropeRun(s).length > 1 ? `<p class="muted" style="margin:-4px 0 10px">Der Seil-Ø gilt für alle ${ropeRun(s).length} zusammenhängenden Abschnitte dieses Seils.</p>` : ''}
      <label class="check"${s.abs ? ' hidden' : ''}><input type="checkbox" id="pSlack" ${s.slack ? 'checked' : ''}> unbelastet (z. B. mitlaufende Sicherung)</label>
@@ -2854,6 +2870,15 @@ function bindProps(o) {
     const run = ropeRun(o); for (const x of run) x.dia = v;
     changed(true); if (run.length > 1) toast(`Seil-Ø für ${run.length} zusammenhängende Abschnitte geändert`);
   });
+  const setSLen = v => {
+    if (!(v >= 0.1)) return; if (!snapped) { snap(); snapped = true; }
+    const keep = $('#pSKeep') ? $('#pSKeep').value : o.a; o.lenKeep = keep;
+    if (fitLen(o, v, keep) === false) { toast('Beide Enden sind fest – Länge nicht änderbar'); return; }
+    changed(true); toast(`Schlinge auf ${nf(v, 2)} m eingestellt`);
+  };
+  on('pSLen', 'change', e => setSLen(parseFloat(String(e.target.value).replace(',', '.'))));
+  on('pSKeep', 'change', e => { o.lenKeep = e.target.value; });
+  document.querySelectorAll('#propSec [data-slen]').forEach(btn => btn.onclick = () => setSLen(+btn.dataset.slen));
   on('pRatio', 'change', e => set('ratio', Math.max(1, parseFloat(e.target.value) || 20), true));
   on('pOut', 'change', e => set('outSeg', e.target.value, true));
   on('pR', 'change', e => set('r', Math.max(0, parseFloat(e.target.value) || 0), true));
@@ -3068,7 +3093,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.76.0';
+const APP_VERSION = '1.77.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3286,7 +3311,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.76.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.77.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }
