@@ -50,7 +50,7 @@
     'Ablassen über Kante mit Sicherung': () => base('Ablassen über Kante', [
       N('a1', 'anchor', -8, 1.25, { name: 'Anschlag Hauptseil' }),
       N('a2', 'anchor', -8, 2.6, { name: 'Anschlag Sicherung' }),
-      N('d1', 'device', -6.5, 1.0, { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20, mode: 'auto' }),
+      N('d1', 'device', -6.5, 1.0, { name: 'Abseilgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, ratio: 20, mode: 'auto' }),
       N('d2', 'device', -6.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
       N('k1', 'karabiner', -7.3, 0.6, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
       N('b1', 'brake', -6.4, 0.05, { name: 'Bremshand' }),
@@ -113,7 +113,7 @@
     'Seilzugang mit Auffanggerät': () => base('Seilzugang', [
       N('a1', 'anchor', 0, 0, { name: 'Anschlag Arbeitsseil' }),
       N('a2', 'anchor', 1.2, 0, { name: 'Anschlag Sicherungsseil' }),
-      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'auto', ratio: 20 }),
       N('b', 'brake', -0.25, -9.4, { name: 'Bremshand' }),
       N('r', 'arrester', 1.2, -7.6, { name: 'Auffanggerät Petzl ASAP Lock', model: 'asaplock', absorber: 'asapsorber40' }),
       N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
@@ -169,7 +169,7 @@
       N('e2', 'karabiner', 0.3, 1.4, { name: 'Kantenschutz Sicherung', fixed: true }),
       N('d2', 'device', -5.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'locked' }),
       N('b2', 'brake', -4.4, 1.9, { name: 'Bremshand Sicherung' }),
-      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S (am Gurt)', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät CMC Clutch (11 mm) (am Gurt)', model: 'clutch', mode: 'auto', ratio: 20 }),
       N('b', 'brake', 0.3, -9.4, { name: 'Bremshand (Retter selbst)' }),
       N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
       N('o1', 'obstacle', -10, 0, { name: 'Gebäude', art: 'Gebäude', w: 10, h: 11 }),
@@ -238,7 +238,7 @@
       N('e2', 'karabiner', 0.3, 1.4, { name: 'Kantenschutz Sicherung', fixed: true }),
       N('d2', 'device', -5.5, 2.4, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'locked' }),
       N('b2', 'brake', -4.4, 1.9, { name: 'Bremshand Sicherung' }),
-      N('d', 'device', 0, -7.4, { name: 'Abseilgerät Petzl I’D S (am Retter)', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('d', 'device', 0, -7.4, { name: 'Abseilgerät CMC Clutch (11 mm) (am Retter)', model: 'clutch', mode: 'auto', ratio: 20 }),
       N('b', 'brake', 0.35, -9.6, { name: 'Bremshand' }),
       N('p', 'person', 0, -8.2, { name: 'Höhenretter', role: 'rescuer', mass: 100 }),
       N('c', 'person', 0, -9.3, { name: 'Person im Seil (übernommen)', role: 'patient', mass: 100 }),
@@ -262,7 +262,7 @@
       N('A3', 'anchor', -1.35231, 10.69399, { name: 'Anschlag Ablassseil' }),
       N('B1', 'anchor', 20, 0, { name: 'Anschlag unten Lastseil 1 (Spannen über lose Rolle)' }),
       N('B2', 'anchor', 20.17843, 0.358, { name: 'Anschlag unten Lastseil 2' }),
-      N('d', 'device', -0.6, 10.2, { name: 'Ablassgerät Petzl I’D S', model: 'ids', mode: 'auto', ratio: 20 }),
+      N('d', 'device', -0.6, 10.2, { name: 'Ablassgerät CMC Clutch (11 mm)', model: 'clutch', mode: 'auto', ratio: 20 }),
       N('k', 'karabiner', -1.1, 10.5, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
       N('b', 'brake', -1.9, 9.6, { name: 'Bremshand' }),
       N('d2', 'device', -2.8, 9.2, { name: 'Zweites Ablassseil: CMC Clutch (am Anschlag)', model: 'clutch', hasPulley: true, mode: 'locked', fixed: true }),
@@ -429,7 +429,7 @@
       S('h2', 'r', 'tf', { kind: 'sling', name: 'Hängegeschirr Fußende', mbs: 22 })
     ], 'Schwerlasttrage (350 kg) waagerecht am Hängegeschirr. Kopf- und Fußende sind eigene Anschlagpunkte; die Kraft verteilt sich nach Lage und Winkel der Geschirrstränge. Neigung der Trage in den Eigenschaften einstellen. Gerät nach Arbeitslast auswählen – viele Abseilgeräte sind nur bis ca. 250–280 kg zugelassen. Sicherungsseil hier nicht dargestellt.', { phase: 'lower' }),
     'Drehleiter – Ablassen aus dem Korb in einen Schacht': () => { const L = DL('dl', 0, 0, { model: 'magirus', eye: 'rc400', ang: 65, len: 16, dir: 1, name: 'Drehleiter Magirus' }), tp = L[1], tn = L[2]; return base('Drehleiter – Ablassen aus dem Korb in einen Schacht', L.concat([
-      N('d1', 'device', tp.x, Math.round((tp.y - 0.8) * 100) / 100, { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20, mode: 'auto' }),
+      N('d1', 'device', tp.x, Math.round((tp.y - 0.8) * 100) / 100, { name: 'Abseilgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, ratio: 20, mode: 'auto' }),
       N('k1', 'karabiner', Math.round((tp.x + 0.7) * 100) / 100, Math.round((tp.y - 0.4) * 100) / 100, { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
       N('b1', 'brake', Math.round((tp.x + 1.1) * 100) / 100, Math.round((tp.y - 1.6) * 100) / 100, { name: 'Bremshand' }),
       N('d2', 'device', 2.2, 3.1, { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
@@ -480,7 +480,7 @@
       S('v2', 'vk', 't', { kind: 'sling', name: 'Tragenaufhängung' })
     ], 'Drehleiter Magirus ohne Korb, Lastöse am obersten Leiterteil (500 kg), Magirus Verbindungsmittel Tragenrettung 6 m (max. 500 kg, EN 795 Typ B). Länge des Verbindungsmittels in den Eigenschaften der Verbindung zwischen 3 und 6 m wechseln. Werte sind Beispiele.'); },
     'Teleskopmastbühne – Ablassen aus dem Korb in einen Schacht': () => { const L = DL('tm', 0, 0, { model: 'brontoRLX', eye: 'loop500', ang: 45, len: 14, jib: 0, dir: 1, name: 'Teleskopmast Bronto Skylift' }), tp = L[1], tn = L[2], r = v => Math.round(v * 100) / 100; return base('Teleskopmastbühne – Ablassen aus dem Korb in einen Schacht', L.concat([
-      N('d1', 'device', tp.x, r(tp.y - 0.8), { name: 'Abseilgerät Petzl I’D S', model: 'ids', fixed: false, ratio: 20, mode: 'auto' }),
+      N('d1', 'device', tp.x, r(tp.y - 0.8), { name: 'Abseilgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, ratio: 20, mode: 'auto' }),
       N('k1', 'karabiner', r(tp.x + 0.7), r(tp.y - 0.4), { name: 'Umlenkkarabiner Bremsseil', fixed: true }),
       N('b1', 'brake', r(tp.x + 1.1), r(tp.y - 1.6), { name: 'Bremshand' }),
       N('d2', 'device', r(tn.x + 0.6), r(tn.y - 0.9), { name: 'Sicherungsgerät CMC Clutch (11 mm)', model: 'clutch', fixed: false, mode: 'locked' }),
