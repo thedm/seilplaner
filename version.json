@@ -1,7 +1,16 @@
 {
-  "version": "1.79.0",
+  "version": "1.80.0",
   "date": "2026-12-10",
   "changelog": [
+    {
+      "version": "1.80.0",
+      "date": "2026-12-10",
+      "items": [
+        "Aufziehen ohne gezeichnetes Zugsystem: Das Seil wird direkt durch das Gerät nachgezogen (1:1). Die nötige Zugkraft an der Bremshand wird jetzt berechnet – bei Geräten ohne Rolle mit angenommenem Wirkungsgrad von 50 % (in den Eigenschaften änderbar), bei Geräten mit Rolle (z. B. CMC Clutch) mit deren Wirkungsgrad. Vorher wurden keine Kräfte angezeigt.",
+        "Ein frei an einer Schlinge hängendes Gerät schwenkt beim Aufziehen in Zugrichtung bzw. wird an den Anschlag gezogen – die Kräfte werden für diese Lage berechnet statt eines falschen Ungleichgewichts.",
+        "Geräte mit integrierter Rolle werden auch in Vorlagen als solche erkannt; Geräte am Gurt einer Person dienen beim Aufziehen weiterhin als Rücklaufsperre."
+      ]
+    },
     {
       "version": "1.79.0",
       "date": "2026-12-10",

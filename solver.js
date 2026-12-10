@@ -36,6 +36,7 @@
   // Knoten: Seilverbindung (z. B. Doppelter Spierenstich) läuft wie ein durchgehendes Seil, Schlaufenknoten (Schmetterling) trennt die Seilkräfte wie eine Klemme
   // Wirkungsgrad einer Umlenkung (0..1) bei 180°: eigener Wert > Rollenmodell (Hersteller/Annahme) > Standard
   const EFF_DEF = { karabiner: 0.5, pulley: 0.9, pod: 0.9 };
+  const DIRECT_EFF = 0.5; // Annahme: Seil direkt durch ein Gerät ohne Rolle nachziehen (Klemmnocke, Umlenkung im Gerät)
   let PULC = null;
   const pulleyCat = () => PULC || (PULC = root.SRHT_PULLEYS || (typeof require === 'function' ? (() => { try { return require('./devices.js').pulleys || []; } catch (e) { return []; } })() : []));
   const effOf = n => {
@@ -113,7 +114,8 @@
   }
 
   // Wirksame Betriebsart eines Geräts: 'auto' folgt dem Szenario-Modus
-  const effModeOf = (n, phase) => n.motor ? 'locked' : n.tackle ? (phase === 'hold' ? 'locked' : '') : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (n.hasPulley ? 'haul' : 'pcd') : '') : (n.mode || '');
+  const hasPul = n => !!n.hasPulley || (!!n.model && [...devCat()].some(d => d && d.id === n.model && d.pulley));
+  const effModeOf = (n, phase) => n.motor ? 'locked' : n.tackle ? (phase === 'hold' ? 'locked' : '') : n.mode === 'auto' ? (phase === 'hold' ? 'locked' : phase === 'raise' ? (hasPul(n) ? 'haul' : 'pcd') : '') : (n.mode || '');
   // Ausgefallene Umlenkung (Rolle/Karabiner): das Seil bleibt erhalten und läuft direkt zwischen den Nachbarpunkten weiter
   function bridgeFailed(sc) {
     const fr = (sc.nodes || []).filter(n => n.failed && (n.type === 'pulley' || n.type === 'karabiner' || n.type === 'pod'));
@@ -143,7 +145,45 @@
     for (const c of C) for (const e of C) if (c !== e && !cut(A, c) && !cut(c, e) && !cut(e, B)) best = Math.min(best, d(A, c) + d(c, e) + d(e, B));
     return isFinite(best) ? best : d(A, B);
   }
+  // Ein frei an einer Schlinge hängendes Gerät schwenkt in Richtung der resultierenden Seilkraft (beim Aufziehen zieht die Bedienseite stärker als die Lastseite).
+  // Ist es in der gezeichneten Lage nicht im Gleichgewicht, wird die ausgeschwenkte Lage gesucht und damit gerechnet; die Zeichnung bleibt unverändert.
   function solve(sc) {
+    const r = solveRaw(sc);
+    if (!r.devInfo.size) return r;
+    const all = sc.nodes || [], pos = new Map(all.map(n => [n.id, n])), segsAll = (sc.segments || []).filter(s => !s.failed);
+    const moved = new Map();
+    for (const [id, d] of r.devInfo) {
+      const n = pos.get(id); if (!n || isFixed(n) || !(d.k > 0)) continue;
+      const sl = segsAll.filter(s => s.kind === 'sling' && (s.a === id || s.b === id)); if (sl.length !== 1) continue;
+      if (!((r.imbalance.get(id) || 0) > 0.02 || (r.tension.get(sl[0].id) || 0) < -1)) continue; // nicht im Gleichgewicht oder Schlinge auf Druck
+      const A = pos.get(sl[0].a === id ? sl[0].b : sl[0].a); if (!A || !isFixed(A)) continue;
+      const sIn = segsAll.find(s => s.id === d.in), sOut = segsAll.find(s => s.id === d.out); if (!sIn || !sOut) continue;
+      const P = pos.get(sIn.a === id ? sIn.b : sIn.a), Q = pos.get(sOut.a === id ? sOut.b : sOut.a); if (!P || !Q) continue;
+      const L = Math.hypot(n.x - A.x, n.y - A.y); if (L < 0.05) continue;
+      let x = n.x, y = n.y;
+      let th = Math.atan2(y - A.y, x - A.x), ok = false;
+      for (let it = 0; it < 400; it++) { // T_ein = k · T_aus → Gewichte 1 (Lastseite) und 1/k (Bedienseite); gedämpft, Winkel um den Anschlag
+        x = A.x + L * Math.cos(th); y = A.y + L * Math.sin(th);
+        const u = (p) => { const dx = p.x - x, dy = p.y - y, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+        const ui = u(P), uo = u(Q), Rx = ui[0] + uo[0] / d.k, Ry = ui[1] + uo[1] / d.k; if (Math.hypot(Rx, Ry) < 1e-9) break;
+        let dt = Math.atan2(Ry, Rx) - th; dt = Math.atan2(Math.sin(dt), Math.cos(dt));
+        if (Math.abs(dt) < 1e-5) { ok = true; break; } th += 0.25 * dt;
+      }
+      if (!ok) { moved.set(id, { fix: true }); continue; } // keine Gleichgewichtslage an der Schlinge: Gerät wird an den Anschlag/die Umlenkung gezogen
+      if (Math.hypot(x - n.x, y - n.y) > 0.02) moved.set(id, { x, y, ang: Math.round(Math.abs(Math.atan2(y - A.y, x - A.x) - Math.atan2(n.y - A.y, n.x - A.x)) * 180 / Math.PI) % 360 });
+    }
+    if (!moved.size) return r;
+    const sc2 = Object.assign({}, sc, { nodes: all.map(n => { const m = moved.get(n.id); return !m ? n : m.fix ? Object.assign({}, n, { fixed: true }) : Object.assign({}, n, { x: m.x, y: m.y }); }) });
+    const r2 = solveRaw(sc2);
+    for (const [id, m] of moved) {
+      r2.warnings = r2.warnings.filter(w => !(w.node === id && /Gleichgewicht/.test(w.msg)));
+      const a = m.ang > 180 ? 360 - m.ang : m.ang;
+      r2.warnings.push({ lvl: 'info', node: id, msg: m.fix ? `${label(pos.get(id))} wird beim Zug am Seil an den Anschlag gezogen (Schlinge entlastet) – Kräfte für diese Lage berechnet.` : `${label(pos.get(id))} schwenkt an der Schlinge in Zugrichtung (≈ ${a}°) – Kräfte für die ausgeschwenkte Lage berechnet.` });
+    }
+    r2.swung = moved;
+    return r2;
+  }
+  function solveRaw(sc) {
     const orig = sc;
     sc = bridgeFailed(sc);
     const st = sc.settings || {};
@@ -170,14 +210,27 @@
     const effMode = n => effModeOf(n, phase);
     const zero = new Set(), devLinks = [], devInfo = new Map();
     if (phase === 'hold') for (const n of nodes) if (n.type === 'haul') for (const x of segs) if (x.a === n.id || x.b === n.id) zero.add(x.id);
+    // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
+    const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirN(o)) return o; const nx = partner(o.id, cur); if (!nx) return o; at = o.id; cur = nx; } return other(cur, at); };
+    // Aufziehen ohne eigenes Zugsystem (Seilklemme/Flaschenzug, Zugmannschaft an anderer Stelle, Motor): das Seil wird direkt durch das Gerät nachgezogen (1:1)
+    const haulSys = phase === 'raise' && nodes.some(q => (q.type === 'grab' && segs.some(x => x.a === q.id || x.b === q.id)) || (q.type === 'device' && (q.tackle || q.motor)));
+    const directEff = q => +q.reff > 0 ? Math.min(1, +q.reff / 100) : hasPul(q) ? devEff(q) : DIRECT_EFF;
     for (const n of nodes) {
       if (n.type !== 'device') continue;
-      const mode = effMode(n);
+      let mode = effMode(n);
+      // Gerät am Gurt einer Person (Abseilen): beim Aufziehen wird das Seil nicht durch das Gerät gezogen – es dient als Rücklaufsperre
+      if (mode === 'haul' && n.mode === 'auto' && segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type))) mode = 'pcd';
+      if (mode === 'pcd' && !haulSys) {
+        const rs = ropesAt(n.id), o = rs.length === 2 ? (rs.find(s => s.id === n.outSeg) || rs.find(s => ['brake', 'haul'].includes(chainEnd(s, n.id).type))) : null;
+        const onBody = segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)); // Gerät am Gurt: Aufziehen nur mit Zugsystem
+        if (o && !onBody && !rs.some(s => s.slack) && !nodes.some(q => q.type === 'haul' && q !== chainEnd(o, n.id))) {
+          mode = 'direct';
+          warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: kein Zugsystem gezeichnet – Aufziehen direkt durch das Gerät (1:1)${st.friction !== false ? `, Wirkungsgrad ${Math.round(directEff(n) * 100)} %${+n.reff > 0 ? '' : ' (Annahme)'}` : ''}. Für schwere Lasten einen Flaschenzug mit dem Gerät als Rücklaufsperre aufbauen.` });
+        }
+      }
       if (mode === 'pcd') { for (const x of ropesAt(n.id)) zero.add(x.id); warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)} dient beim Aufziehen als Rücklaufsperre – die Last muss vom Zugsystem getragen werden.` }); }
       const ropes = ropesAt(n.id);
       if (ropes.length > 2) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: mehr als zwei Seilstränge am Gerät – nur Einlauf und Auslauf zeichnen, Anschläge als „Schlinge“.` }); continue; }
-      // Seil über Umlenkungen bis zum Ende verfolgen (z. B. Bremsseil über Umlenkkarabiner zur Bremshand)
-      const chainEnd = (sg, from) => { let cur = sg, at = from; for (let k = 0; k < 50; k++) { const o = other(cur, at); if (!isRedirN(o)) return o; const nx = partner(o.id, cur); if (!nx) return o; at = o.id; cur = nx; } return other(cur, at); };
       let out = ropes.find(s => s.id === n.outSeg) || ropes.find(s => chainEnd(s, n.id).type === 'brake') || ropes.find(s => chainEnd(s, n.id).type === 'haul');
       if (ropes.length === 1 && out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: einlaufendes Seil (Lastseite) fehlt.` }); continue; }
       if (ropes.length === 1) { warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: auslaufendes Seil (Bremsseite) nicht gezeichnet – Bremshandkraft bleibt unberücksichtigt.` }); continue; }
@@ -185,11 +238,11 @@
       if (!out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Welches Seil ist das auslaufende (Bremsseite)? In den Eigenschaften festlegen oder an „Bremshand“ anschließen.` }); continue; }
       const inn = ropes.find(s => s !== out);
       const o1 = other(out, n.id);
-      devInfo.set(n.id, { mode, in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
+      devInfo.set(n.id, { mode, k: mode === 'direct' ? (st.friction !== false ? directEff(n) : 1) : mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : (mode === '' ? Math.max(1, +n.ratio || 20) : 0), in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (mode === 'pcd') continue;
       if (mode === 'locked') zero.add(out.id);
-      else devLinks.push([inn.id, out.id, mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : Math.max(1, +n.ratio || 20)]);
+      else devLinks.push([inn.id, out.id, mode === 'direct' ? (st.friction !== false ? directEff(n) : 1) : mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : Math.max(1, +n.ratio || 20)]);
     }
     const live = segs.filter(s => !s.slack);
     // Seil läuft über eine Umlenkung, deren zweiter Strang fehlt (gerissen/ausgefallen): es rutscht durch und trägt nicht.
