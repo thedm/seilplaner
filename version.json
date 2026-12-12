@@ -1,7 +1,14 @@
 {
-  "version": "1.80.0",
-  "date": "2026-12-10",
+  "version": "1.81.0",
+  "date": "2026-12-12",
   "changelog": [
+    {
+      "version": "1.81.0",
+      "date": "2026-12-12",
+      "items": [
+        "Flaschenzug (Z-System) mit einem Abseil-/Sicherungsgerät ohne Rolle (z. B. I’D S) als Rücklaufsperre am Anschlag: Das Zugseil wird jetzt durch das Gerät gerechnet – vorher wurden die Flaschenzugstränge als unbelastet angezeigt (Issue #3)."
+      ]
+    },
     {
       "version": "1.80.0",
       "date": "2026-12-10",
