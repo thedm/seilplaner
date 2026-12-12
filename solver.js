@@ -220,12 +220,14 @@
       let mode = effMode(n);
       // Gerät am Gurt einer Person (Abseilen): beim Aufziehen wird das Seil nicht durch das Gerät gezogen – es dient als Rücklaufsperre
       if (mode === 'haul' && n.mode === 'auto' && segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type))) mode = 'pcd';
-      if (mode === 'pcd' && !haulSys) {
+      // Zugseil läuft selbst durch das Gerät (z. B. Z-System mit dem Gerät als Rücklaufsperre am Anschlag): beim Ziehen wird das Seil durch das Gerät nachgezogen
+      const haulThrough = haulSys && ropesAt(n.id).length === 2 && ropesAt(n.id).some(s => chainEnd(s, n.id).type === 'haul');
+      if (mode === 'pcd' && (!haulSys || haulThrough)) {
         const rs = ropesAt(n.id), o = rs.length === 2 ? (rs.find(s => s.id === n.outSeg) || rs.find(s => ['brake', 'haul'].includes(chainEnd(s, n.id).type))) : null;
         const onBody = segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)); // Gerät am Gurt: Aufziehen nur mit Zugsystem
         if (o && !onBody && !rs.some(s => s.slack) && !nodes.some(q => q.type === 'haul' && q !== chainEnd(o, n.id))) {
           mode = 'direct';
-          warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)}: kein Zugsystem gezeichnet – Aufziehen direkt durch das Gerät (1:1)${st.friction !== false ? `, Wirkungsgrad ${Math.round(directEff(n) * 100)} %${+n.reff > 0 ? '' : ' (Annahme)'}` : ''}. Für schwere Lasten einen Flaschenzug mit dem Gerät als Rücklaufsperre aufbauen.` });
+          warnings.push({ lvl: 'info', node: n.id, msg: haulThrough ? `${label(n)}: Zugseil läuft durch das Gerät (Rücklaufsperre im Zugsystem) – das Seil wird beim Ziehen durch das Gerät nachgezogen${st.friction !== false ? `, Wirkungsgrad ${Math.round(directEff(n) * 100)} %${+n.reff > 0 ? '' : ' (Annahme)'}` : ''}.` : `${label(n)}: kein Zugsystem gezeichnet – Aufziehen direkt durch das Gerät (1:1)${st.friction !== false ? `, Wirkungsgrad ${Math.round(directEff(n) * 100)} %${+n.reff > 0 ? '' : ' (Annahme)'}` : ''}. Für schwere Lasten einen Flaschenzug mit dem Gerät als Rücklaufsperre aufbauen.` });
         }
       }
       if (mode === 'pcd') { for (const x of ropesAt(n.id)) zero.add(x.id); warnings.push({ lvl: 'info', node: n.id, msg: `${label(n)} dient beim Aufziehen als Rücklaufsperre – die Last muss vom Zugsystem getragen werden.` }); }
@@ -238,7 +240,7 @@
       if (!out) { warnings.push({ lvl: 'warn', node: n.id, msg: `${label(n)}: Welches Seil ist das auslaufende (Bremsseite)? In den Eigenschaften festlegen oder an „Bremshand“ anschließen.` }); continue; }
       const inn = ropes.find(s => s !== out);
       const o1 = other(out, n.id);
-      devInfo.set(n.id, { mode, k: mode === 'direct' ? (st.friction !== false ? directEff(n) : 1) : mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : (mode === '' ? Math.max(1, +n.ratio || 20) : 0), in: inn.id, out: out.id, redirected: isRedirect(o1.type), onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
+      devInfo.set(n.id, { mode, k: mode === 'direct' ? (st.friction !== false ? directEff(n) : 1) : mode === 'haul' ? (st.friction !== false && phase === 'raise' ? devEff(n) : 1) : n.tackle ? Math.max(1, phase === 'raise' ? +n.maReal || +n.ma || 4 : +n.ma || 4) : (mode === '' ? Math.max(1, +n.ratio || 20) : 0), in: inn.id, out: out.id, redirected: isRedirect(o1.type), through: mode === 'direct' && haulThrough, onAnchor: !segs.some(x => (x.a === n.id || x.b === n.id) && x.kind === 'sling' && isMass(other(x, n.id).type)) });
       if (inn.slack || out.slack) { if (!inn.slack) zero.add(out.id); continue; }
       if (mode === 'pcd') continue;
       if (mode === 'locked') zero.add(out.id);
