@@ -6,6 +6,11 @@ compatibility_date = "2026-12-01"
 REPO = "thedm/seilplaner"
 ALLOWED_ORIGINS = "https://seilplaner.link,https://www.seilplaner.link,https://thedm.github.io,http://localhost:8765"
 
+# Vorschau-Versionen (Cloudflare-Builds für Pull Requests): nur lokal aufrufbar, nicht von der Live-Seite.
+[previews.vars]
+REPO = "thedm/seilplaner"
+ALLOWED_ORIGINS = "http://localhost:8765"
+
 # Optional: zusätzliche Mengenbegrenzung von Cloudflare (max. 3 Meldungen je IP und Minute).
 # Zum Aktivieren die folgenden Zeilen einkommentieren.
 # [[ratelimits]]
