@@ -600,16 +600,16 @@ body.fs .palette{right:0;padding-right:max(4px,env(safe-area-inset-right));borde
  <div class="foot"><button class="btn" id="updLater">Später</button><button class="btn pri" id="updNow">Jetzt aktualisieren</button></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="pod.js?v=1.81.0"></script>
-<script src="dlk.js?v=1.81.0"></script>
-<script src="solver.js?v=1.81.0"></script>
-<script src="sim.js?v=1.81.0"></script>
-<script src="templates.js?v=1.81.0"></script>
-<script src="devices.js?v=1.81.0"></script>
-<script src="qr.js?v=1.81.0"></script>
-<script src="qrdec.js?v=1.81.0"></script>
-<script src="sharedz.js?v=1.81.0"></script>
-<script src="share.js?v=1.81.0"></script>
+<script src="pod.js?v=1.82.0"></script>
+<script src="dlk.js?v=1.82.0"></script>
+<script src="solver.js?v=1.82.0"></script>
+<script src="sim.js?v=1.82.0"></script>
+<script src="templates.js?v=1.82.0"></script>
+<script src="devices.js?v=1.82.0"></script>
+<script src="qr.js?v=1.82.0"></script>
+<script src="qrdec.js?v=1.82.0"></script>
+<script src="sharedz.js?v=1.82.0"></script>
+<script src="share.js?v=1.82.0"></script>
 <script>
 {
 const {TYPES, NONMECH, isMass, effModeOf, solve, calc, label, isFixed} = window.SRHT;
@@ -1300,6 +1300,22 @@ function parallelOffsets(segs, byId, P) {
   }
   return out;
 }
+// Berechnete Ruhelage (res.eq) blass über der Zeichnung: gestrichelte Seile, Kreise und Verschiebungslinien
+function ghostLayer(P, byId) {
+  if (anim || !res || !res.eq || !res.eq.size) return '';
+  const at = id => { const q = res.eq.get(id) || byId.get(id); return q ? P(q.x, q.y).map(v => v.toFixed(1)) : null; };
+  let g = '';
+  for (const x of sc.segments) {
+    if (x.failed || x.slack || !(res.eq.has(x.a) || res.eq.has(x.b))) continue;
+    const a = at(x.a), b = at(x.b); if (a && b) g += `<path d="M${a}L${b}" stroke-width="3" stroke-dasharray="3 6"/>`;
+  }
+  for (const [id, q] of res.eq) {
+    const n = byId.get(id); if (!n || n.type === 'litterEnd') continue;
+    const a = P(n.x, n.y), b = P(q.x, q.y); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
+    g += `<circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="${isMass(n.type) ? 17 : 12}" stroke-width="2.5" fill="var(--acc)" fill-opacity=".16"/>`;
+  }
+  return g ? `<g class="ghost" pointer-events="none" fill="none" stroke="var(--acc)" stroke-linecap="round" opacity=".6">${g}</g>` : '';
+}
 function renderSVG(v, w, h, opt = {}) {
   const P = (x, y) => [(x - v.cx) * v.s + w / 2, -(y - v.cy) * v.s + h / 2];
   const byId = new Map(sc.nodes.map(n => [n.id, n])), SEL = opt.live ? sel : null;
@@ -1406,6 +1422,7 @@ function renderSVG(v, w, h, opt = {}) {
     if (Math.hypot(lo[0], lo[1]) > 14) labels += `<line x1="${ex}" y1="${ey}" x2="${tx + lo[0]}" y2="${ey + uy * 10 + lo[1]}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/>`;
     labels += `<g data-lbl="n:${esc(n.id)}"${auto} style="cursor:move" transform="translate(${lo[0]} ${lo[1]})"><text x="${tx}" y="${ey + uy * 10 + 5}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${nf(mag / 1000)} kN</text></g>`;
   }
+  o += ghostLayer(P, byId);
   // Verbindungsvorschau
   if (opt.live && pending && opt.cursor) { const a = byId.get(pending); if (a) { const [x1, y1] = P(a.x, a.y); o += `<line x1="${x1}" y1="${y1}" x2="${opt.cursor[0]}" y2="${opt.cursor[1]}" stroke="${conKind === 'sling' ? 'var(--sling)' : COLORS[conCol]}" stroke-width="3" stroke-dasharray="6 5" pointer-events="none"/>`; } }
   // Knoten
@@ -1853,6 +1870,12 @@ try { const z0 = parseFloat(localStorage.getItem('srht.zoom')); if (z0 && z0 !==
 function autoBalance(id) {
   if (!window.SRHT_SIM || anim) return;
   const target = sc.nodes.find(n => n.id === id); if (!target) return;
+  // Ruhelage bereits vom Löser gefunden: genau diese Lage übernehmen
+  if (res.eq && res.eq.size) {
+    snap(); let mx = 0, k = 0;
+    for (const n of sc.nodes) { const q = res.eq.get(n.id); if (!q) continue; mx = Math.max(mx, Math.hypot(q.x - n.x, q.y - n.y)); n.x = Math.round(q.x * 100) / 100; n.y = Math.round(q.y * 100) / 100; k++; }
+    sel = {n: id}; changed(); toast(`${k} Element${k > 1 ? 'e' : ''} in die Ruhelage verschoben (max. ${nf(mx, 2)} m) – Rückgängig mit ↶.`); return;
+  }
   // Bremshand und Seilenden tragen nichts: aus der Rechnung nehmen und danach mit ihrem Gerät mitverschieben
   const tails = new Set(sc.nodes.filter(n => n.type === 'brake' || n.type === 'end').map(n => n.id));
   const hold = new Set(sc.nodes.filter(n => n.type === 'haul').map(n => n.id));
@@ -2344,7 +2367,7 @@ var renderRes = function () {
    ${failBox}
    <div class="kpi" style="grid-column:1/-1"><span>Kleinster Sicherheitsfaktor (Ziel ${nf(+sc.settings.sf, 0)})</span><b style="color:${minSf ? (minSf.k === 'ok' ? 'var(--ok)' : minSf.k === 'warn' ? 'var(--warn)' : 'var(--bad)') : 'inherit'}">${minSf ? nf(minSf.sf, 1) + ' : 1' : '–'}</b><span>${minSf ? esc(minSf.name) : 'Bruchlasten eintragen, um zu prüfen'}</span></div>
    ${sc.nodes.some(n => isMass(n.type)) ? spofBox : ''}
-  </div>${(() => { const ML = materialList(); return ML.length ? `<details class="matBox"><summary>Material und Seilbedarf (${ML.reduce((a, x) => a + x.n, 0)} Teile)</summary>${materialHtml(true)}</details>` : ''; })()}${W_.length ? `<ul class="warns">${W_.map(w => { const bal = w.node && /Gleichgewicht/.test(w.msg); return `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}"${bal ? ` data-bal="${esc(w.node)}" title="Antippen: Lage automatisch ins Gleichgewicht verschieben"` : ''}>${esc(w.msg)}${bal ? '<br><b class="balBtn">⚖ Antippen zum Ausgleichen – Lage wird automatisch verschoben</b>' : ''}</li>`; }).join('')}</ul>` : ''}`;
+  </div>${(() => { const ML = materialList(); return ML.length ? `<details class="matBox"><summary>Material und Seilbedarf (${ML.reduce((a, x) => a + x.n, 0)} Teile)</summary>${materialHtml(true)}</details>` : ''; })()}${W_.length ? `<ul class="warns">${W_.map(w => { const st = w.kind === 'settle' || (w.node && res.eq && res.eq.has(w.node) && /schwenkt an der Schlinge/.test(w.msg)), bal = w.node && (st || /Gleichgewicht/.test(w.msg)); return `<li class="${w.lvl}" data-wn="${esc(w.node || '')}" data-ws="${esc(w.seg || '')}"${bal ? ` data-bal="${esc(w.node)}" title="Antippen: Lage automatisch ins Gleichgewicht verschieben"` : ''}>${esc(w.msg)}${bal ? `<br><b class="balBtn">⚖ ${st ? 'Antippen: Zeichnung in die Ruhelage verschieben' : 'Antippen zum Ausgleichen – Lage wird automatisch verschoben'}</b>` : ''}</li>`; }).join('')}</ul>` : ''}`;
   const selO = sel && (sel.n ? sc.nodes.find(x => x.id === sel.n) : sc.segments.find(x => x.id === sel.s));
   if (selO) { const v = sel.n ? (MECH(selO) ? res.nodeLoad.get(selO.id) : 0) : res.tension.get(selO.id); $('#sheetSum').textContent = `${sel.n ? label(selO) : (selO.name || 'Seil')}${sel.n && isMass(selO.type) ? ' · ' + nf(+selO.mass || 0, 0) + ' kg' : v > 1 ? ' · ' + kN(v) : ''} – Details`; return; }
   $('#sheetSum').textContent = sc.nodes.length ? `${PHASE[phaseOf()]} · Max. Anschlag ${maxA ? kN(maxA.v) : '–'} · ${res.haul ? 'Zug ' + kN(res.haul) : 'Last ' + kN(res.W)}${errs ? ' · Fehler' : ''}` : 'Ergebnis';
@@ -3109,7 +3132,7 @@ let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.style
 function ask(t) { return new Promise(r => { $('#dlgTxt').textContent = t; $('#dlg').classList.add('on'); $('#dlgOk').focus(); const done = v => { $('#dlg').classList.remove('on'); $('#dlgOk').onclick = $('#dlgNo').onclick = null; r(v); }; $('#dlgOk').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); }); }
 
 /* ---------- Version und Aktualisierung ---------- */
-const APP_VERSION = '1.81.0';
+const APP_VERSION = '1.82.0';
 // Fehler melden: neues Issue auf GitHub mit vorausgefülltem Formular (.github/ISSUE_TEMPLATE/fehlermeldung.yml)
 const ISSUE_URL = 'https://github.com/thedm/seilplaner/issues/new';
 function devInfo() {
@@ -3350,7 +3373,7 @@ async function packSc() {
   const SH = window.SRHT_SHARE, data = shareData();
   if (SH) {
     const raw = new TextEncoder().encode(JSON.stringify(SH.compact(data, catName)));
-    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.81.0)
+    if (window.SRHT_DZ) { try { return 'D' + SH.enc41(SRHT_DZ.deflate(raw)) + '0'; } catch (e) {} } // mit festem Wörterbuch (ab v1.70.0)
     if (typeof CompressionStream === 'function') { try { return 'C' + SH.enc41(await pipeBytes(raw, new CompressionStream('deflate-raw'))) + '0'; } catch (e) {} }
     return 'B' + SH.enc41(raw) + '0';
   }

@@ -1,7 +1,16 @@
 {
-  "version": "1.81.0",
-  "date": "2026-12-12",
+  "version": "1.82.0",
+  "date": "2026-12-22",
   "changelog": [
+    {
+      "version": "1.82.0",
+      "date": "2026-12-22",
+      "items": [
+        "Ruhelage automatisch: Ist ein Plan nicht im Gleichgewicht gezeichnet (z. B. schräger Flaschenzug), berechnet die App die Lage, in die sich das System beim Belasten einpendelt – bei gleichen Seillängen und mit Reibung. Sie wird blass eingezeichnet, die angezeigten Kräfte gelten für diese Lage. Antippen des Hinweises verschiebt die Zeichnung dorthin. Ab 0,5 m Verschiebung erscheint eine Warnung, ab 2 m ein Fehler.",
+        "Umlenkrollen, die nur im schlaffen Sicherungsseil hängen, lösen keine falsche Fehlermeldung mehr aus (Vorlage AGBF 6b).",
+        "Entwicklung: Rechenkern, Vorlagen und Teilen-Links werden bei jeder Änderung automatisch auf GitHub geprüft."
+      ]
+    },
     {
       "version": "1.81.0",
       "date": "2026-12-12",

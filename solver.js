@@ -148,6 +148,114 @@
   // Ein frei an einer Schlinge hängendes Gerät schwenkt in Richtung der resultierenden Seilkraft (beim Aufziehen zieht die Bedienseite stärker als die Lastseite).
   // Ist es in der gezeichneten Lage nicht im Gleichgewicht, wird die ausgeschwenkte Lage gesucht und damit gerechnet; die Zeichnung bleibt unverändert.
   function solve(sc) {
+    const r = solveSwing(sc);
+    try { return settle(sc, r); } catch (e) { return r; }
+  }
+  /* ---------- Gleichgewichtslage ----------
+     Ist die Zeichnung nicht im Gleichgewicht, wird die Ruhelage gesucht: freie Elemente (Lasten, lose Rollen, Klemmen, Geräte)
+     verschieben sich, bis die Lage der Massen am tiefsten ist – bei gleichbleibenden Seil- und Schlingenlängen. Je durchlaufendem
+     Seil zählt die mit den Kraftverhältnissen (Reibung, Geräte) gewichtete Länge; dadurch ist das Minimum genau das Kräftegleichgewicht
+     des Lösers. Seile werden als sehr steife reine Zugfedern abgebildet (Dehnung im mm-Bereich), Minimum mit Newton-Schritten.
+     Die Zeichnung bleibt unverändert; r.eq enthält die gefundenen Lagen (id → {x, y}). Ohne sichere Ruhelage: Ergebnis wie gezeichnet. */
+  const EQ_TOL = 0.05;
+  const maxImb = r => Math.max(0, ...r.imbalance.values());
+  function settle(sc, r) {
+    if (r.swung) { r.eq = new Map(); for (const [id, m] of r.swung) if (!m.fix) r.eq.set(id, { x: m.x, y: m.y }); }
+    if (r.anyFail || !(r.W > 0) || !r.held || !r.sys || maxImb(r) <= EQ_TOL) return r;
+    const all = sc.nodes || [], fixIds = new Set(r.swung ? [...r.swung].filter(([, m]) => m.fix).map(([id]) => id) : []);
+    const pos0 = new Map(all.map(n => [n.id, n])), segById = new Map((sc.segments || []).map(s => [s.id, s]));
+    const dist0 = s => { const a = pos0.get(s.a), b = pos0.get(s.b); return Math.hypot(a.x - b.x, a.y - b.y); };
+    // Freiheitsgrade: je freiem Element x, y; Schwerlasttrage als starrer Körper zusätzlich der Winkel
+    const dof = new Map(); let nq = 0; const q0 = [], load = [];
+    const isFree = n => !NONMECH.has(n.type) && !isFixed(n) && !fixIds.has(n.id) && !n.failed;
+    const g = +(sc.settings || {}).g || 9.81, fac = +(sc.settings || {}).factor || 1;
+    for (const n of all) {
+      if (!isFree(n) || n.type === 'litterEnd') continue;
+      const rot = n.type === 'person' && n.role === 'heavy';
+      dof.set(n.id, { i: nq, rot: false }); q0.push(n.x, n.y); load.push([nq + 1, isMass(n.type) ? (+n.mass || 0) * g * fac : 0]); nq += 2;
+      if (rot) { for (const e of all) if (e.type === 'litterEnd' && e.parent === n.id) dof.set(e.id, { i: nq - 2, rot: true, t: nq, ax: e.x - n.x, ay: e.y - n.y }); q0.push(0); nq++; }
+    }
+    if (!nq || nq > 160) return r;
+    const place = (q, id) => { const d = dof.get(id); if (!d) { const n = pos0.get(id); return [n.x, n.y]; } if (!d.rot) return [q[d.i], q[d.i + 1]]; const c = Math.cos(q[d.t]), s = Math.sin(q[d.t]); return [q[d.i] + c * d.ax - s * d.ay, q[d.i + 1] + s * d.ax + c * d.ay]; };
+    // Ableitung der Lage eines Punkts nach den Freiheitsgraden: Liste [Index, dx, dy]
+    const jac = (q, id) => { const d = dof.get(id); if (!d) return []; const J = [[d.i, 1, 0], [d.i + 1, 0, 1]]; if (d.rot) { const c = Math.cos(q[d.t]), s = Math.sin(q[d.t]); J.push([d.t, -s * d.ax - c * d.ay, c * d.ax - s * d.ay]); } return J; };
+    let sys = r.sys, q = q0.slice(), best = null;
+    for (let outer = 0; outer < 12; outer++) {
+      const grp = new Map();
+      for (const [sid, [root, w]] of sys) { const s = segById.get(sid); if (!s) return r; if (!grp.has(root)) grp.set(root, []); grp.get(root).push([s, w]); }
+      const G = [...grp.values()].map(list => { const mx = Math.max(...list.map(x => x[1])); const L = list.map(([s, w]) => [s, w / mx]); return { L, L0: L.reduce((a, [s, w]) => a + w * dist0(s), 0) }; });
+      const energy = (q, k) => { let E = 0; for (const [i, F] of load) E += F * q[i]; for (const c of G) { let C = -c.L0; for (const [s, w] of c.L) { const a = place(q, s.a), b = place(q, s.b); C += w * Math.hypot(a[0] - b[0], a[1] - b[1]); } if (C > 0) E += 0.5 * k * C * C; } return E; };
+      for (const k of outer ? [r.W * 1000] : [r.W * 10, r.W * 100, r.W * 1000]) {
+        let E = energy(q, k), lam = 1e-3 * r.W;
+        for (let it = 0; it < 120; it++) {
+          const gr = new Array(nq).fill(0), H = Array.from({ length: nq }, () => new Array(nq).fill(0));
+          for (const [i, F] of load) gr[i] += F;
+          for (const c of G) {
+            let C = -c.L0; const gc = new Array(nq).fill(0), parts = [];
+            for (const [s, w] of c.L) {
+              const a = place(q, s.a), b = place(q, s.b), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); C += w * l; if (l < 1e-9) continue;
+              const ux = dx / l, uy = dy / l, J = [...jac(q, s.b), ...jac(q, s.a).map(([i, x, y]) => [i, -x, -y])];
+              for (const [i, x, y] of J) gc[i] += w * (x * ux + y * uy);
+              parts.push([w / l, -uy, ux, J]);
+            }
+            if (C <= 0) continue;
+            for (let i = 0; i < nq; i++) if (gc[i]) { gr[i] += k * C * gc[i]; for (let j = 0; j < nq; j++) H[i][j] += k * gc[i] * gc[j]; }
+            for (const [f, nx, ny, J] of parts) for (const [i, x, y] of J) for (const [j, x2, y2] of J) H[i][j] += k * C * f * (x * nx + y * ny) * (x2 * nx + y2 * ny);
+          }
+          const gn = Math.max(...gr.map(Math.abs)); if (gn < 1e-5 * r.W) break;
+          let ok = false;
+          for (let t = 0; t < 14; t++) {
+            const M = H.map((row, i) => { const c = row.slice(); c[i] += lam; c.push(-gr[i]); return c; });
+            const dq = gauss(M); if (!dq) { lam *= 6; continue; }
+            const st = Math.max(...dq.map(Math.abs)), f = st > 0.5 ? 0.5 / st : 1, q2 = q.map((v, i) => v + f * dq[i]), E2 = energy(q2, k);
+            if (E2 < E + 1e-12 * Math.abs(E)) { q = q2; ok = E2 < E - 1e-13 * Math.abs(E); E = E2; lam = Math.max(lam / 4, 1e-7 * r.W); break; }
+            lam *= 6;
+          }
+          if (!ok) break;
+        }
+      }
+      if (q.some(v => !isFinite(v))) return r;
+      const sc2 = Object.assign({}, sc, { nodes: all.map(n => { if (fixIds.has(n.id)) return Object.assign({}, n, { fixed: true }); if (!dof.has(n.id)) return n; const p = place(q, n.id); return Object.assign({}, n, { x: p[0], y: p[1] }); }) });
+      const r2 = solveRaw(sc2), im = maxImb(r2);
+      if (!best || im < best.im) best = { r: r2, im, q: q.slice(), sc: sc2 };
+      if (im < 0.002) break;
+      sys = r2.sys; // Reibung hängt vom Umlenkwinkel ab: mit den neuen Kraftverhältnissen nachrechnen
+    }
+    if (!best || best.im > 0.02 || !best.r.held || best.r.warnings.some(w => /Druck aufnehmen|Länge 0/.test(w.msg))) return r;
+    // Plausibilität: keine aufeinandergezogenen Elemente, nichts in einem Hindernis
+    const P2 = new Map(best.sc.nodes.map(n => [n.id, n]));
+    for (const sid of best.r.sys.keys()) { const s = segById.get(sid), a = P2.get(s.a), b = P2.get(s.b); if (Math.hypot(a.x - b.x, a.y - b.y) < Math.min(0.08, 0.5 * dist0(s))) return r; }
+    const inside = (n, tol) => all.some(o => o.type === 'obstacle' && n.x > o.x + tol && n.x < o.x + (+o.w || 0) - tol && n.y < o.y - tol && n.y > o.y - (+o.h || 0) + tol);
+    const eq = new Map(); let mx = 0, who = null;
+    for (const n of all) {
+      if (!dof.has(n.id)) continue;
+      const p = P2.get(n.id), d = Math.hypot(p.x - n.x, p.y - n.y); if (d < 0.02) continue;
+      if (inside(p, 0.1) && !inside(n, 0.1)) return r;
+      eq.set(n.id, { x: p.x, y: p.y }); if (d > mx) { mx = d; who = n; }
+    }
+    if (!eq.size) return r;
+    const out = best.r;
+    for (const w of r.warnings) if (/an den Anschlag gezogen/.test(w.msg)) out.warnings.push(w);
+    out.eq = eq; out.eqMove = mx; out.drawnImbalance = r.imbalance; if (fixIds.size) out.swung = r.swung;
+    const m = (mx < 1 ? Math.round(mx * 100) + ' cm' : mx.toFixed(1).replace('.', ',') + ' m');
+    out.warnings.unshift({ lvl: mx > 2 ? 'err' : mx > 0.5 ? 'warn' : 'info', kind: 'settle', node: who.id, msg: mx > 0.5
+      ? `Nicht im Gleichgewicht gezeichnet: ${label(who)} würde beim Belasten um ca. ${m} in die Ruhelage pendeln bzw. rutschen. Kräfte gelten für die Ruhelage (blass eingezeichnet).`
+      : `Kräfte für die Ruhelage berechnet (blass eingezeichnet): ${label(who)} verschiebt sich gegenüber der Zeichnung um ca. ${m}.` });
+    out.ok = !out.warnings.some(w => w.lvl === 'err');
+    return out;
+  }
+  function gauss(M) { // Gleichungssystem [A|b] mit Pivotsuche; null bei singulärer Matrix
+    const n = M.length;
+    for (let c = 0; c < n; c++) {
+      let b = c; for (let i = c + 1; i < n; i++) if (Math.abs(M[i][c]) > Math.abs(M[b][c])) b = i;
+      if (Math.abs(M[b][c]) < 1e-12) return null; [M[c], M[b]] = [M[b], M[c]];
+      for (let i = c + 1; i < n; i++) { const f = M[i][c] / M[c][c]; if (f) for (let j = c; j <= n; j++) M[i][j] -= f * M[c][j]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let v = M[i][n]; for (let j = i + 1; j < n; j++) v -= M[i][j] * x[j]; x[i] = v / M[i][i]; }
+    return x;
+  }
+  function solveSwing(sc) {
     const r = solveRaw(sc);
     if (!r.devInfo.size) return r;
     const all = sc.nodes || [], pos = new Map(all.map(n => [n.id, n])), segsAll = (sc.segments || []).filter(s => !s.failed);
@@ -306,14 +414,15 @@
     const okRoots = new Set([...devInfo.values()].filter(d => par.has(d.out)).map(d => find(d.out)[0]));
     for (const x of live) { const ends = [byId.get(x.a), byId.get(x.b)]; if (ends.some(e => e.type === 'brake') && !okRoots.has(find(x.id)[0])) zero.add(x.id); }
     // Nach einem Ausfall: frei hängende Elemente (nur noch eine Verbindung, z. B. abgerutschte Laufrolle) tragen nichts
-    if (anyFail) for (let changed = true; changed;) {
+    // Ohne Ausfall gilt das nur für Elemente, deren übrige Stränge schlaff sind (z. B. Umlenkrolle im mitlaufenden Sicherungsseil).
+    for (let changed = true; changed;) {
       changed = false;
       const zr = new Set([...zero].filter(z => par.has(z)).map(z => find(z)[0]));
       const on = live.filter(s => !zero.has(s.id) && !(par.has(s.id) && zr.has(find(s.id)[0])));
       for (const n of nodes) {
         if (isFixed(n) || isMass(n.type) || NONMECH.has(n.type) || n.type === 'litterEnd') continue;
         const inc = on.filter(s => s.a === n.id || s.b === n.id);
-        if (inc.length === 1) { zero.add(inc[0].id); changed = true; }
+        if (inc.length === 1 && (anyFail || segs.some(s => s.slack && (s.a === n.id || s.b === n.id)))) { zero.add(inc[0].id); changed = true; }
       }
     }
     // erzwungene Nullkräfte wirken auf das ganze durchlaufende Seil
@@ -537,7 +646,8 @@
     }
     if (anyFail) for (const w of warnings) if (w.kind === 'drop' && w.msg.includes('Gleichgewicht')) { w.lvl = 'warn'; w.msg = w.msg.replace('ist so nicht im Gleichgewicht (würde pendeln/verrutschen). Lage oder Verbindungen prüfen.', 'ist nach dem Ausfall nicht in Ruhelage – pendelt bzw. verlagert sich.'); }
     if (anyFail && !held) for (const n of massNodes) if (!heldSet.has(n.id)) warnings.push({ lvl: 'err', node: n.id, msg: `${label(n)}: kein tragender Lastpfad mehr zu einem Festpunkt – Absturz.` });
-    return { anyFail, held, phase, pods, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
+    const sys = new Map(active.map(s => { const [root, w] = find(s.id); return [s.id, [root, w]]; })); // Seilgruppen mit Kraftverhältnis (für die Gleichgewichtssuche)
+    return { sys, anyFail, held, phase, pods, tension, zero, devInfo, brake, undetermined, reaction, nodeLoad, imbalance, warnings, W, haul, MA, ok: !warnings.some(w => w.lvl === 'err') };
   }
 
   /* ---------- Schnellrechner ---------- */

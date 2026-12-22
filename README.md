@@ -79,6 +79,9 @@ Die Versionsnummer steht in `index.html` (`APP_VERSION` und `?v=` an den Skript-
 Cache-Namen in `sw.js`. Bei jedem Release alle drei erhöhen und einen Eintrag im Changelog ergänzen.
 Ein Klick auf die Versionsnummer in der Kopfzeile prüft `version.json` und bietet die Aktualisierung an.
 
+## Automatische Prüfung
+`node tests/run.js` (ohne Abhängigkeiten, läuft bei jedem Push und Pull Request auf GitHub): von Hand hergeleitete Referenzfälle, Kräfte aller Vorlagen in allen Modi gegen `tests/vorlagen.json`, Lesbarkeit alter Teilen-Links, Versionsnummern und Offline-Dateien. Der Vergleich mit `vorlagen.json` erkennt nur Änderungen, nicht deren Richtigkeit. Nach einer gewollten Änderung: `node tests/run.js --update` und die Unterschiede mit `git diff` prüfen.
+
 ## Rechenmodell
 Ebene Seitenansicht, statisch. Seile/Schlingen sind reine Zugglieder. Ein Seil, das über
 Umlenkrolle oder Karabiner läuft, hat beidseitig dieselbe Kraft (ideal, ohne Reibung).
